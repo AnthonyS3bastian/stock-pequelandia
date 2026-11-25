@@ -103,11 +103,12 @@ export class SidebarComponent {
       () => {
 
         const usuario =
-          this.authService.usuarioActual();
+          this.authService
+            .usuarioActual();
 
         if (
-          usuario?.rol_usuario ===
-          'ADMINISTRADOR'
+          usuario?.rol_usuario
+          === 'ADMINISTRADOR'
         ) {
 
           return [

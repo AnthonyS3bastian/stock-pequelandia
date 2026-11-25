@@ -112,7 +112,6 @@ export class PerfilComponent {
     this.cargarPerfil();
   }
 
-
   alternarPasswordActual(): void {
 
     this.mostrarActual.update(
@@ -170,7 +169,8 @@ export class PerfilComponent {
     }
 
     const datos:
-      CambiarPasswordRequest = valores;
+      CambiarPasswordRequest =
+        valores;
 
     this.guardando.set(true);
 
@@ -193,7 +193,9 @@ export class PerfilComponent {
           this.guardando.set(false);
 
           this.mostrarMensaje(
-            this.obtenerMensajeError(error),
+            this.obtenerMensajeError(
+              error
+            ),
             true
           );
 
@@ -208,19 +210,33 @@ export class PerfilComponent {
       this.perfil();
 
     if (!usuario?.personal) {
-      return usuario?.nombre_usuario ?? 'Usuario';
+
+      return (
+        usuario?.nombre_usuario
+        ?? 'Usuario'
+      );
+
     }
 
-    return `${usuario.personal.nombre_personal} ${usuario.personal.apellido_personal}`;
+    return (
+      `${usuario.personal.nombre_personal} `
+      + `${usuario.personal.apellido_personal}`
+    );
 
   }
 
   rolFormateado(): string {
 
-    return this.perfil()?.rol_usuario ===
-      'ADMINISTRADOR'
-        ? 'Administrador'
-        : 'Empleado';
+    if (
+      this.perfil()?.rol_usuario
+      === 'ADMINISTRADOR'
+    ) {
+
+      return 'Administrador';
+
+    }
+
+    return 'Vendedor';
 
   }
 
@@ -233,8 +249,12 @@ export class PerfilComponent {
         .filter(Boolean);
 
     if (partes.length >= 2) {
-      return `${partes[0][0]}${partes[1][0]}`
-        .toUpperCase();
+
+      return (
+        `${partes[0][0]}`
+        + `${partes[1][0]}`
+      ).toUpperCase();
+
     }
 
     return this.nombreCompleto()
@@ -264,7 +284,9 @@ export class PerfilComponent {
           this.cargando.set(false);
 
           this.mostrarMensaje(
-            this.obtenerMensajeError(error),
+            this.obtenerMensajeError(
+              error
+            ),
             true
           );
 
@@ -283,11 +305,14 @@ export class PerfilComponent {
       'Cerrar',
       {
         duration: 5000,
-        horizontalPosition: 'end',
-        verticalPosition: 'top',
-        panelClass: esError
-          ? ['snackbar-error']
-          : ['snackbar-exito']
+        horizontalPosition:
+          'end',
+        verticalPosition:
+          'top',
+        panelClass:
+          esError
+            ? ['snackbar-error']
+            : ['snackbar-exito']
       }
     );
 
@@ -305,17 +330,23 @@ export class PerfilComponent {
     if (errores) {
 
       const primerError =
-        Object.values(errores)[0]?.[0];
+        Object.values(
+          errores
+        )[0]?.[0];
 
       if (primerError) {
+
         return primerError;
+
       }
 
     }
 
     return (
-      error.error?.mensaje ??
-      error.error?.message ??
+      error.error?.mensaje
+      ??
+      error.error?.message
+      ??
       'No se pudo completar la operacion.'
     );
 

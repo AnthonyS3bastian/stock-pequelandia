@@ -35,7 +35,6 @@
 
         <div>
           <h3>Nueva cuenta de vendedor</h3>
-
           <p>
             La contraseña inicial sera automaticamente el DNI.
           </p>
@@ -141,15 +140,14 @@
         <div class="campo">
 
           <label for="tel_personal">
-            Celular opcional
+            Telefono opcional
           </label>
 
           <input
             id="tel_personal"
             type="tel"
-            inputmode="numeric"
-            maxlength="9"
-            autocomplete="tel"
+            inputmode="tel"
+            maxlength="12"
             formControlName="tel_personal"
             placeholder="987654321">
 
@@ -159,7 +157,7 @@
           ) {
 
             <small>
-              Ingresa un celular valido de 9 digitos que comience con 9.
+              Ingresa entre 6 y 12 numeros.
             </small>
 
           }
@@ -213,9 +211,13 @@
             <mat-icon>save</mat-icon>
 
             @if (guardando()) {
+
               Guardando...
+
             } @else {
+
               Crear vendedor
+
             }
 
           </button>
@@ -287,7 +289,6 @@
               <th>Usuario</th>
               <th>Rol</th>
               <th>Estado</th>
-
               <th class="columna-acciones">
                 Acciones
               </th>
@@ -309,7 +310,13 @@
                   <div class="persona">
 
                     <span class="avatar-lista">
-                      {{ nombreCompleto(usuario).charAt(0).toUpperCase() }}
+
+                      {{
+                        nombreCompleto(usuario)
+                          .charAt(0)
+                          .toUpperCase()
+                      }}
+
                     </span>
 
                     <div>
@@ -319,7 +326,13 @@
                       </strong>
 
                       <span>
-                        DNI {{ usuario.personal?.dni_personal ?? 'No registrado' }}
+
+                        DNI
+                        {{
+                          usuario.personal?.dni_personal
+                          ?? 'No registrado'
+                        }}
+
                       </span>
 
                     </div>
@@ -340,10 +353,14 @@
 
                   <span
                     class="insignia rol"
-                    [class.administrador]="usuario.rol_usuario === 'ADMINISTRADOR'">
+                    [class.administrador]="
+                      usuario.rol_usuario
+                      === 'ADMINISTRADOR'
+                    ">
 
                     {{
-                      usuario.rol_usuario === 'ADMINISTRADOR'
+                      usuario.rol_usuario
+                      === 'ADMINISTRADOR'
                         ? 'Administrador'
                         : 'Vendedor'
                     }}
@@ -356,7 +373,9 @@
 
                   <span
                     class="insignia estado"
-                    [class.inactivo]="!usuario.estado_usuario">
+                    [class.inactivo]="
+                      !usuario.estado_usuario
+                    ">
 
                     {{
                       usuario.estado_usuario
@@ -373,26 +392,43 @@
                   class="columna-acciones">
 
                   @if (
-                    usuario.rol_usuario ===
-                    'EMPLEADO'
+                    usuario.rol_usuario
+                    === 'EMPLEADO'
                   ) {
 
                     <button
                       mat-icon-button
                       type="button"
                       class="accion"
-                      [class.activar]="!usuario.estado_usuario"
-                      [disabled]="procesandoId() === usuario.id_usuario"
-                      [attr.aria-label]="usuario.estado_usuario ? 'Desactivar cuenta' : 'Activar cuenta'"
-                      [title]="usuario.estado_usuario ? 'Desactivar cuenta' : 'Activar cuenta'"
-                      (click)="cambiarEstado(usuario)">
+                      [class.activar]="
+                        !usuario.estado_usuario
+                      "
+                      [disabled]="
+                        procesandoId()
+                        === usuario.id_usuario
+                      "
+                      [attr.aria-label]="
+                        usuario.estado_usuario
+                          ? 'Desactivar cuenta'
+                          : 'Activar cuenta'
+                      "
+                      [title]="
+                        usuario.estado_usuario
+                          ? 'Desactivar cuenta'
+                          : 'Activar cuenta'
+                      "
+                      (click)="
+                        cambiarEstado(usuario)
+                      ">
 
                       <mat-icon>
+
                         {{
                           usuario.estado_usuario
                             ? 'person_off'
                             : 'person_check'
                         }}
+
                       </mat-icon>
 
                     </button>
@@ -401,10 +437,15 @@
                       mat-icon-button
                       type="button"
                       class="accion"
-                      [disabled]="procesandoId() === usuario.id_usuario"
+                      [disabled]="
+                        procesandoId()
+                        === usuario.id_usuario
+                      "
                       aria-label="Restablecer contraseña"
                       title="Restablecer contraseña al DNI"
-                      (click)="restablecerPassword(usuario)">
+                      (click)="
+                        restablecerPassword(usuario)
+                      ">
 
                       <mat-icon>
                         lock_reset

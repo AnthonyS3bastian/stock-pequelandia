@@ -86,15 +86,14 @@ export class ToolbarComponent {
   readonly nombreUsuario =
     signal(
       this.usuario()
-        ?.nombre_usuario
-      ?? 'Usuario'
+        ?.nombre_usuario ??
+      'Usuario'
     );
 
   readonly rolUsuario =
     signal(
       this.formatearRol(
-        this.usuario()
-          ?.rol_usuario
+        this.usuario()?.rol_usuario
       )
     );
 
@@ -123,15 +122,13 @@ export class ToolbarComponent {
           this.destroyRef
         )
       )
-      .subscribe(
-        evento => {
+      .subscribe(evento => {
 
-          this.actualizarTitulo(
-            evento.urlAfterRedirects
-          );
+        this.actualizarTitulo(
+          evento.urlAfterRedirects
+        );
 
-        }
-      );
+      });
 
     this.actualizarFechaHora();
 
@@ -173,41 +170,35 @@ export class ToolbarComponent {
 
   cerrarSesion(): void {
 
-    if (
-      this.cerrandoSesion()
-    ) {
+    if (this.cerrandoSesion()) {
+
       return;
+
     }
 
-    this.cerrandoSesion.set(
-      true
-    );
+    this.cerrandoSesion.set(true);
 
     this.authService
       .logout()
       .pipe(
-        finalize(
-          () => {
+        finalize(() => {
 
-            this.cerrandoSesion.set(
-              false
-            );
-
-          }
-        )
-      )
-      .subscribe(
-        () => {
-
-          this.router.navigate(
-            ['/login'],
-            {
-              replaceUrl: true
-            }
+          this.cerrandoSesion.set(
+            false
           );
 
-        }
-      );
+        })
+      )
+      .subscribe(() => {
+
+        this.router.navigate(
+          ['/login'],
+          {
+            replaceUrl: true
+          }
+        );
+
+      });
 
   }
 
@@ -215,10 +206,9 @@ export class ToolbarComponent {
     url: string
   ): void {
 
-    const ruta =
-      url
-        .split('?')[0]
-        .split('#')[0];
+    const ruta = url
+      .split('?')[0]
+      .split('#')[0];
 
     if (
       ruta.startsWith(
@@ -328,21 +318,15 @@ export class ToolbarComponent {
             'America/Lima'
         }
       )
-        .format(
-          ahora
-        )
-        .replace(
-          /\./g,
-          ''
-        );
+        .format(ahora)
+        .replace(/\./g, '');
 
     this.fechaActual.set(
       fechaFormateada
         .charAt(0)
         .toUpperCase()
       +
-      fechaFormateada
-        .slice(1)
+      fechaFormateada.slice(1)
     );
 
     const horaFormateada =
@@ -356,9 +340,7 @@ export class ToolbarComponent {
             'America/Lima'
         }
       )
-        .format(
-          ahora
-        );
+        .format(ahora);
 
     this.horaActual.set(
       horaFormateada
@@ -370,25 +352,35 @@ export class ToolbarComponent {
     rol: string | undefined
   ): string {
 
-    if (
-      !rol
-    ) {
-      return 'Sin rol';
-    }
+    if (!rol) {
 
-    if (
-      rol === 'EMPLEADO'
-    ) {
-      return 'Vendedor';
+      return 'Sin rol';
+
     }
 
     if (
       rol === 'ADMINISTRADOR'
     ) {
+
       return 'Administrador';
+
     }
 
-    return rol;
+    if (
+      rol === 'EMPLEADO'
+    ) {
+
+      return 'Vendedor';
+
+    }
+
+    return rol
+      .toLowerCase()
+      .replace(
+        /(^\w|\s\w)/g,
+        letra =>
+          letra.toUpperCase()
+      );
 
   }
 
@@ -399,31 +391,21 @@ export class ToolbarComponent {
     const partes =
       nombreUsuario
         .trim()
-        .split(
-          /[\s._-]+/
-        )
-        .filter(
-          Boolean
-        );
+        .split(/[\s._-]+/)
+        .filter(Boolean);
 
-    if (
-      partes.length >= 2
-    ) {
+    if (partes.length >= 2) {
 
       return (
         partes[0][0]
         +
         partes[1][0]
-      )
-        .toUpperCase();
+      ).toUpperCase();
 
     }
 
     return nombreUsuario
-      .substring(
-        0,
-        2
-      )
+      .substring(0, 2)
       .toUpperCase();
 
   }
