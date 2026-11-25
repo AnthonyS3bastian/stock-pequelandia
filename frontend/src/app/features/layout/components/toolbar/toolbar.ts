@@ -44,14 +44,19 @@ import {
 @Component({
   selector: 'app-toolbar',
   standalone: true,
+
   imports: [
     MatToolbarModule,
     MatIconModule,
     MatButtonModule,
     MatMenuModule
   ],
-  templateUrl: './toolbar.html',
-  styleUrl: './toolbar.scss'
+
+  templateUrl:
+    './toolbar.html',
+
+  styleUrl:
+    './toolbar.scss'
 })
 export class ToolbarComponent {
 
@@ -86,14 +91,15 @@ export class ToolbarComponent {
   readonly nombreUsuario =
     signal(
       this.usuario()
-        ?.nombre_usuario ??
-      'Usuario'
+        ?.nombre_usuario
+      ?? 'Usuario'
     );
 
   readonly rolUsuario =
     signal(
       this.formatearRol(
-        this.usuario()?.rol_usuario
+        this.usuario()
+          ?.rol_usuario
       )
     );
 
@@ -112,23 +118,31 @@ export class ToolbarComponent {
 
     this.router.events
       .pipe(
+
         filter(
-          (evento): evento is
+          (
+            evento
+          ): evento is
             NavigationEnd =>
             evento instanceof
               NavigationEnd
         ),
+
         takeUntilDestroyed(
           this.destroyRef
         )
+
       )
-      .subscribe(evento => {
+      .subscribe(
+        evento => {
 
-        this.actualizarTitulo(
-          evento.urlAfterRedirects
-        );
+          this.actualizarTitulo(
+            evento
+              .urlAfterRedirects
+          );
 
-      });
+        }
+      );
 
     this.actualizarFechaHora();
 
@@ -142,15 +156,16 @@ export class ToolbarComponent {
         1000
       );
 
-    this.destroyRef.onDestroy(
-      () => {
+    this.destroyRef
+      .onDestroy(
+        () => {
 
-        window.clearInterval(
-          intervaloHora
-        );
+          window.clearInterval(
+            intervaloHora
+          );
 
-      }
-    );
+        }
+      );
 
   }
 
@@ -163,42 +178,56 @@ export class ToolbarComponent {
   irMiPerfil(): void {
 
     this.router.navigate(
-      ['/perfil']
+      [
+        '/perfil'
+      ]
     );
 
   }
 
   cerrarSesion(): void {
 
-    if (this.cerrandoSesion()) {
+    if (
+      this.cerrandoSesion()
+    ) {
 
       return;
 
     }
 
-    this.cerrandoSesion.set(true);
+    this.cerrandoSesion.set(
+      true
+    );
 
     this.authService
       .logout()
       .pipe(
-        finalize(() => {
 
-          this.cerrandoSesion.set(
-            false
+        finalize(
+          () => {
+
+            this.cerrandoSesion
+              .set(false);
+
+          }
+        )
+
+      )
+      .subscribe(
+        () => {
+
+          this.router.navigate(
+            [
+              '/login'
+            ],
+            {
+              replaceUrl:
+                true
+            }
           );
 
-        })
-      )
-      .subscribe(() => {
-
-        this.router.navigate(
-          ['/login'],
-          {
-            replaceUrl: true
-          }
-        );
-
-      });
+        }
+      );
 
   }
 
@@ -206,9 +235,10 @@ export class ToolbarComponent {
     url: string
   ): void {
 
-    const ruta = url
-      .split('?')[0]
-      .split('#')[0];
+    const ruta =
+      url
+        .split('?')[0]
+        .split('#')[0];
 
     if (
       ruta.startsWith(
@@ -246,6 +276,20 @@ export class ToolbarComponent {
 
       this.tituloPagina.set(
         'Ventas'
+      );
+
+      return;
+
+    }
+
+    if (
+      ruta.startsWith(
+        '/caja'
+      )
+    ) {
+
+      this.tituloPagina.set(
+        'Caja'
       );
 
       return;
@@ -310,32 +354,50 @@ export class ToolbarComponent {
       new Intl.DateTimeFormat(
         'es-PE',
         {
-          weekday: 'short',
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
+          weekday:
+            'short',
+
+          day:
+            '2-digit',
+
+          month:
+            'short',
+
+          year:
+            'numeric',
+
           timeZone:
             'America/Lima'
         }
       )
         .format(ahora)
-        .replace(/\./g, '');
+        .replace(
+          /\./g,
+          ''
+        );
 
     this.fechaActual.set(
       fechaFormateada
         .charAt(0)
         .toUpperCase()
       +
-      fechaFormateada.slice(1)
+      fechaFormateada
+        .slice(1)
     );
 
     const horaFormateada =
       new Intl.DateTimeFormat(
         'es-PE',
         {
-          hour: '2-digit',
-          minute: '2-digit',
-          hourCycle: 'h23',
+          hour:
+            '2-digit',
+
+          minute:
+            '2-digit',
+
+          hourCycle:
+            'h23',
+
           timeZone:
             'America/Lima'
         }
@@ -349,7 +411,9 @@ export class ToolbarComponent {
   }
 
   private formatearRol(
-    rol: string | undefined
+    rol:
+      string
+      | undefined
   ): string {
 
     if (!rol) {
@@ -391,10 +455,16 @@ export class ToolbarComponent {
     const partes =
       nombreUsuario
         .trim()
-        .split(/[\s._-]+/)
-        .filter(Boolean);
+        .split(
+          /[\s._-]+/
+        )
+        .filter(
+          Boolean
+        );
 
-    if (partes.length >= 2) {
+    if (
+      partes.length >= 2
+    ) {
 
       return (
         partes[0][0]
@@ -405,9 +475,11 @@ export class ToolbarComponent {
     }
 
     return nombreUsuario
-      .substring(0, 2)
+      .substring(
+        0,
+        2
+      )
       .toUpperCase();
 
   }
-
 }

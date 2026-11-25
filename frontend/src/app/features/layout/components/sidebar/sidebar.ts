@@ -52,13 +52,14 @@ export class SidebarComponent {
   private readonly authService =
     inject(AuthService);
 
-  readonly principal: MenuItem[] = [
-    {
-      titulo: 'Dashboard',
-      icono: 'dashboard',
-      ruta: '/dashboard'
-    }
-  ];
+  readonly principal:
+    MenuItem[] = [
+      {
+        titulo: 'Dashboard',
+        icono: 'dashboard',
+        ruta: '/dashboard'
+      }
+    ];
 
   private readonly gestionVendedor:
     MenuItem[] = [
@@ -85,6 +86,11 @@ export class SidebarComponent {
         titulo: 'Categorias',
         icono: 'category',
         ruta: '/categorias'
+      },
+      {
+        titulo: 'Caja',
+        icono: 'account_balance_wallet',
+        ruta: '/caja'
       },
       {
         titulo: 'Reportes',
@@ -114,14 +120,11 @@ export class SidebarComponent {
           return [
             ...this.gestionAdministrador
           ];
-
         }
 
         return [
           ...this.gestionVendedor
         ];
-
       }
     );
-
 }

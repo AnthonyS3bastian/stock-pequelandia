@@ -1,0 +1,1215 @@
+<div class="caja-pagina">
+
+  <header class="cabecera">
+
+    <div>
+
+      <h1>
+        Caja
+      </h1>
+
+      <p>
+        Controla el efectivo que entra y sale
+        del negocio durante la jornada.
+      </p>
+
+    </div>
+
+    @if (cajaAbierta) {
+
+      <div class="estado-caja abierta">
+
+        <span class="punto"></span>
+
+        Caja abierta
+
+      </div>
+
+    } @else {
+
+      <div class="estado-caja cerrada">
+
+        <span class="punto"></span>
+
+        Sin caja abierta
+
+      </div>
+
+    }
+
+  </header>
+
+  @if (cargando) {
+
+    <section class="estado-cargando">
+
+      <mat-spinner
+        diameter="42">
+      </mat-spinner>
+
+      <strong>
+        Cargando Caja
+      </strong>
+
+      <span>
+        Consultando los movimientos de la jornada.
+      </span>
+
+    </section>
+
+  } @else {
+
+    @if (!cajaAbierta) {
+
+      <section class="apertura">
+
+        <div class="apertura-icono">
+
+          <mat-icon>
+            point_of_sale
+          </mat-icon>
+
+        </div>
+
+        <div class="apertura-contenido">
+
+          <span class="etiqueta">
+            INICIO DE JORNADA
+          </span>
+
+          <h2>
+            Abrir caja
+          </h2>
+
+          <p>
+            Registra el dinero en efectivo disponible
+            al comenzar la jornada.
+          </p>
+
+          <mat-form-field
+            appearance="outline"
+            class="campo-monto">
+
+            <mat-label>
+              Monto inicial
+            </mat-label>
+
+            <span matTextPrefix>
+              S/&nbsp;
+            </span>
+
+            <input
+              matInput
+              type="number"
+              min="0"
+              step="0.10"
+              inputmode="decimal"
+              [(ngModel)]="montoInicial"
+              [disabled]="procesando"
+              (keyup.enter)="abrirCaja()">
+
+          </mat-form-field>
+
+          <button
+            type="button"
+            mat-flat-button
+            class="boton-principal"
+            [disabled]="
+              procesando
+              || montoInicial === null
+              || montoInicial < 0
+            "
+            (click)="abrirCaja()">
+
+            <mat-icon>
+              {{
+                procesando
+                  ? 'hourglass_top'
+                  : 'lock_open'
+              }}
+            </mat-icon>
+
+            {{
+              procesando
+                ? 'Abriendo...'
+                : 'Abrir caja'
+            }}
+
+          </button>
+
+        </div>
+
+      </section>
+
+    } @else {
+
+      <section class="informacion-apertura">
+
+        <div>
+
+          <span>
+            Caja actual
+          </span>
+
+          <strong>
+            #{{ caja?.id_caja }}
+          </strong>
+
+        </div>
+
+        <div>
+
+          <span>
+            Apertura
+          </span>
+
+          <strong>
+            {{
+              formatearFechaHora(
+                caja?.fecha_apertura
+              )
+            }}
+          </strong>
+
+        </div>
+
+        <div>
+
+          <span>
+            Responsable
+          </span>
+
+          <strong>
+            {{
+              caja
+                ? nombreUsuarioCaja(caja)
+                : '-'
+            }}
+          </strong>
+
+        </div>
+
+      </section>
+
+      @if (resumen) {
+
+        <section class="tarjetas-resumen">
+
+          <article>
+
+            <span class="icono inicial">
+
+              <mat-icon>
+                savings
+              </mat-icon>
+
+            </span>
+
+            <div>
+
+              <small>
+                Monto inicial
+              </small>
+
+              <strong>
+                {{
+                  formatearMoneda(
+                    resumen.monto_inicial
+                  )
+                }}
+              </strong>
+
+            </div>
+
+          </article>
+
+          <article>
+
+            <span class="icono ventas">
+
+              <mat-icon>
+                shopping_cart
+              </mat-icon>
+
+            </span>
+
+            <div>
+
+              <small>
+                Ventas
+              </small>
+
+              <strong>
+                {{
+                  formatearMoneda(
+                    resumen.total_ventas
+                  )
+                }}
+              </strong>
+
+            </div>
+
+          </article>
+
+          <article>
+
+            <span class="icono ingresos">
+
+              <mat-icon>
+                add_circle
+              </mat-icon>
+
+            </span>
+
+            <div>
+
+              <small>
+                Otros ingresos
+              </small>
+
+              <strong>
+                {{
+                  formatearMoneda(
+                    resumen.otros_ingresos
+                  )
+                }}
+              </strong>
+
+            </div>
+
+          </article>
+
+          <article>
+
+            <span class="icono egresos">
+
+              <mat-icon>
+                remove_circle
+              </mat-icon>
+
+            </span>
+
+            <div>
+
+              <small>
+                Egresos
+              </small>
+
+              <strong>
+                {{
+                  formatearMoneda(
+                    resumen.total_egresos
+                  )
+                }}
+              </strong>
+
+            </div>
+
+          </article>
+
+        </section>
+
+        <section class="efectivo-esperado">
+
+          <div>
+
+            <span>
+              Efectivo esperado
+            </span>
+
+            <p>
+              Monto inicial + ventas + ingresos − egresos
+            </p>
+
+          </div>
+
+          <strong>
+            {{
+              formatearMoneda(
+                resumen.efectivo_esperado
+              )
+            }}
+          </strong>
+
+        </section>
+
+      }
+
+      <section class="acciones-caja">
+
+        <button
+          type="button"
+          mat-stroked-button
+          class="boton-ingreso"
+          [disabled]="procesando"
+          (click)="
+            abrirMovimiento('INGRESO')
+          ">
+
+          <mat-icon>
+            add
+          </mat-icon>
+
+          Registrar ingreso
+
+        </button>
+
+        <button
+          type="button"
+          mat-stroked-button
+          class="boton-egreso"
+          [disabled]="procesando"
+          (click)="
+            abrirMovimiento('EGRESO')
+          ">
+
+          <mat-icon>
+            remove
+          </mat-icon>
+
+          Registrar egreso
+
+        </button>
+
+        <button
+          type="button"
+          mat-flat-button
+          class="boton-cerrar"
+          [disabled]="procesando"
+          (click)="abrirCierre()">
+
+          <mat-icon>
+            lock
+          </mat-icon>
+
+          Cerrar caja
+
+        </button>
+
+      </section>
+
+      <div class="columnas">
+
+        <section class="panel">
+
+          <header class="panel-header">
+
+            <div>
+
+              <h2>
+                Ventas en caja
+              </h2>
+
+              <p>
+                Ventas validas realizadas
+                desde la apertura.
+              </p>
+
+            </div>
+
+            <span class="contador">
+
+              {{ ventas.length }}
+
+            </span>
+
+          </header>
+
+          @if (ventas.length === 0) {
+
+            <div class="vacio">
+
+              <mat-icon>
+                receipt_long
+              </mat-icon>
+
+              <strong>
+                Todavia no hay ventas
+              </strong>
+
+              <span>
+                Las ventas registradas apareceran
+                automaticamente aqui.
+              </span>
+
+            </div>
+
+          } @else {
+
+            <div class="lista">
+
+              @for (
+                venta of ventas;
+                track venta.id_venta
+              ) {
+
+                <article class="fila-movimiento">
+
+                  <span class="circulo venta">
+
+                    <mat-icon>
+                      shopping_bag
+                    </mat-icon>
+
+                  </span>
+
+                  <div class="datos">
+
+                    <strong>
+                      {{ venta.numero_comprobante }}
+                    </strong>
+
+                    <small>
+
+                      {{
+                        formatearFechaHora(
+                          venta.fecha_venta
+                        )
+                      }}
+
+                      ·
+
+                      {{ venta.usuario }}
+
+                    </small>
+
+                  </div>
+
+                  <strong class="monto positivo">
+
+                    +
+                    {{
+                      formatearMoneda(
+                        venta.total_venta
+                      )
+                    }}
+
+                  </strong>
+
+                </article>
+
+              }
+
+            </div>
+
+          }
+
+        </section>
+
+        <section class="panel">
+
+          <header class="panel-header">
+
+            <div>
+
+              <h2>
+                Otros movimientos
+              </h2>
+
+              <p>
+                Ingresos y egresos registrados
+                manualmente.
+              </p>
+
+            </div>
+
+            <span class="contador">
+
+              {{ movimientos.length }}
+
+            </span>
+
+          </header>
+
+          @if (
+            movimientos.length === 0
+          ) {
+
+            <div class="vacio">
+
+              <mat-icon>
+                swap_vert
+              </mat-icon>
+
+              <strong>
+                Sin otros movimientos
+              </strong>
+
+              <span>
+                Los ingresos y egresos adicionales
+                apareceran aqui.
+              </span>
+
+            </div>
+
+          } @else {
+
+            <div class="lista">
+
+              @for (
+                movimiento of movimientos;
+                track movimiento.id_movimiento_caja
+              ) {
+
+                <article class="fila-movimiento">
+
+                  <span
+                    class="circulo"
+                    [class.ingreso]="
+                      movimiento.tipo_movimiento
+                      === 'INGRESO'
+                    "
+                    [class.egreso]="
+                      movimiento.tipo_movimiento
+                      === 'EGRESO'
+                    ">
+
+                    <mat-icon>
+
+                      {{
+                        movimiento.tipo_movimiento
+                          === 'INGRESO'
+                          ? 'south_west'
+                          : 'north_east'
+                      }}
+
+                    </mat-icon>
+
+                  </span>
+
+                  <div class="datos">
+
+                    <strong>
+                      {{
+                        movimiento
+                          .concepto_movimiento
+                      }}
+                    </strong>
+
+                    <small>
+
+                      {{
+                        formatearFechaHora(
+                          movimiento
+                            .fecha_movimiento
+                        )
+                      }}
+
+                      @if (
+                        movimiento
+                          .observacion_movimiento
+                      ) {
+
+                        ·
+
+                        {{
+                          movimiento
+                            .observacion_movimiento
+                        }}
+
+                      }
+
+                    </small>
+
+                  </div>
+
+                  <strong
+                    class="monto"
+                    [class.positivo]="
+                      movimiento.tipo_movimiento
+                      === 'INGRESO'
+                    "
+                    [class.negativo]="
+                      movimiento.tipo_movimiento
+                      === 'EGRESO'
+                    ">
+
+                    {{
+                      movimiento.tipo_movimiento
+                        === 'INGRESO'
+                        ? '+'
+                        : '-'
+                    }}
+
+                    {{
+                      formatearMoneda(
+                        movimiento
+                          .monto_movimiento
+                      )
+                    }}
+
+                  </strong>
+
+                </article>
+
+              }
+
+            </div>
+
+          }
+
+        </section>
+
+      </div>
+
+    }
+
+    <section class="historial">
+
+      <header class="panel-header">
+
+        <div>
+
+          <h2>
+            Historial de cajas
+          </h2>
+
+          <p>
+            Ultimas aperturas y cierres registrados.
+          </p>
+
+        </div>
+
+      </header>
+
+      @if (
+        historial.length === 0
+      ) {
+
+        <div class="vacio compacto">
+
+          <mat-icon>
+            history
+          </mat-icon>
+
+          <strong>
+            Sin historial
+          </strong>
+
+        </div>
+
+      } @else {
+
+        <div class="tabla-contenedor">
+
+          <table>
+
+            <thead>
+
+              <tr>
+                <th>Caja</th>
+                <th>Apertura</th>
+                <th>Responsable</th>
+                <th>Inicial</th>
+                <th>Ventas</th>
+                <th>Esperado</th>
+                <th>Estado</th>
+                <th>Diferencia</th>
+              </tr>
+
+            </thead>
+
+            <tbody>
+
+              @for (
+                item of historial;
+                track item.caja.id_caja
+              ) {
+
+                <tr>
+
+                  <td>
+                    #{{ item.caja.id_caja }}
+                  </td>
+
+                  <td>
+
+                    {{
+                      formatearFechaHora(
+                        item.caja.fecha_apertura
+                      )
+                    }}
+
+                  </td>
+
+                  <td>
+
+                    {{
+                      nombreUsuarioCaja(
+                        item.caja
+                      )
+                    }}
+
+                  </td>
+
+                  <td>
+
+                    {{
+                      formatearMoneda(
+                        item.resumen
+                          .monto_inicial
+                      )
+                    }}
+
+                  </td>
+
+                  <td>
+
+                    {{
+                      formatearMoneda(
+                        item.resumen
+                          .total_ventas
+                      )
+                    }}
+
+                  </td>
+
+                  <td class="esperado">
+
+                    {{
+                      formatearMoneda(
+                        item.resumen
+                          .efectivo_esperado
+                      )
+                    }}
+
+                  </td>
+
+                  <td>
+
+                    <span
+                      class="insignia"
+                      [class.abierta]="
+                        item.caja.estado_caja
+                        === 'ABIERTA'
+                      ">
+
+                      {{
+                        item.caja.estado_caja
+                      }}
+
+                    </span>
+
+                  </td>
+
+                  <td>
+
+                    @if (
+                      item.caja.estado_caja
+                      === 'CERRADA'
+                    ) {
+
+                      <span
+                        class="resultado"
+                        [ngClass]="
+                          claseResultado(
+                            item.resumen
+                              .resultado_cierre
+                          )
+                        ">
+
+                        {{
+                          item.resumen
+                            .resultado_cierre
+                        }}
+
+                        @if (
+                          item.resumen
+                            .diferencia !== null
+                        ) {
+
+                          ·
+
+                          {{
+                            formatearMoneda(
+                              item.resumen
+                                .diferencia
+                            )
+                          }}
+
+                        }
+
+                      </span>
+
+                    } @else {
+
+                      <span class="texto-suave">
+                        En curso
+                      </span>
+
+                    }
+
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      }
+
+    </section>
+
+  }
+
+</div>
+
+<!-- MOVIMIENTO -->
+
+@if (mostrarFormularioMovimiento) {
+
+  <div class="modal-fondo">
+
+    <section class="modal">
+
+      <header class="modal-header">
+
+        <span
+          class="modal-icono"
+          [class.ingreso]="
+            tipoMovimiento === 'INGRESO'
+          "
+          [class.egreso]="
+            tipoMovimiento === 'EGRESO'
+          ">
+
+          <mat-icon>
+
+            {{
+              tipoMovimiento === 'INGRESO'
+                ? 'add'
+                : 'remove'
+            }}
+
+          </mat-icon>
+
+        </span>
+
+        <div>
+
+          <h2>
+
+            {{
+              tipoMovimiento === 'INGRESO'
+                ? 'Registrar ingreso'
+                : 'Registrar egreso'
+            }}
+
+          </h2>
+
+          <p>
+            Registra un movimiento adicional
+            de efectivo.
+          </p>
+
+        </div>
+
+      </header>
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>
+          Concepto
+        </mat-label>
+
+        <input
+          matInput
+          maxlength="150"
+          autocomplete="off"
+          [(ngModel)]="conceptoMovimiento">
+
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>
+          Monto
+        </mat-label>
+
+        <span matTextPrefix>
+          S/&nbsp;
+        </span>
+
+        <input
+          matInput
+          type="number"
+          min="0.01"
+          step="0.10"
+          inputmode="decimal"
+          [(ngModel)]="montoMovimiento">
+
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>
+          Observacion opcional
+        </mat-label>
+
+        <textarea
+          matInput
+          rows="3"
+          maxlength="255"
+          [(ngModel)]="observacionMovimiento">
+        </textarea>
+
+      </mat-form-field>
+
+      <div class="modal-acciones">
+
+        <button
+          type="button"
+          mat-stroked-button
+          [disabled]="procesando"
+          (click)="
+            cerrarFormularioMovimiento()
+          ">
+
+          Cancelar
+
+        </button>
+
+        <button
+          type="button"
+          mat-flat-button
+          class="boton-principal"
+          [disabled]="procesando"
+          (click)="registrarMovimiento()">
+
+          <mat-icon>
+            {{
+              procesando
+                ? 'hourglass_top'
+                : 'save'
+            }}
+          </mat-icon>
+
+          Guardar movimiento
+
+        </button>
+
+      </div>
+
+    </section>
+
+  </div>
+
+}
+
+<!-- CIERRE -->
+
+@if (mostrarCierre && resumen) {
+
+  <div class="modal-fondo">
+
+    <section class="modal modal-cierre">
+
+      <header class="modal-header">
+
+        <span class="modal-icono cierre">
+
+          <mat-icon>
+            point_of_sale
+          </mat-icon>
+
+        </span>
+
+        <div>
+
+          <h2>
+            Cerrar caja
+          </h2>
+
+          <p>
+            Cuenta el efectivo fisico
+            disponible antes de confirmar.
+          </p>
+
+        </div>
+
+      </header>
+
+      <div class="resumen-cierre">
+
+        <div>
+
+          <span>
+            Monto inicial
+          </span>
+
+          <strong>
+
+            {{
+              formatearMoneda(
+                resumen.monto_inicial
+              )
+            }}
+
+          </strong>
+
+        </div>
+
+        <div>
+
+          <span>
+            Ventas
+          </span>
+
+          <strong>
+
+            {{
+              formatearMoneda(
+                resumen.total_ventas
+              )
+            }}
+
+          </strong>
+
+        </div>
+
+        <div>
+
+          <span>
+            Otros ingresos
+          </span>
+
+          <strong>
+
+            {{
+              formatearMoneda(
+                resumen.otros_ingresos
+              )
+            }}
+
+          </strong>
+
+        </div>
+
+        <div>
+
+          <span>
+            Egresos
+          </span>
+
+          <strong>
+
+            -{{
+              formatearMoneda(
+                resumen.total_egresos
+              )
+            }}
+
+          </strong>
+
+        </div>
+
+      </div>
+
+      <div class="esperado-cierre">
+
+        <span>
+          Efectivo esperado
+        </span>
+
+        <strong>
+
+          {{
+            formatearMoneda(
+              resumen.efectivo_esperado
+            )
+          }}
+
+        </strong>
+
+      </div>
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>
+          Efectivo contado
+        </mat-label>
+
+        <span matTextPrefix>
+          S/&nbsp;
+        </span>
+
+        <input
+          matInput
+          type="number"
+          min="0"
+          step="0.10"
+          inputmode="decimal"
+          [(ngModel)]="efectivoContado">
+
+      </mat-form-field>
+
+      <div
+        class="diferencia-previa"
+        [class.cuadrada]="
+          efectivoContado !== null
+          && calcularDiferenciaPrevia() === 0
+        "
+        [class.sobrante]="
+          calcularDiferenciaPrevia() > 0
+        "
+        [class.faltante]="
+          calcularDiferenciaPrevia() < 0
+        ">
+
+        <span>
+          Resultado
+        </span>
+
+        <strong>
+          {{ textoDiferenciaPrevia() }}
+        </strong>
+
+      </div>
+
+      <div class="modal-acciones">
+
+        <button
+          type="button"
+          mat-stroked-button
+          [disabled]="procesando"
+          (click)="cancelarCierre()">
+
+          Cancelar
+
+        </button>
+
+        <button
+          type="button"
+          mat-flat-button
+          class="boton-cerrar-confirmar"
+          [disabled]="
+            procesando
+            || efectivoContado === null
+            || efectivoContado < 0
+          "
+          (click)="cerrarCaja()">
+
+          <mat-icon>
+            {{
+              procesando
+                ? 'hourglass_top'
+                : 'lock'
+            }}
+          </mat-icon>
+
+          Confirmar cierre
+
+        </button>
+
+      </div>
+
+    </section>
+
+  </div>
+
+}

@@ -20,20 +20,24 @@ export const routes: Routes = [
 
   {
     path: 'login',
+
     loadComponent: () =>
       import(
         './features/auth/pages/login/login'
       )
         .then(
-          modulo => modulo.Login
+          modulo =>
+            modulo.Login
         )
   },
 
   {
     path: '',
+
     canActivate: [
       authGuard
     ],
+
     loadComponent: () =>
       import(
         './features/layout/pages/layout/layout'
@@ -53,6 +57,7 @@ export const routes: Routes = [
 
       {
         path: 'dashboard',
+
         loadComponent: () =>
           import(
             './features/dashboard/pages/dashboard/dashboard'
@@ -65,14 +70,17 @@ export const routes: Routes = [
 
       {
         path: 'inventario',
+
         canActivate: [
           rolGuard
         ],
+
         data: {
           roles: [
             'ADMINISTRADOR'
           ]
         },
+
         loadComponent: () =>
           import(
             './features/inventario/pages/inventario/inventario'
@@ -85,14 +93,17 @@ export const routes: Routes = [
 
       {
         path: 'categorias',
+
         canActivate: [
           rolGuard
         ],
+
         data: {
           roles: [
             'ADMINISTRADOR'
           ]
         },
+
         loadComponent: () =>
           import(
             './features/categorias/pages/categorias/categorias'
@@ -105,6 +116,7 @@ export const routes: Routes = [
 
       {
         path: 'ventas',
+
         loadComponent: () =>
           import(
             './features/ventas/pages/ventas/ventas'
@@ -116,15 +128,41 @@ export const routes: Routes = [
       },
 
       {
-        path: 'reportes',
+        path: 'caja',
+
         canActivate: [
           rolGuard
         ],
+
         data: {
           roles: [
             'ADMINISTRADOR'
           ]
         },
+
+        loadComponent: () =>
+          import(
+            './features/caja/pages/caja/caja'
+          )
+            .then(
+              modulo =>
+                modulo.CajaComponent
+            )
+      },
+
+      {
+        path: 'reportes',
+
+        canActivate: [
+          rolGuard
+        ],
+
+        data: {
+          roles: [
+            'ADMINISTRADOR'
+          ]
+        },
+
         loadComponent: () =>
           import(
             './features/reportes/pages/reportes/reportes'
@@ -137,14 +175,17 @@ export const routes: Routes = [
 
       {
         path: 'usuarios',
+
         canActivate: [
           rolGuard
         ],
+
         data: {
           roles: [
             'ADMINISTRADOR'
           ]
         },
+
         loadComponent: () =>
           import(
             './features/usuarios/pages/usuarios/usuarios'
@@ -157,6 +198,7 @@ export const routes: Routes = [
 
       {
         path: 'perfil',
+
         loadComponent: () =>
           import(
             './features/perfil/pages/perfil/perfil'
@@ -171,14 +213,11 @@ export const routes: Routes = [
         path: '**',
         redirectTo: 'dashboard'
       }
-
     ]
-
   },
 
   {
     path: '**',
     redirectTo: 'login'
   }
-
 ];
