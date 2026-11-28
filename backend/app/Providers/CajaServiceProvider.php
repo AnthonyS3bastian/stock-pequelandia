@@ -19,11 +19,17 @@ extends ServiceProvider
         Route::middleware([
             'api',
             'auth:sanctum',
-            'administrador',
         ])
             ->prefix('api/caja')
             ->group(
                 function (): void {
+
+                    /*
+                     * ADMINISTRADOR y EMPLEADO
+                     *
+                     * Ambos necesitan conocer,
+                     * abrir y cerrar la Caja.
+                     */
 
                     Route::get(
                         '/actual',
@@ -42,14 +48,6 @@ extends ServiceProvider
                     );
 
                     Route::post(
-                        '/movimientos',
-                        [
-                            CajaController::class,
-                            'registrarMovimiento',
-                        ]
-                    );
-
-                    Route::post(
                         '/cerrar',
                         [
                             CajaController::class,
@@ -57,13 +55,41 @@ extends ServiceProvider
                         ]
                     );
 
+                    /*
+                     * Solamente ADMINISTRADOR.
+                     *
+                     * Los movimientos manuales
+                     * pueden alterar la cuadratura
+                     * de Caja.
+                     */
+
+                    Route::post(
+                        '/movimientos',
+                        [
+                            CajaController::class,
+                            'registrarMovimiento',
+                        ]
+                    )
+                        ->middleware(
+                            'administrador'
+                        );
+
+                    /*
+                     * El historial financiero
+                     * completo queda reservado
+                     * al administrador.
+                     */
+
                     Route::get(
                         '/historial',
                         [
                             CajaController::class,
                             'historial',
                         ]
-                    );
+                    )
+                        ->middleware(
+                            'administrador'
+                        );
 
                     Route::get(
                         '/{id}',
@@ -72,7 +98,10 @@ extends ServiceProvider
                             'show',
                         ]
                     )
-                        ->whereNumber('id');
+                        ->whereNumber('id')
+                        ->middleware(
+                            'administrador'
+                        );
                 }
             );
     }

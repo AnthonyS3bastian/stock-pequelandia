@@ -3,49 +3,69 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreAbastecimientoRequest;
+use App\Models\Usuario;
 use App\Services\AbastecimientoService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
-class AbastecimientoController extends Controller
+class AbastecimientoController
+extends Controller
 {
     public function __construct(
-        private readonly AbastecimientoService $abastecimientoService
+        private readonly AbastecimientoService
+            $abastecimientoService
     ) {
     }
 
-    /**
-     * Listar abastecimientos.
-     */
-    public function index(): JsonResponse
+    public function index():
+        JsonResponse
     {
-        return response()->json([
-            'mensaje' =>
-                'Abastecimientos obtenidos correctamente.',
+        try {
+            return response()->json([
+                'mensaje' =>
+                    'Abastecimientos obtenidos correctamente.',
 
-            'data' =>
-                $this
-                    ->abastecimientoService
-                    ->listar(),
-        ]);
+                'data' =>
+                    $this
+                        ->abastecimientoService
+                        ->listar(),
+            ]);
+        } catch (Throwable $error) {
+            report($error);
+
+            return response()->json([
+                'mensaje' =>
+                    'No se pudieron obtener los abastecimientos.',
+            ], 500);
+        }
     }
 
-    /**
-     * Registrar ingreso de mercaderia.
-     */
     public function store(
-        StoreAbastecimientoRequest $request
+        StoreAbastecimientoRequest
+            $request
     ): JsonResponse {
-
         try {
+            $usuario =
+                $request->user();
+
+            if (
+                !$usuario
+                instanceof Usuario
+            ) {
+                return response()->json([
+                    'mensaje' =>
+                        'Usuario no autenticado.',
+                ], 401);
+            }
 
             $lote =
                 $this
                     ->abastecimientoService
                     ->registrar(
-                        $request
-                            ->validated()
+                        $request->validated(),
+                        $usuario
                     );
 
             return response()->json([
@@ -57,52 +77,30 @@ class AbastecimientoController extends Controller
             ], 201);
 
         } catch (
-            ValidationException $e
+            ValidationException $error
         ) {
-
             $errores =
-                $e->errors();
+                $error->errors();
 
-            $primerMensaje =
-                'No se pudo registrar el abastecimiento.';
-
-            foreach (
-                $errores
-                as $mensajes
-            ) {
-
-                if (
-                    is_array(
-                        $mensajes
-                    )
-                    && isset(
-                        $mensajes[0]
-                    )
-                ) {
-
-                    $primerMensaje =
-                        (string)
-                        $mensajes[0];
-
-                    break;
-                }
-            }
+            $primerError =
+                collect(
+                    $errores
+                )
+                    ->flatten()
+                    ->first();
 
             return response()->json([
                 'mensaje' =>
-                    $primerMensaje,
+                    $primerError
+                    ??
+                    'No se pudo registrar el abastecimiento.',
 
                 'errors' =>
                     $errores,
             ], 422);
 
-        } catch (
-            Throwable $e
-        ) {
-
-            report(
-                $e
-            );
+        } catch (Throwable $error) {
+            report($error);
 
             return response()->json([
                 'mensaje' =>

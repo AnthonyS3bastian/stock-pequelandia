@@ -136,7 +136,8 @@ export const routes: Routes = [
 
         data: {
           roles: [
-            'ADMINISTRADOR'
+            'ADMINISTRADOR',
+            'EMPLEADO'
           ]
         },
 

@@ -5,43 +5,44 @@ namespace App\Services;
 use App\Models\CodigoBarra;
 use App\Models\LoteProducto;
 use App\Models\Producto;
-use Illuminate\Database\Eloquent\Collection;
+use App\Models\Usuario;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AbastecimientoService
 {
-    /**
-     * Listar los ingresos de mercaderia.
-     */
-    public function listar(): Collection
+    public function __construct(
+        private readonly CajaService
+            $cajaService
+    ) {
+    }
+
+    public function listar():
+        Collection
     {
         return LoteProducto::query()
             ->with([
                 'producto.categoria',
                 'producto.codigosBarra',
             ])
-            ->orderBy(
-                'fecha_ingreso',
-                'desc'
+            ->orderByDesc(
+                'fecha_ingreso'
             )
-            ->orderBy(
-                'id_lote_producto',
-                'desc'
+            ->orderByDesc(
+                'id_lote_producto'
             )
             ->get();
     }
 
-    /**
-     * Registrar un nuevo abastecimiento.
-     */
     public function registrar(
-        array $datos
+        array $datos,
+        Usuario $usuario
     ): LoteProducto {
-
         return DB::transaction(
             function () use (
-                $datos
+                $datos,
+                $usuario
             ): LoteProducto {
 
                 $producto =
@@ -53,17 +54,28 @@ class AbastecimientoService
                             ]
                         )
                         ->lockForUpdate()
-                        ->firstOrFail();
+                        ->first();
+
+                if (!$producto) {
+                    throw ValidationException
+                        ::withMessages([
+                            'id_producto' => [
+                                'El producto seleccionado no existe.',
+                            ],
+                        ]);
+                }
 
                 if (
-                    !$producto->estado
+                    !Boolean(
+                        $producto->estado
+                    )
                 ) {
-
-                    throw ValidationException::withMessages([
-                        'id_producto' => [
-                            'El producto se encuentra inactivo. Debe activarlo antes de registrar un abastecimiento.',
-                        ],
-                    ]);
+                    throw ValidationException
+                        ::withMessages([
+                            'id_producto' => [
+                                'No se puede abastecer un producto inactivo.',
+                            ],
+                        ]);
                 }
 
                 $cantidad =
@@ -87,13 +99,10 @@ class AbastecimientoService
                     ]
                     ?? null;
 
-                /*
-                 * Registrar codigo de barras nuevo,
-                 * si fue enviado.
-                 */
                 $codigoBarra =
                     trim(
-                        (string) (
+                        (string)
+                        (
                             $datos[
                                 'codigo_barra'
                             ]
@@ -101,10 +110,14 @@ class AbastecimientoService
                         )
                     );
 
+                /*
+                 * Si se envio un nuevo codigo
+                 * de barras, se asocia al mismo
+                 * producto.
+                 */
                 if (
                     $codigoBarra !== ''
                 ) {
-
                     $codigoExistente =
                         CodigoBarra::query()
                             ->where(
@@ -116,37 +129,30 @@ class AbastecimientoService
 
                     if (
                         $codigoExistente
-                        && (
-                            (int)
-                            $codigoExistente
-                                ->id_producto
-                            !==
-                            (int)
-                            $producto
-                                ->id_producto
-                        )
+                        &&
+                        (int)
+                        $codigoExistente
+                            ->id_producto
+                        !==
+                        (int)
+                        $producto
+                            ->id_producto
                     ) {
-
-                        throw ValidationException::withMessages([
-                            'codigo_barra' => [
-                                'Ese codigo de barras ya pertenece a otro producto.',
-                            ],
-                        ]);
+                        throw ValidationException
+                            ::withMessages([
+                                'codigo_barra' => [
+                                    'El codigo de barras ya pertenece a otro producto.',
+                                ],
+                            ]);
                     }
 
-                    if (
+                    if ($codigoExistente) {
                         $codigoExistente
-                    ) {
-
-                        $codigoExistente
-                            ->estado =
-                                true;
+                            ->estado = true;
 
                         $codigoExistente
                             ->save();
-
                     } else {
-
                         CodigoBarra::create([
                             'codigo_barra' =>
                                 $codigoBarra,
@@ -162,7 +168,8 @@ class AbastecimientoService
                 }
 
                 /*
-                 * Crear un nuevo lote.
+                 * Cada abastecimiento genera
+                 * un lote independiente.
                  */
                 $lote =
                     LoteProducto::create([
@@ -193,60 +200,56 @@ class AbastecimientoService
                     ]);
 
                 /*
-                 * Mantener stock_producto
-                 * sincronizado durante la transicion.
+                 * El stock general sigue siendo
+                 * el total disponible mostrado
+                 * por Inventario.
                  */
-                $producto
-                    ->stock_producto =
-                        (int)
-                        $producto
-                            ->stock_producto
-                        + $cantidad;
+                $producto->stock_producto =
+                    (int)
+                    $producto->stock_producto
+                    +
+                    $cantidad;
 
                 /*
-                 * costo_producto queda como
-                 * ultimo costo de compra conocido.
-                 *
-                 * El costo historico real permanece
-                 * en cada lote.
+                 * El costo actual del producto
+                 * pasa a ser el costo del ultimo
+                 * abastecimiento.
                  */
-                $producto
-                    ->costo_producto =
-                        $costoUnitario;
+                $producto->costo_producto =
+                    $costoUnitario;
 
                 /*
-                 * precio_venta solo cambia si
-                 * se envio explicitamente.
+                 * El precio solo cambia cuando
+                 * el usuario eligio cambiarlo.
                  */
                 if (
-                    isset(
-                        $datos[
-                            'precio_venta'
-                        ]
+                    array_key_exists(
+                        'precio_venta',
+                        $datos
                     )
-                    && $datos[
+                    &&
+                    $datos[
                         'precio_venta'
                     ] !== null
+                    &&
+                    $datos[
+                        'precio_venta'
+                    ] !== ''
                 ) {
-
-                    $producto
-                        ->precio_producto =
-                            round(
-                                (float)
-                                $datos[
-                                    'precio_venta'
-                                ],
-                                2
-                            );
+                    $producto->precio_producto =
+                        round(
+                            (float)
+                            $datos[
+                                'precio_venta'
+                            ],
+                            2
+                        );
                 }
 
-                $producto->save();
-
                 /*
-                 * Mientras el sistema antiguo todavia
-                 * consulte fecha_caducidad en producto,
-                 * conservar la fecha mas cercana de
-                 * los lotes que aun tienen unidades.
+                 * La fecha mostrada en Producto
+                 * representa la caducidad mas
+                 * cercana entre lotes disponibles.
                  */
                 $proximaCaducidad =
                     LoteProducto::query()
@@ -271,18 +274,47 @@ class AbastecimientoService
                             'fecha_caducidad'
                         );
 
-                $producto
-                    ->fecha_caducidad =
-                        $proximaCaducidad;
+                $producto->fecha_caducidad =
+                    $proximaCaducidad;
 
                 $producto->save();
 
-                return $lote
-                    ->fresh()
-                    ->load([
-                        'producto.categoria',
-                        'producto.codigosBarra',
-                    ]);
+                /*
+                 * CONEXION CON CAJA
+                 *
+                 * Si existe una Caja ABIERTA,
+                 * el costo total del abastecimiento
+                 * se registra automaticamente como
+                 * EGRESO.
+                 *
+                 * Si no existe Caja abierta,
+                 * el abastecimiento continua
+                 * normalmente.
+                 */
+                $costoTotal =
+                    round(
+                        $cantidad
+                        *
+                        $costoUnitario,
+                        2
+                    );
+
+                $this->cajaService
+                    ->registrarEgresoAbastecimiento(
+                        $usuario,
+                        (int)
+                        $lote
+                            ->id_lote_producto,
+                        (string)
+                        $producto
+                            ->nombre_producto,
+                        $costoTotal
+                    );
+
+                return $lote->load([
+                    'producto.categoria',
+                    'producto.codigosBarra',
+                ]);
             }
         );
     }

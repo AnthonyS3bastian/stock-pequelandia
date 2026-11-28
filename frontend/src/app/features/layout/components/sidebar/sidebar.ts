@@ -67,6 +67,11 @@ export class SidebarComponent {
         titulo: 'Ventas',
         icono: 'point_of_sale',
         ruta: '/ventas'
+      },
+      {
+        titulo: 'Caja',
+        icono: 'account_balance_wallet',
+        ruta: '/caja'
       }
     ];
 
@@ -116,7 +121,6 @@ export class SidebarComponent {
           usuario?.rol_usuario
           === 'ADMINISTRADOR'
         ) {
-
           return [
             ...this.gestionAdministrador
           ];

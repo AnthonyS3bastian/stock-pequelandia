@@ -26,6 +26,12 @@ class CajaService
     private const TIPO_EGRESO =
         'EGRESO';
 
+    private const ORIGEN_MANUAL =
+        'MANUAL';
+
+    private const ORIGEN_ABASTECIMIENTO =
+        'ABASTECIMIENTO';
+
     public function obtenerEstadoActual():
         array
     {
@@ -165,7 +171,7 @@ class CajaService
                         $tipo,
 
                     'origen_movimiento' =>
-                        'MANUAL',
+                        self::ORIGEN_MANUAL,
 
                     'id_referencia' =>
                         null,
@@ -217,6 +223,98 @@ class CajaService
                     );
             }
         );
+    }
+
+    public function registrarEgresoAbastecimiento(
+        Usuario $usuario,
+        int $idLoteProducto,
+        string $nombreProducto,
+        float $monto
+    ): ?MovimientoCaja {
+        $caja =
+            Caja::query()
+                ->where(
+                    'estado_caja',
+                    self::ESTADO_ABIERTA
+                )
+                ->lockForUpdate()
+                ->first();
+
+        /*
+         * Si no existe Caja abierta,
+         * el abastecimiento no se bloquea.
+         */
+        if (!$caja) {
+            return null;
+        }
+
+        $movimientoExistente =
+            MovimientoCaja::query()
+                ->where(
+                    'id_caja',
+                    $caja->id_caja
+                )
+                ->where(
+                    'origen_movimiento',
+                    self::ORIGEN_ABASTECIMIENTO
+                )
+                ->where(
+                    'id_referencia',
+                    $idLoteProducto
+                )
+                ->first();
+
+        /*
+         * Protección contra duplicados.
+         */
+        if ($movimientoExistente) {
+            return $movimientoExistente;
+        }
+
+        $monto =
+            round(
+                $monto,
+                2
+            );
+
+        if ($monto <= 0) {
+            return null;
+        }
+
+        return MovimientoCaja::create([
+            'id_caja' =>
+                $caja->id_caja,
+
+            'tipo_movimiento' =>
+                self::TIPO_EGRESO,
+
+            'origen_movimiento' =>
+                self::ORIGEN_ABASTECIMIENTO,
+
+            'id_referencia' =>
+                $idLoteProducto,
+
+            'concepto_movimiento' =>
+                'Abastecimiento - '
+                . trim(
+                    $nombreProducto
+                ),
+
+            'observacion_movimiento' =>
+                'Egreso generado automaticamente al registrar el ingreso de mercaderia.',
+
+            'monto_movimiento' =>
+                $monto,
+
+            'fecha_movimiento' =>
+                CarbonImmutable::now(
+                    'America/Lima'
+                ),
+
+            'id_usuario' =>
+                $usuario
+                    ->id_usuario,
+        ]);
     }
 
     public function cerrarCaja(
@@ -483,7 +581,8 @@ class CajaService
     ): array {
         if (
             $caja->estaCerrada()
-            && $caja
+            &&
+            $caja
                 ->efectivo_esperado_cierre
                 !== null
         ) {
