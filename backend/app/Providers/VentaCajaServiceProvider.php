@@ -15,50 +15,23 @@ class VentaCajaServiceProvider extends ServiceProvider
         //
     }
 
-    public function boot(
-        Router $router
-    ): void {
-
-        /*
-         * Validacion inicial de la peticion.
-         */
-
+    public function boot(Router $router): void
+    {
         $router->pushMiddlewareToGroup(
             'api',
             RequerirCajaAbiertaParaVenta::class
         );
 
-        /*
-         * Validacion definitiva al crear
-         * una venta.
-         *
-         * VentaService ya trabaja dentro
-         * de una transaccion.
-         */
-
         Venta::creating(
             function (Venta $venta): void {
 
-                $servicio = app(
-                    CajaVentaService::class
-                );
-
-                $caja = $servicio
+                $caja = app(CajaVentaService::class)
                     ->obtenerCajaParaVenta(
                         (int) $venta->id_usuario,
                         true
                     );
 
-                /*
-                 * La caja se determina desde
-                 * el backend.
-                 *
-                 * No se acepta una caja elegida
-                 * arbitrariamente desde Angular.
-                 */
-
-                $venta->id_caja =
-                    $caja->id_caja;
+                $venta->id_caja = $caja->id_caja;
             }
         );
     }

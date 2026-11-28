@@ -20,6 +20,12 @@ class CerrarCajaRequest extends FormRequest
                 'min:0',
                 'max:999999.99',
             ],
+
+            'motivo_cierre' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
         ];
     }
 
@@ -37,6 +43,9 @@ class CerrarCajaRequest extends FormRequest
 
             'efectivo_contado.max' =>
                 'El efectivo contado excede el limite permitido.',
+
+            'motivo_cierre.max' =>
+                'El motivo del cierre no puede superar los 255 caracteres.',
         ];
     }
 }
