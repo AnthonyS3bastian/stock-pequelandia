@@ -1,3 +1,7 @@
+import { NotificacionService } from '../../../../core/services/notificacion.service';
+
+import { ConexionImpresoraComponent } from '../../../../shared/components/conexion-impresora/conexion-impresora';
+
 import {
   Component,
   Input,
@@ -28,6 +32,7 @@ import {
   standalone: true,
 
   imports: [
+    ConexionImpresoraComponent,
     CommonModule,
     MatButtonModule,
     MatIconModule,
@@ -158,80 +163,13 @@ import {
 
           </header>
 
-          <div class="estado-impresora">
-
-            <mat-icon>bluetooth</mat-icon>
-
-            <div>
-
-              <strong>
-                Impresora termica
-              </strong>
-
-              <small>
-
-                {{
-                  impresora.estaConectada()
-                    ? impresora.obtenerNombre()
-                    : 'Impresora desconectada'
-                }}
-
-              </small>
-
-            </div>
-
-            <span
-              class="indicador-conexion"
-              [class.conectada]="impresora.estaConectada()">
-
-              {{
-                impresora.estaConectada()
-                  ? 'Conectada'
-                  : 'Desconectada'
-              }}
-
-            </span>
-
-          </div>
-
-          @if (
-            !impresora.estaConectada()
-            && impresora.esCompatible()
-          ) {
-
-            <button
-              mat-stroked-button
-              type="button"
-              class="boton-conectar"
-              [disabled]="!!procesando()"
-              (click)="conectarImpresora()">
-
-              <mat-icon>bluetooth_searching</mat-icon>
-
-              {{
-                procesando() === 'conexion'
-                  ? 'Conectando...'
-                  : 'Conectar impresora'
-              }}
-
-            </button>
-
-          }
-
-          @if (!impresora.esCompatible()) {
-
-            <div class="mensaje error">
-
-              <mat-icon>info</mat-icon>
-
-              <span>
-                Utiliza un navegador compatible con Web Serial,
-                como Chrome o Edge desde localhost o HTTPS.
-              </span>
-
-            </div>
-
-          }
+          <app-conexion-impresora
+            [bloqueada]="!!procesando()"
+            [conectando]="procesando() === 'conexion'"
+            (conectar)="conectarImpresora()"
+            (desconectar)="desconectarImpresora()"
+            (verificar)="verificarImpresora()">
+          </app-conexion-impresora>
 
           <div class="contenedor-vista-previa">
 
@@ -580,6 +518,9 @@ export class AccionesReporteComponent implements OnChanges {
   readonly impresora =
     inject(ImpresoraBluetoothService);
 
+  private readonly notificacionConexion =
+    inject(NotificacionService);
+
   private readonly exportacion =
     inject(ReporteExportacionService);
 
@@ -710,6 +651,44 @@ export class AccionesReporteComponent implements OnChanges {
     }
   }
 
+  verificarImpresora(): void {
+
+    if (this.procesando()) {
+      return;
+    }
+
+    if (this.impresora.estaConectada()) {
+
+      this.notificacionConexion.exito(
+        'El puerto de la impresora está abierto. Si la impresora parpadea, desconecta y vuelve a conectar.'
+      );
+
+    } else {
+
+      this.notificacionConexion.informacion(
+        'La impresora se encuentra desconectada.'
+      );
+    }
+  }
+
+  desconectarImpresora(): void {
+
+    if (
+      this.procesando()
+      || this.impresora.imprimiendo()
+    ) {
+      return;
+    }
+
+    this.impresora.desconectar();
+
+    this.limpiarMensaje();
+
+    this.notificacionConexion.informacion(
+      'Impresora desconectada.'
+    );
+  }
+
   async conectarImpresora(): Promise<void> {
 
     if (this.procesando()) {
@@ -725,18 +704,17 @@ export class AccionesReporteComponent implements OnChanges {
 
       await this.impresora.conectar();
 
-      this.mostrarMensaje(
+      this.notificacionConexion.exito(
         'Impresora conectada correctamente.'
       );
 
     } catch (error) {
 
-      this.mostrarMensaje(
+      this.notificacionConexion.error(
         this.obtenerError(
           error,
           'No se pudo conectar la impresora.'
-        ),
-        true
+        )
       );
 
     } finally {

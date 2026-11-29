@@ -892,6 +892,22 @@ implements OnInit {
 
   }
 
+  volverDesdeEtiqueta(): void {
+
+    if (
+      this.contenidoDrawer !== 'etiqueta'
+      || !this.productoSeleccionado
+    ) {
+      return;
+    }
+
+    this.contenidoDrawer = 'detalle';
+
+    this.drawerAbierto = true;
+
+    this.cdr.detectChanges();
+  }
+
   productoGuardado(): void {
 
     this.drawerAbierto =

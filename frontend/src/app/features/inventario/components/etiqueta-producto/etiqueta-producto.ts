@@ -1,3 +1,9 @@
+import { signal } from '@angular/core';
+
+import { NotificacionService } from '../../../../core/services/notificacion.service';
+
+import { ConexionImpresoraComponent } from '../../../../shared/components/conexion-impresora/conexion-impresora';
+
 import {
   Component,
   EventEmitter,
@@ -54,6 +60,7 @@ type TipoMensaje =
   selector: 'app-etiqueta-producto',
   standalone: true,
   imports: [
+    ConexionImpresoraComponent,
     CommonModule,
     FormsModule,
     MatIconModule,
@@ -66,6 +73,9 @@ type TipoMensaje =
 })
 export class EtiquetaProductoComponent
 implements OnChanges {
+
+  private readonly notificacion =
+    inject(NotificacionService);
 
   private readonly codigoBarrasService =
     inject(CodigoBarrasService);
@@ -81,6 +91,18 @@ implements OnChanges {
   @Output()
   cerrar =
     new EventEmitter<void>();
+
+  @Output()
+  volver = new EventEmitter<void>();
+
+  volverAlProducto(): void {
+
+    if (this.operacionEnCurso) {
+      return;
+    }
+
+    this.volver.emit();
+  }
 
   readonly nombreNegocio =
     'Pequelandia A & A';
@@ -116,11 +138,27 @@ implements OnChanges {
     TipoMensaje =
       'informacion';
 
-  conectandoBluetooth =
-    false;
+  private readonly conectandoSignal =
+    signal(false);
 
-  imprimiendoBluetooth =
-    false;
+  private readonly imprimiendoSignal =
+    signal(false);
+
+  get conectandoBluetooth(): boolean {
+    return this.conectandoSignal();
+  }
+
+  set conectandoBluetooth(valor: boolean) {
+    this.conectandoSignal.set(valor);
+  }
+
+  get imprimiendoBluetooth(): boolean {
+    return this.imprimiendoSignal();
+  }
+
+  set imprimiendoBluetooth(valor: boolean) {
+    this.imprimiendoSignal.set(valor);
+  }
 
   ngOnChanges(
     cambios: SimpleChanges
@@ -332,6 +370,26 @@ implements OnChanges {
 
   }
 
+  verificarImpresora(): void {
+
+    if (this.operacionEnCurso) {
+      return;
+    }
+
+    if (this.bluetoothConectado) {
+
+      this.notificacion.exito(
+        'El puerto de la impresora está abierto. Si la impresora parpadea, desconecta y vuelve a conectar.'
+      );
+
+    } else {
+
+      this.notificacion.informacion(
+        'La impresora se encuentra desconectada.'
+      );
+    }
+  }
+
   async conectarBluetooth():
     Promise<void> {
 
@@ -347,7 +405,7 @@ implements OnChanges {
     ) {
 
       this.establecerMensaje(
-        'Este navegador no permite Web Bluetooth. Utilice Google Chrome o Microsoft Edge.',
+        'Este navegador no permite Web Serial. Utiliza Chrome o Edge desde localhost o HTTPS.',
         'error'
       );
 
@@ -368,21 +426,19 @@ implements OnChanges {
           .impresoraBluetooth
           .conectar();
 
-      this.establecerMensaje(
-        `${nombre} conectada correctamente.`,
-        'exito'
+      this.notificacion.exito(
+        `${nombre} conectada correctamente.`
       );
 
     } catch (
       error
     ) {
 
-      this.establecerMensaje(
+      this.notificacion.error(
         this.obtenerMensajeError(
           error,
           'No se pudo conectar la impresora Bluetooth.'
-        ),
-        'error'
+        )
       );
 
     } finally {
@@ -406,9 +462,10 @@ implements OnChanges {
     this.impresoraBluetooth
       .desconectar();
 
-    this.establecerMensaje(
-      'Impresora Bluetooth desconectada.',
-      'informacion'
+    this.mensajeEstado = '';
+
+    this.notificacion.informacion(
+      'Impresora desconectada.'
     );
 
   }
@@ -444,12 +501,21 @@ implements OnChanges {
     ) {
 
       this.establecerMensaje(
-        'Este navegador no permite Web Bluetooth. Utilice Google Chrome o Microsoft Edge.',
+        'Este navegador no permite Web Serial. Utiliza Chrome o Edge desde localhost o HTTPS.',
         'error'
       );
 
       return;
 
+    }
+
+    if (!this.bluetoothConectado) {
+
+      this.notificacion.advertencia(
+        'Conecta la impresora antes de imprimir etiquetas.'
+      );
+
+      return;
     }
 
     this.imprimiendoBluetooth =
@@ -464,15 +530,7 @@ implements OnChanges {
 
     try {
 
-      if (
-        !this.bluetoothConectado
-      ) {
 
-        await this
-          .impresoraBluetooth
-          .conectar();
-
-      }
 
       const canvas =
         this.crearCanvasEtiquetas(
@@ -496,8 +554,8 @@ implements OnChanges {
 
       this.establecerMensaje(
         this.numeroCopias === 1
-          ? 'Etiqueta impresa correctamente.'
-          : `${this.numeroCopias} etiquetas impresas correctamente.`,
+          ? 'Etiqueta enviada a la impresora. Verifica la impresion.'
+          : `${this.numeroCopias} etiquetas enviadas a la impresora. Verifica la impresion.`,
         'exito'
       );
 

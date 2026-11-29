@@ -49,6 +49,22 @@ class VentaController extends Controller
         }
     }
 
+    public function obtenerCopia(
+        string $numeroComprobante
+    ): JsonResponse {
+
+        $venta = $this->ventaService
+            ->obtenerNotaParaCopia(
+                $numeroComprobante
+            );
+
+        return response()->json([
+            'ok' => true,
+            'mensaje' => 'Nota disponible para reimpresion.',
+            'venta' => $venta,
+        ]);
+    }
+
     public function buscarPorComprobante(
         string $numeroComprobante
     ): JsonResponse {

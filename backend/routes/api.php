@@ -149,6 +149,11 @@ Route::middleware('auth:sanctum')
             ]
         );
 
+        Route::get(
+            '/ventas/comprobante/{numeroComprobante}/copia',
+            [VentaController::class, 'obtenerCopia']
+        );
+
         Route::patch(
             '/ventas/comprobante/{numeroComprobante}/anular',
             [VentaController::class, 'anular']

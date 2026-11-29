@@ -233,6 +233,22 @@
 
             }
 
+            <div
+                style="
+                    display: flex;
+                    justify-content: flex-end;
+                    margin-top: 16px;
+                ">
+
+                <app-copia-nota
+                    [numero]="venta.numero_comprobante"
+                    [deshabilitada]="
+                        venta.estado !== 'REGISTRADA'
+                    ">
+                </app-copia-nota>
+
+            </div>
+
             <button
                 type="button"
                 class="boton-entendido"

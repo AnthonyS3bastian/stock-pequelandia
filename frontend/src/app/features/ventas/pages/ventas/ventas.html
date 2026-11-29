@@ -51,6 +51,17 @@
 
     </button>
 
+    <button
+      type="button"
+      [class.activa]="vistaActual === 'copia'"
+      [disabled]="operacionEnCurso || buscandoVenta"
+      (click)="cambiarVista('copia')">
+
+      <mat-icon>print</mat-icon>
+      Imprimir copia
+
+    </button>
+
   </nav>
 
   <!-- =================================================== -->
@@ -941,106 +952,13 @@
 
         </label>
 
-        <div
-          class="estado-impresora"
-          [class.conectada]="impresoraConectada"
-          [class.no-compatible]="!impresoraCompatible">
-
-          <div class="estado-impresora-info">
-
-            <mat-icon>
-              {{
-                !impresoraCompatible
-                  ? 'error'
-                  : impresoraConectada
-                    ? 'bluetooth_connected'
-                    : 'bluetooth_disabled'
-              }}
-            </mat-icon>
-
-            <div>
-
-              <strong>
-                {{
-                  !impresoraCompatible
-                    ? 'Bluetooth no compatible'
-                    : impresoraConectada
-                      ? 'Impresora conectada'
-                      : 'Impresora sin conectar'
-                }}
-              </strong>
-
-              <span>
-                {{
-                  !impresoraCompatible
-                    ? 'Use Chrome o Microsoft Edge.'
-                    : impresoraConectada
-                      ? nombreImpresora
-                      : 'Conecte la impresora antes de imprimir.'
-                }}
-              </span>
-
-            </div>
-
-          </div>
-
-          <div class="acciones-impresora">
-
-            <button
-              type="button"
-              mat-stroked-button
-              class="boton-conectar"
-              *ngIf="!impresoraConectada"
-              [disabled]="
-                operacionEnCurso
-                || !impresoraCompatible
-              "
-              (click)="conectarImpresora()">
-
-              <mat-icon>
-                {{
-                  conectandoImpresora
-                    ? 'hourglass_top'
-                    : 'bluetooth_searching'
-                }}
-              </mat-icon>
-
-              {{
-                conectandoImpresora
-                  ? 'Conectando...'
-                  : 'Conectar'
-              }}
-
-            </button>
-
-            <button
-              type="button"
-              mat-stroked-button
-              class="boton-desconectar"
-              *ngIf="impresoraConectada"
-              [disabled]="operacionEnCurso"
-              (click)="desconectarImpresora()">
-
-              <mat-icon>link_off</mat-icon>
-              Desconectar
-
-            </button>
-
-            <button
-              type="button"
-              mat-icon-button
-              class="boton-actualizar"
-              title="Actualizar estado"
-              [disabled]="operacionEnCurso"
-              (click)="actualizarEstadoImpresora(true)">
-
-              <mat-icon>refresh</mat-icon>
-
-            </button>
-
-          </div>
-
-        </div>
+        <app-conexion-impresora
+          [bloqueada]="operacionEnCurso"
+          [conectando]="conectandoImpresora"
+          (conectar)="conectarImpresora()"
+          (desconectar)="desconectarImpresora()"
+          (verificar)="actualizarEstadoImpresora(true)">
+        </app-conexion-impresora>
 
         <button
           type="button"
@@ -1079,7 +997,7 @@
 
   <section
     class="vista-ventas"
-    *ngIf="vistaActual === 'anular'">
+    *ngIf="vistaActual === 'anular' || vistaActual === 'copia'">
 
     <mat-card class="panel panel-anulacion">
 
@@ -1087,11 +1005,20 @@
 
         <div>
 
-          <h2>Anular venta</h2>
+                    <h2>
+            {{
+              vistaActual === 'copia'
+                ? 'Imprimir copia de nota'
+                : 'Anular venta'
+            }}
+          </h2>
 
           <span>
-            Escanee el código de barras
-            ubicado al final de la nota.
+            {{
+              vistaActual === 'copia'
+                ? 'Escanea o escribe el código de la nota que deseas reimprimir.'
+                : 'Escanea o escribe el código de la venta que deseas anular.'
+            }}
           </span>
 
         </div>
@@ -1282,10 +1209,25 @@
 
         </div>
 
+        <div
+          *ngIf="vistaActual === 'copia'"
+          style="margin-top: 16px">
+
+          <app-copia-nota
+            [numero]="ventaBuscada.numero_comprobante"
+            [deshabilitada]="
+              ventaBuscada.estado_venta !== 'REGISTRADA'
+              || operacionEnCurso
+            ">
+          </app-copia-nota>
+
+        </div>
+
         <button
           type="button"
           mat-flat-button
           class="boton-anular"
+          *ngIf="vistaActual === 'anular'"
           [disabled]="
             !puedeAnularVenta
             || operacionEnCurso

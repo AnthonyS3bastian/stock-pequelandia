@@ -1678,3 +1678,24 @@ input:checked
   box-shadow: none !important;
   cursor: not-allowed;
 }
+
+
+/* Navegacion de operaciones de venta. */
+
+.pestanas-ventas {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+@media (max-width: 480px) {
+
+  .pestanas-ventas {
+    display: flex;
+  }
+
+  .pestanas-ventas button {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 8px 12px;
+  }
+}

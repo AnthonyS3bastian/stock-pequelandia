@@ -521,6 +521,19 @@
 
                     </span>
 
+                    <div style="margin-top: 8px">
+
+                      <app-copia-nota
+                        texto="Copia"
+                        [numero]="venta.numero_comprobante"
+                        [deshabilitada]="
+                          venta.estado_venta !== 'REGISTRADA'
+                          || procesando
+                        ">
+                      </app-copia-nota>
+
+                    </div>
+
                     @if (venta.estado_venta === 'ANULADA') {
 
                       <small

@@ -626,6 +626,92 @@ class VentaService
                 ->min('fecha_caducidad');
     }
 
+    /**
+     * Consulta de solo lectura para reimprimir una nota.
+     * No modifica ventas, caja, stock ni correlativos.
+     */
+    public function obtenerNotaParaCopia(
+        string $numeroComprobante
+    ): array {
+
+        $usuario = $this->obtenerUsuarioAutenticado();
+
+        $numero = $this->normalizarNumeroComprobante(
+            $numeroComprobante
+        );
+
+        $rol = strtoupper(
+            trim((string) $usuario->rol_usuario)
+        );
+
+        abort_unless(
+            in_array(
+                $rol,
+                ['ADMINISTRADOR', 'EMPLEADO'],
+                true
+            ),
+            403,
+            'No tienes permiso para reimprimir notas de venta.'
+        );
+
+        $consulta = $this
+            ->consultaPorNumeroNormalizado($numero);
+
+        if ($rol !== 'ADMINISTRADOR') {
+
+            $consulta->where(
+                'id_usuario',
+                $usuario->id_usuario
+            );
+        }
+
+        $venta = $consulta
+            ->with([
+                'usuario:id_usuario,nombre_usuario,id_personal',
+                'usuario.personal:id_personal,nombre_personal,apellido_personal',
+                'cliente:id_cliente,codigo_cliente,nombres_cliente,apellidos_cliente,razon_social_cliente,direccion_cliente',
+                'detalleVentas:id_detalle_venta,id_venta,id_producto,cantidad_detalle_venta,precio_publico_venta',
+                'detalleVentas.producto:id_producto,nombre_producto',
+            ])
+            ->first();
+
+        abort_if(
+            !$venta,
+            404,
+            'No se encontro una nota disponible para tu usuario.'
+        );
+
+        if (!$venta->estaRegistrada()) {
+
+            throw ValidationException::withMessages([
+                'numero_comprobante' => [
+                    'No se puede reimprimir una nota de venta anulada o no registrada.',
+                ],
+            ]);
+        }
+
+        /*
+         * Solo devolver datos necesarios para imprimir.
+         * No incluir costos, contrasenas ni consumos de lotes.
+         */
+        return \Illuminate\Support\Arr::only(
+            $venta->toArray(),
+            [
+                'id_venta',
+                'id_usuario',
+                'fecha_venta',
+                'numero_comprobante',
+                'estado_venta',
+                'total_venta',
+                'monto_recibido',
+                'vuelto',
+                'usuario',
+                'cliente',
+                'detalle_ventas',
+            ]
+        );
+    }
+
     public function buscarPorNumeroComprobante(
         string $numeroComprobante
     ): array {

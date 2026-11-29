@@ -4,6 +4,20 @@
 
     <div class="encabezado-identidad">
 
+      <button
+        mat-icon-button
+        type="button"
+        aria-label="Volver a información del producto"
+        title="Volver a información del producto"
+        [disabled]="operacionEnCurso"
+        (click)="volverAlProducto()">
+
+        <mat-icon>
+          arrow_back
+        </mat-icon>
+
+      </button>
+
       <span class="encabezado-icono">
 
         <mat-icon>
@@ -293,119 +307,13 @@
 
       </div>
 
-      <div class="conexion">
-
-        <div class="conexion-identidad">
-
-          <span
-            class="conexion-icono"
-            [class.conectado]="
-              bluetoothConectado
-            ">
-
-            <mat-icon>
-              {{
-                bluetoothConectado
-                  ? 'print'
-                  : 'bluetooth'
-              }}
-            </mat-icon>
-
-          </span>
-
-          <div>
-
-            <strong>
-              Impresora térmica
-            </strong>
-
-            <span
-              [class.estado-conectado]="
-                bluetoothConectado
-              ">
-
-              @if (
-                bluetoothConectado
-              ) {
-
-                {{
-                  nombreImpresoraBluetooth
-                }}
-                conectada
-
-              } @else {
-
-                Sin conexión
-
-              }
-
-            </span>
-
-          </div>
-
-        </div>
-
-        @if (
-          bluetoothConectado
-        ) {
-
-          <button
-            type="button"
-            class="btn-conexion secundario"
-            [disabled]="operacionEnCurso"
-            (click)="desconectarBluetooth()">
-
-            Desconectar
-
-          </button>
-
-        } @else {
-
-          <button
-            type="button"
-            class="btn-conexion"
-            [disabled]="
-              operacionEnCurso
-              || !bluetoothCompatible
-            "
-            (click)="conectarBluetooth()">
-
-            @if (
-              conectandoBluetooth
-            ) {
-
-              Conectando...
-
-            } @else {
-
-              Conectar
-
-            }
-
-          </button>
-
-        }
-
-      </div>
-
-      @if (
-        !bluetoothCompatible
-      ) {
-
-        <div class="mensaje error">
-
-          <mat-icon>
-            browser_not_supported
-          </mat-icon>
-
-          <span>
-            Abre el sistema en Google Chrome
-            desde localhost o HTTPS.
-          </span>
-
-        </div>
-
-      }
+      <app-conexion-impresora
+        [bloqueada]="operacionEnCurso"
+        [conectando]="conectandoBluetooth"
+        (conectar)="conectarBluetooth()"
+        (desconectar)="desconectarBluetooth()"
+        (verificar)="verificarImpresora()">
+      </app-conexion-impresora>
 
       @if (
         mensajeEstado
@@ -478,6 +386,7 @@
         operacionEnCurso
         || !codigoBarras.valido
         || !bluetoothCompatible
+        || !bluetoothConectado
       "
       (click)="imprimirBluetoothDirecto()">
 

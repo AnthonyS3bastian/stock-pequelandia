@@ -1,3 +1,5 @@
+import { CopiaNotaComponent } from '../../../../shared/components/copia-nota/copia-nota';
+
 import { NotificacionService } from '../../../../core/services/notificacion.service';
 
 import {
@@ -42,6 +44,7 @@ type TipoMovimiento = 'INGRESO' | 'EGRESO';
   selector: 'app-caja',
   standalone: true,
   imports: [
+    CopiaNotaComponent,
     CommonModule,
     FormsModule,
     MatButtonModule,

@@ -79,8 +79,19 @@ export class ComprobanteTermicoService {
   }
 
   async imprimirComprobante(
-    venta: VentaRegistrada
+    venta: VentaRegistrada,
+    esCopia = false
   ): Promise<void> {
+
+    if (
+      esCopia
+      && venta.estado_venta !== 'REGISTRADA'
+    ) {
+
+      throw new Error(
+        'Esta nota no se encuentra disponible para reimpresion.'
+      );
+    }
     if (!this.estaConectada()) {
       throw new Error(
         'La impresora Bluetooth no está conectada.'
@@ -89,7 +100,8 @@ export class ComprobanteTermicoService {
 
     const canvas =
       await this.crearNotaVenta(
-        venta
+        venta,
+        esCopia
       );
 
     await this.impresora
@@ -100,14 +112,15 @@ export class ComprobanteTermicoService {
   }
 
   private async crearNotaVenta(
-    venta: VentaRegistrada
+    venta: VentaRegistrada,
+    esCopia = false
   ): Promise<HTMLCanvasElement> {
     const detalles =
       venta.detalle_ventas
       ?? [];
 
     const altoEstimado =
-      1000
+      1000 + (esCopia ? 100 : 0)
       + detalles.length * 100;
 
     const canvasTemporal =
@@ -297,6 +310,19 @@ export class ComprobanteTermicoService {
       19,
       900
     );
+
+    if (esCopia) {
+
+      y = this.dibujarTextoCentrado(
+        contexto,
+        'COPIA',
+        y + 4,
+        21,
+        900
+      );
+
+
+    }
 
     /*
      * El código se conserva internamente

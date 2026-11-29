@@ -626,3 +626,11 @@ section.dialogo-pequelandia :is(
     font-size: 19px;
   }
 }
+
+
+/* Permitir reimprimir desde el detalle de reportes. */
+
+.cdk-overlay-container:has(.copia-nota-panel) {
+
+  z-index: 3000;
+}

@@ -1,3 +1,7 @@
+import { CopiaNotaComponent } from '../../../../shared/components/copia-nota/copia-nota';
+
+import { ConexionImpresoraComponent } from '../../../../shared/components/conexion-impresora/conexion-impresora';
+
 import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
 
 import { NotificacionService } from '../../../../core/services/notificacion.service';
@@ -90,7 +94,8 @@ interface ProductoVenta {
 
 type VistaVentas =
   | 'nueva'
-  | 'anular';
+  | 'anular'
+  | 'copia';
 
 type EstadoConsultaDocumento =
   | 'inicial'
@@ -110,6 +115,8 @@ type TipoNotificacion =
   selector: 'app-ventas',
   standalone: true,
   imports: [
+    CopiaNotaComponent,
+    ConexionImpresoraComponent,
     CommonModule,
     FormsModule,
     MatCardModule,
@@ -455,7 +462,7 @@ implements OnInit, OnDestroy {
     if (mostrarMensaje) {
       this.mostrarMensaje(
         this.impresoraConectada
-          ? `${this.nombreImpresora} está conectada.`
+          ? `El puerto de ${this.nombreImpresora} está abierto. Si la impresora parpadea, vuelve a conectar.`
           : 'La impresora no está conectada.',
         this.impresoraConectada
           ? 'exito'
@@ -492,7 +499,7 @@ implements OnInit, OnDestroy {
         .esCompatible()
     ) {
       this.mostrarMensaje(
-        'Este navegador no permite Web Bluetooth. Utilice Google Chrome o Microsoft Edge.',
+        'Este navegador no permite Web Serial. Utiliza Chrome o Edge desde localhost o HTTPS.',
         'error'
       );
 
@@ -556,8 +563,19 @@ implements OnInit, OnDestroy {
   cambiarVista(
     vista: VistaVentas
   ): void {
-    if (this.operacionEnCurso) {
+
+    if (
+      this.operacionEnCurso
+      || this.buscandoVenta
+    ) {
       return;
+    }
+
+    if (this.vistaActual !== vista) {
+
+      this.numeroComprobanteBusqueda = '';
+
+      this.normalizarNumeroComprobante();
     }
 
     this.vistaActual = vista;
@@ -1323,7 +1341,7 @@ implements OnInit, OnDestroy {
             );
 
           mensaje +=
-            ' Nota de venta impresa correctamente.';
+            ' Nota de venta enviada a la impresora. Verifica la impresion.';
         } catch (error) {
           mensaje =
             `Venta registrada correctamente. Vuelto: S/ ${vueltoVenta.toFixed(2)}. `
@@ -1418,6 +1436,20 @@ implements OnInit, OnDestroy {
     this.cdr.detectChanges();
 
     try {
+
+      if (this.vistaActual === 'copia') {
+
+        const respuestaCopia =
+          await firstValueFrom(
+            this.ventaService.obtenerCopia(numero)
+          );
+
+        this.ventaBuscada =
+          respuestaCopia.venta;
+
+        return;
+      }
+
       const respuesta =
         await firstValueFrom(
           this.ventaService

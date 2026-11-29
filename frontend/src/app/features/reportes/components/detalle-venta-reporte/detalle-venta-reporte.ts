@@ -1,3 +1,5 @@
+import { CopiaNotaComponent } from '../../../../shared/components/copia-nota/copia-nota';
+
 import {
     Component,
     EventEmitter,
@@ -22,6 +24,7 @@ import {
     selector: 'app-detalle-venta-reporte',
     standalone: true,
     imports: [
+    CopiaNotaComponent,
         CommonModule,
         MatIconModule
     ],
