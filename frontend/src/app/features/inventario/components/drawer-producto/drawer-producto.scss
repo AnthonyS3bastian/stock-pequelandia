@@ -776,3 +776,141 @@ textarea {
   }
 
 }
+
+
+// =====================================================
+// FIX RESPONSIVE - DRAWER PRODUCTO
+// =====================================================
+
+// Mantener el comportamiento de escritorio.
+.formulario-contenido {
+  display: contents;
+}
+
+@media (max-width: 768px) {
+
+  :host {
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .drawer-producto {
+    height: 100%;
+    min-height: 0;
+    overflow: clip;
+  }
+
+  .drawer-header {
+    flex: 0 0 auto;
+  }
+
+  // El formulario distribuye contenido y acciones.
+  .formulario {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    padding: 0;
+    overflow: clip;
+  }
+
+  // Unica zona con desplazamiento vertical.
+  .formulario-contenido {
+    display: block;
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    padding: 14px 15px 16px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 16px;
+  }
+
+  // Evitar que el checkbox invisible desplace el drawer.
+  .opcion-mercaderia {
+    position: relative;
+    min-width: 0;
+  }
+
+  .opcion-mercaderia > input {
+    position: absolute;
+    top: 50%;
+    right: 15px;
+    margin: 0;
+    transform: translateY(-50%);
+  }
+
+  .opcion-mercaderia:has(input:focus-visible) {
+    outline: 2px solid var(--color-primario);
+    outline-offset: 3px;
+  }
+
+  .opcion-texto {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  // Acciones siempre debajo del contenido desplazable.
+  .acciones {
+    position: static;
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+
+    grid-template-columns:
+      minmax(0, .85fr)
+      44px
+      minmax(0, 1.5fr);
+
+    gap: 7px;
+
+    padding: 10px 12px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .acciones.edicion {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1.5fr);
+  }
+
+  .acciones button {
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    padding: 8px;
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  .acciones .btn-repetir {
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+
+}
+
+@media (max-width: 360px) {
+
+  .formulario-contenido {
+    padding: 12px 10px;
+  }
+
+  .seccion {
+    padding: 12px;
+  }
+
+  .acciones {
+    padding-left: 8px;
+    padding-right: 8px;
+    gap: 5px;
+  }
+
+  .acciones button {
+    font-size: 12px;
+  }
+
+}
