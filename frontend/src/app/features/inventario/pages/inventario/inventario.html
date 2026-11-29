@@ -17,7 +17,7 @@
 
       </div>
 
-      @if (esAdministrador) {
+      @if (esAdministrador && vistaActual !== 'valorizacion') {
 
         <div
           style="
@@ -104,7 +104,28 @@
 
       </button>
 
+      @if (esAdministrador) {
+
+        <button
+          type="button"
+          [class.activa]="vistaActual === 'valorizacion'"
+          (click)="cambiarVista('valorizacion')">
+
+          <mat-icon>account_balance_wallet</mat-icon>
+
+          Valorización
+
+        </button>
+
+      }
+
     </div>
+
+    @if (vistaActual === 'valorizacion' && esAdministrador) {
+
+      <app-valorizacion></app-valorizacion>
+
+    } @else {
 
     <section class="tarjetas-resumen">
 
@@ -1392,6 +1413,8 @@
         }
 
       </section>
+
+    }
 
     }
 

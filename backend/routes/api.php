@@ -284,6 +284,16 @@ Route::middleware('auth:sanctum')
                 */
 
                 Route::get(
+                    '/inventario/valorizacion',
+                    [ReporteController::class, 'inventario']
+                );
+
+                /*
+                 * Compatibilidad con la ruta anterior.
+                 * Utiliza el mismo calculo actualizado.
+                 */
+
+                Route::get(
                     '/reportes/inventario',
                     [ReporteController::class, 'inventario']
                 );

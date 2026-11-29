@@ -1,3 +1,5 @@
+import { ValorizacionComponent } from '../../components/valorizacion/valorizacion';
+
 import { ActivatedRoute } from '@angular/router';
 
 import {
@@ -85,7 +87,8 @@ import {
 
 type VistaInventario =
   | 'productos'
-  | 'alertas';
+  | 'alertas'
+  | 'valorizacion';
 
 type FiltroDisponibilidad =
   | 'todos'
@@ -118,7 +121,8 @@ type ContenidoDrawer =
     DrawerProductoComponent,
     DetalleProductoComponent,
     AbastecerProductosComponent,
-    EtiquetaProductoComponent
+    EtiquetaProductoComponent,
+    ValorizacionComponent
   ],
   templateUrl: './inventario.html',
   styleUrl: './inventario.scss'

@@ -1831,3 +1831,22 @@ td {
   color: #c2410c;
   background: #ffedd5;
 }
+
+
+.pestanas {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+@media (max-width: 480px) {
+
+  .pestanas {
+    width: 100%;
+  }
+
+  .pestanas button {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 8px 11px;
+  }
+}

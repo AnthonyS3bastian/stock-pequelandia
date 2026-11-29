@@ -1,0 +1,632 @@
+<section class="valorizacion">
+
+  <header class="cabecera-valorizacion">
+
+    <div>
+
+      <h2>Valorización del inventario</h2>
+
+      <p>
+        Capital en mercadería y valor potencial de venta.
+      </p>
+
+      @if (datos(); as resumen) {
+
+        <small>
+          Actualizado:
+          {{ resumen.fecha_calculo | date:'dd/MM/yyyy HH:mm':'-0500' }}
+        </small>
+      }
+
+    </div>
+
+    <button
+      type="button"
+      class="boton-secundario"
+      [disabled]="cargando()"
+      (click)="cargar()">
+
+      @if (cargando()) {
+        <mat-spinner diameter="18"></mat-spinner>
+      } @else {
+        <mat-icon>refresh</mat-icon>
+      }
+
+      {{ cargando() ? 'Actualizando...' : 'Actualizar' }}
+
+    </button>
+
+  </header>
+
+  @if (error()) {
+
+    <div class="aviso error" role="alert">
+
+      <mat-icon>error_outline</mat-icon>
+
+      <div>
+
+        <strong>No se pudo actualizar la valorización</strong>
+
+        <p>{{ error() }}</p>
+
+        @if (datos()) {
+          <small>Se muestran los últimos datos disponibles.</small>
+        }
+
+      </div>
+
+    </div>
+  }
+
+  @if (datos(); as resumen) {
+
+    @if (resumen.productos_con_inconsistencias > 0) {
+
+      <div class="aviso advertencia">
+
+        <mat-icon>warning_amber</mat-icon>
+
+        <div>
+
+          <strong>
+            {{ resumen.productos_con_inconsistencias }}
+            producto(s) requieren revisión de stock.
+          </strong>
+
+          <p>
+            Sus existencias registradas no coinciden con los lotes.
+            Se excluyeron de la proyección de venta.
+            El costo mostrado corresponde únicamente a los lotes registrados.
+          </p>
+
+          <button
+            class="boton-secundario"
+            (click)="cambiarFiltro('inconsistencias')">
+
+            Ver productos afectados
+
+          </button>
+
+        </div>
+
+      </div>
+    }
+
+    <div class="indicadores">
+
+      <article class="indicador principal">
+
+        <mat-icon>payments</mat-icon>
+
+        <span>Valor potencial de venta</span>
+
+        <strong>
+          {{ moneda(resumen.valor_potencial_venta) }}
+        </strong>
+
+        <small>
+          {{ resumen.unidades_vendibles }}
+          unidades vendibles al precio actual
+        </small>
+
+      </article>
+
+      <article class="indicador costo">
+
+        <mat-icon>account_balance_wallet</mat-icon>
+
+        <span>Capital en mercadería</span>
+
+        <strong>
+          {{ moneda(resumen.valor_inventario_costo) }}
+        </strong>
+
+        <small>
+          Costo acumulado de los lotes con existencias
+        </small>
+
+      </article>
+
+      <article class="indicador ganancia">
+
+        <mat-icon>trending_up</mat-icon>
+
+        <span>Ganancia bruta potencial</span>
+
+        <strong
+          [class.negativo]="
+            resumen.ganancia_potencial_inventario < 0
+          ">
+
+          {{ moneda(resumen.ganancia_potencial_inventario) }}
+
+        </strong>
+
+        <small>
+          Venta potencial menos costo de unidades vendibles
+        </small>
+
+      </article>
+
+      <article class="indicador vencido">
+
+        <mat-icon>event_busy</mat-icon>
+
+        <span>Costo de mercadería vencida</span>
+
+        <strong>
+          {{ moneda(resumen.costo_vencido) }}
+        </strong>
+
+        <small>
+          {{ resumen.unidades_vencidas }}
+          unidades vencidas
+        </small>
+
+      </article>
+
+    </div>
+
+    <section class="panel">
+
+      <header class="cabecera-panel">
+
+        <div>
+
+          <h3>Distribución del capital</h3>
+
+          <p>
+            Existencias valorizadas según su posibilidad de venta.
+          </p>
+
+        </div>
+
+        <strong>
+          {{ moneda(resumen.valor_inventario_costo) }}
+        </strong>
+
+      </header>
+
+      <div class="barra-capital">
+
+        <span
+          class="barra-vendible"
+          [style.width.%]="porcentaje(
+            resumen.costo_vendible,
+            resumen.valor_inventario_costo
+          )">
+        </span>
+
+        <span
+          class="barra-vencida"
+          [style.width.%]="porcentaje(
+            resumen.costo_vencido,
+            resumen.valor_inventario_costo
+          )">
+        </span>
+
+        <span
+          class="barra-bloqueada"
+          [style.width.%]="porcentaje(
+            resumen.costo_bloqueado,
+            resumen.valor_inventario_costo
+          )">
+        </span>
+
+      </div>
+
+      <div class="distribucion">
+
+        <article>
+
+          <span class="leyenda vendible">
+            Mercadería vendible
+          </span>
+
+          <strong>
+            {{ moneda(resumen.costo_vendible) }}
+          </strong>
+
+          <small>
+            {{ resumen.unidades_vendibles }} unidades
+          </small>
+
+        </article>
+
+        <article>
+
+          <span class="leyenda vencida">
+            Mercadería vencida
+          </span>
+
+          <strong>
+            {{ moneda(resumen.costo_vencido) }}
+          </strong>
+
+          <small>
+            {{ resumen.unidades_vencidas }} unidades
+          </small>
+
+        </article>
+
+        <article>
+
+          <span class="leyenda bloqueada">
+            Mercadería no habilitada
+          </span>
+
+          <strong>
+            {{ moneda(resumen.costo_bloqueado) }}
+          </strong>
+
+          <small>
+            {{ resumen.unidades_bloqueadas }} unidades
+          </small>
+
+        </article>
+
+      </div>
+
+    </section>
+
+    <section class="panel resumen-existencias">
+
+      <div>
+        <span>Existencias registradas</span>
+        <strong>{{ resumen.total_unidades }}</strong>
+      </div>
+
+      <div>
+        <span>Unidades vendibles</span>
+        <strong>{{ resumen.unidades_vendibles }}</strong>
+      </div>
+
+      <div>
+        <span>Productos con stock</span>
+        <strong>{{ resumen.productos_con_stock }}</strong>
+      </div>
+
+      <div>
+        <span>Productos registrados</span>
+        <strong>{{ resumen.total_productos }}</strong>
+      </div>
+
+    </section>
+
+    <section class="panel">
+
+      <header class="cabecera-panel">
+
+        <div>
+
+          <h3>Ranking de productos</h3>
+
+          <p>
+            Consulta el valor económico de cada producto.
+          </p>
+
+        </div>
+
+      </header>
+
+      <div class="controles">
+
+        <label class="buscador">
+
+          <mat-icon>search</mat-icon>
+
+          <input
+            type="search"
+            placeholder="Buscar por nombre o código..."
+            aria-label="Buscar producto"
+            [ngModel]="busqueda()"
+            (ngModelChange)="buscar($event)">
+
+        </label>
+
+        <label class="campo-select">
+
+          <span>Estado</span>
+
+          <select
+            [ngModel]="filtro()"
+            (ngModelChange)="cambiarFiltro($event)">
+
+            <option value="todos">Todos</option>
+
+            <option value="activos">Activos</option>
+
+            <option value="inactivos">Inactivos</option>
+
+            <option value="vencidos">Con vencimientos</option>
+
+            <option value="inconsistencias">
+              Stock por revisar
+            </option>
+
+          </select>
+
+        </label>
+
+        <label class="campo-select">
+
+          <span>Ordenar por</span>
+
+          <select
+            [ngModel]="orden()"
+            (ngModelChange)="cambiarOrden($event)">
+
+            <option value="valor_venta_total">
+              Mayor valor de venta
+            </option>
+
+            <option value="valor_costo_total">
+              Mayor capital acumulado
+            </option>
+
+            <option value="ganancia_potencial">
+              Mayor ganancia potencial
+            </option>
+
+            <option value="costo_vencido">
+              Mayor costo vencido
+            </option>
+
+          </select>
+
+        </label>
+
+      </div>
+
+      @if (productosPagina().length > 0) {
+
+        <div class="tabla-contenedor">
+
+          <table>
+
+            <thead>
+
+              <tr>
+
+                <th>N.°</th>
+
+                <th>Producto</th>
+
+                <th class="numero">Stock</th>
+
+                <th class="numero">Vendibles</th>
+
+                <th class="numero">Precio público</th>
+
+                <th class="numero">Costo acumulado</th>
+
+                <th class="numero">Valor potencial</th>
+
+                <th class="numero">Ganancia potencial</th>
+
+                <th class="numero">Costo vencido</th>
+
+              </tr>
+
+            </thead>
+
+            <tbody>
+
+              @for (
+                producto of productosPagina();
+                track producto.id_producto;
+                let i = $index
+              ) {
+
+                <tr
+                  [class.inactivo]="producto.estado === 'Inactivo'">
+
+                  <td>{{ puesto(i) }}</td>
+
+                  <td class="producto">
+
+                    <strong>
+                      {{ producto.nombre_producto }}
+                    </strong>
+
+                    <small>{{ producto.codigo_producto }}</small>
+
+                    <span
+                      class="estado"
+                      [class.activo]="producto.estado === 'Activo'">
+
+                      {{ producto.estado }}
+
+                    </span>
+
+                    @if (producto.inconsistencia) {
+
+                      <small class="negativo">
+                        Revisar stock: {{ producto.stock_lotes }} en lotes
+                      </small>
+
+                    }
+
+                  </td>
+
+                  <td class="numero">
+                    {{ producto.stock_producto }}
+                  </td>
+
+                  <td class="numero">
+
+                    {{ producto.unidades_vendibles }}
+
+                    @if (producto.unidades_vencidas > 0) {
+
+                      <small class="negativo">
+                        {{ producto.unidades_vencidas }} vencidas
+                      </small>
+
+                    }
+
+                  </td>
+
+                  <td class="numero">
+                    {{ moneda(producto.precio_venta) }}
+                  </td>
+
+                  <td class="numero">
+                    {{ moneda(producto.valor_costo_total) }}
+                  </td>
+
+                  <td class="numero valor-venta">
+                    {{ moneda(producto.valor_venta_total) }}
+                  </td>
+
+                  <td
+                    class="numero valor-ganancia"
+                    [class.negativo]="producto.ganancia_potencial < 0">
+
+                    {{ moneda(producto.ganancia_potencial) }}
+
+                  </td>
+
+                  <td
+                    class="numero"
+                    [class.negativo]="producto.costo_vencido > 0">
+
+                    {{ moneda(producto.costo_vencido) }}
+
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+        <footer class="paginacion">
+
+          <span>{{ productos().length }} productos</span>
+
+          <label>
+
+            Filas:
+
+            <select
+              [ngModel]="filasPorPagina()"
+              (ngModelChange)="cambiarFilas($event)">
+
+              <option [ngValue]="15">15</option>
+              <option [ngValue]="30">30</option>
+              <option [ngValue]="50">50</option>
+
+            </select>
+
+          </label>
+
+          <div class="navegacion-paginas">
+
+            <button
+              class="boton-secundario"
+              aria-label="Página anterior"
+              [disabled]="paginaActual() <= 1"
+              (click)="cambiarPagina(-1)">
+
+              <mat-icon>chevron_left</mat-icon>
+
+            </button>
+
+            <span>
+              {{ paginaActual() }} / {{ totalPaginas() }}
+            </span>
+
+            <button
+              class="boton-secundario"
+              aria-label="Página siguiente"
+              [disabled]="paginaActual() >= totalPaginas()"
+              (click)="cambiarPagina(1)">
+
+              <mat-icon>chevron_right</mat-icon>
+
+            </button>
+
+          </div>
+
+        </footer>
+
+      } @else {
+
+        <div class="estado-vacio">
+
+          <mat-icon>inventory_2</mat-icon>
+
+          <strong>No se encontraron productos</strong>
+
+          <span>
+            Revisa las existencias o modifica los filtros.
+          </span>
+
+        </div>
+
+      }
+
+    </section>
+
+    <div class="aviso informacion">
+
+      <mat-icon>info_outline</mat-icon>
+
+      <div>
+
+        <strong>Sobre la valorización</strong>
+
+        <p>
+          El capital se calcula con los costos de adquisición de los lotes.
+          La venta potencial utiliza el precio público actual y excluye
+          unidades vencidas, productos inactivos y lotes no habilitados.
+          Los productos con diferencias de stock requieren revisión.
+          La ganancia es bruta y estimada: no incluye gastos operativos,
+          descuentos futuros, equipos ni otros activos del negocio.
+        </p>
+
+      </div>
+
+    </div>
+
+  } @else if (cargando()) {
+
+    <div class="panel estado-vacio">
+
+      <mat-spinner diameter="36"></mat-spinner>
+
+      <strong>Calculando valorización...</strong>
+
+      <span>
+        Consultando existencias y costos por lote.
+      </span>
+
+    </div>
+
+  } @else {
+
+    <div class="panel estado-vacio">
+
+      <mat-icon>cloud_off</mat-icon>
+
+      <strong>Valorización no disponible</strong>
+
+      <button
+        class="boton-secundario"
+        (click)="cargar()">
+
+        Reintentar
+
+      </button>
+
+    </div>
+
+  }
+
+</section>
