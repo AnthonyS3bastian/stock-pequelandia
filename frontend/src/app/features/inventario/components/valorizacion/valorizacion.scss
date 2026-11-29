@@ -475,3 +475,250 @@ td {
     font-size: 21px;
   }
 }
+
+// RESPONSIVE MOVIL - VALORIZACION
+
+@media (max-width: 768px) {
+
+  :host,
+  .valorizacion {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .valorizacion {
+    gap: 12px;
+  }
+
+  .cabecera-valorizacion {
+    align-items: flex-start;
+  }
+
+  .cabecera-valorizacion > div {
+    min-width: 0;
+  }
+
+  .cabecera-valorizacion h2 {
+    font-size: 18px;
+  }
+
+  .cabecera-valorizacion button {
+    min-height: 44px;
+  }
+
+  .indicadores,
+  .resumen-existencias {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 8px;
+  }
+
+  .indicador {
+    min-width: 0;
+    gap: 7px;
+    padding: 11px;
+  }
+
+  .indicador > mat-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 21px;
+  }
+
+  .indicador > span {
+    font-size: 12px;
+  }
+
+  .indicador > strong {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+  }
+
+  .panel {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  .cabecera-panel h3 {
+    font-size: 16px;
+  }
+
+  .distribucion {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .distribucion strong,
+  .resumen-existencias strong {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+  }
+
+  .controles {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+    margin: 12px 0;
+  }
+
+  .buscador {
+    min-width: 0;
+    min-height: 46px;
+  }
+
+  .buscador input {
+    font-size: 16px;
+  }
+
+  .campo-select {
+    min-width: 0;
+  }
+
+  .campo-select select {
+    width: 100%;
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  .paginacion {
+    gap: 10px;
+  }
+
+  .navegacion-paginas {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .navegacion-paginas button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .aviso {
+    padding: 12px;
+    overflow-wrap: anywhere;
+  }
+
+}
+
+@media (max-width: 360px) {
+
+  .indicador {
+    padding: 9px;
+  }
+
+  .indicador > strong {
+    font-size: 16px;
+  }
+
+}
+
+@media (max-width: 768px) {
+
+  :host :is(
+    .tabla-contenedor,
+    .tabla-detalles-contenedor
+  ) {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    max-height: none;
+  }
+
+  :host :is(
+    .tabla-contenedor,
+    .tabla-detalles-contenedor
+  ) table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    background: transparent;
+  }
+
+  // Conservar las cabeceras para lectores de pantalla.
+
+  :host :is(
+    .tabla-contenedor,
+    .tabla-detalles-contenedor
+  ) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  :host :is(
+    .tabla-contenedor,
+    .tabla-detalles-contenedor
+  ) tbody {
+    display: grid;
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  :host :is(
+    .tabla-contenedor,
+    .tabla-detalles-contenedor
+  ) tbody tr {
+    display: grid;
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 0 10px;
+    min-width: 0;
+    width: 100%;
+    height: auto;
+    padding: 10px;
+    border: 1px solid var(--color-borde);
+    border-radius: 12px;
+    background: var(--superficie);
+  }
+
+  :host :is(
+    .tabla-contenedor,
+    .tabla-detalles-contenedor
+  ) tbody td[data-label] {
+    display: block;
+    min-width: 0;
+    width: auto;
+    height: auto;
+    padding: 9px 4px;
+    border-bottom: 1px solid var(--color-borde-suave);
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  :host td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--color-texto-secundario);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  :host td.mat-column-venta,
+  :host td[data-label="Descripción"],
+  :host td[data-label="Producto"] {
+    grid-column: 1 / -1;
+  }
+
+  :host td[data-label] strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+}

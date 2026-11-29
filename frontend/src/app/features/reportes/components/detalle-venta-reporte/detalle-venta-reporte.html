@@ -85,35 +85,35 @@
 
                     <div class="tabla-detalles-contenedor">
 
-                        <table class="tabla-detalles">
+                        <table role="table" class="tabla-detalles">
 
-                            <thead>
-                                <tr>
-                                    <th>Producto</th>
-                                    <th>Cant.</th>
-                                    <th>Precio</th>
-                                    <th>Subtotal</th>
+                            <thead role="rowgroup">
+                                <tr role="row">
+                                    <th role="columnheader">Producto</th>
+                                    <th role="columnheader">Cant.</th>
+                                    <th role="columnheader">Precio</th>
+                                    <th role="columnheader">Subtotal</th>
                                 </tr>
                             </thead>
 
-                            <tbody>
+                            <tbody role="rowgroup">
 
                                 @for (
                                     detalle of venta.detalle_productos;
                                     track detalle.id_detalle_venta
                                 ) {
 
-                                    <tr>
+                                    <tr role="row">
 
-                                        <td>{{ detalle.nombre_producto }}</td>
+                                        <td role="cell" data-label="Producto">{{ detalle.nombre_producto }}</td>
 
-                                        <td>{{ detalle.cantidad }}</td>
+                                        <td role="cell" data-label="Cant.">{{ detalle.cantidad }}</td>
 
-                                        <td>
+                                        <td role="cell" data-label="Precio">
                                             S/ {{ detalle.precio_unitario | number:'1.2-2' }}
                                         </td>
 
-                                        <td>
+                                        <td role="cell" data-label="Subtotal">
                                             S/ {{ detalle.subtotal | number:'1.2-2' }}
                                         </td>
 

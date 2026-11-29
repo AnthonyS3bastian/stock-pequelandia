@@ -383,35 +383,35 @@
 
         <div class="tabla-contenedor">
 
-          <table>
+          <table role="table">
 
-            <thead>
+            <thead role="rowgroup">
 
-              <tr>
+              <tr role="row">
 
-                <th>N.°</th>
+                <th role="columnheader">N.°</th>
 
-                <th>Producto</th>
+                <th role="columnheader">Producto</th>
 
-                <th class="numero">Stock</th>
+                <th role="columnheader" class="numero">Stock</th>
 
-                <th class="numero">Vendibles</th>
+                <th role="columnheader" class="numero">Vendibles</th>
 
-                <th class="numero">Precio público</th>
+                <th role="columnheader" class="numero">Precio público</th>
 
-                <th class="numero">Costo acumulado</th>
+                <th role="columnheader" class="numero">Costo acumulado</th>
 
-                <th class="numero">Valor potencial</th>
+                <th role="columnheader" class="numero">Valor potencial</th>
 
-                <th class="numero">Ganancia potencial</th>
+                <th role="columnheader" class="numero">Ganancia potencial</th>
 
-                <th class="numero">Costo vencido</th>
+                <th role="columnheader" class="numero">Costo vencido</th>
 
               </tr>
 
             </thead>
 
-            <tbody>
+            <tbody role="rowgroup">
 
               @for (
                 producto of productosPagina();
@@ -419,12 +419,12 @@
                 let i = $index
               ) {
 
-                <tr
+                <tr role="row"
                   [class.inactivo]="producto.estado === 'Inactivo'">
 
-                  <td>{{ puesto(i) }}</td>
+                  <td role="cell" data-label="N.&#176;">{{ puesto(i) }}</td>
 
-                  <td class="producto">
+                  <td role="cell" data-label="Producto" class="producto">
 
                     <strong>
                       {{ producto.nombre_producto }}
@@ -450,11 +450,11 @@
 
                   </td>
 
-                  <td class="numero">
+                  <td role="cell" data-label="Stock" class="numero">
                     {{ producto.stock_producto }}
                   </td>
 
-                  <td class="numero">
+                  <td role="cell" data-label="Vendibles" class="numero">
 
                     {{ producto.unidades_vendibles }}
 
@@ -468,19 +468,19 @@
 
                   </td>
 
-                  <td class="numero">
+                  <td role="cell" data-label="Precio p&#250;blico" class="numero">
                     {{ moneda(producto.precio_venta) }}
                   </td>
 
-                  <td class="numero">
+                  <td role="cell" data-label="Costo acumulado" class="numero">
                     {{ moneda(producto.valor_costo_total) }}
                   </td>
 
-                  <td class="numero valor-venta">
+                  <td role="cell" data-label="Valor potencial" class="numero valor-venta">
                     {{ moneda(producto.valor_venta_total) }}
                   </td>
 
-                  <td
+                  <td role="cell" data-label="Ganancia potencial"
                     class="numero valor-ganancia"
                     [class.negativo]="producto.ganancia_potencial < 0">
 
@@ -488,7 +488,7 @@
 
                   </td>
 
-                  <td
+                  <td role="cell" data-label="Costo vencido"
                     class="numero"
                     [class.negativo]="producto.costo_vencido > 0">
 
