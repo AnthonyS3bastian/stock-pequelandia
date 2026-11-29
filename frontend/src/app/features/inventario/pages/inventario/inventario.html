@@ -1039,6 +1039,134 @@
 
         } @else {
 
+          <div class="lista-productos-movil">
+
+            @for (
+              producto of productosFiltrados;
+              track producto.id_producto
+            ) {
+
+              <article class="producto-card-movil">
+
+                <header class="producto-cabecera-movil">
+
+                  <span class="producto-icono">
+                    <mat-icon>inventory_2</mat-icon>
+                  </span>
+
+                  <div class="producto-identidad-movil">
+
+                    <strong>
+                      {{ producto.nombre_producto }}
+                    </strong>
+
+                    <span class="codigo-producto">
+                      {{ obtenerCodigoBarraPrincipal(producto) }}
+
+                      @if (
+                        obtenerCantidadCodigosAdicionales(producto) > 0
+                      ) {
+                        <small class="codigos-adicionales-movil">
+                          +{{ obtenerCantidadCodigosAdicionales(producto) }}
+                        </small>
+                      }
+                    </span>
+
+                    <span class="categoria-etiqueta">
+                      {{
+                        producto.categoria?.nombre_categoria
+                        ?? 'Sin categoría'
+                      }}
+                    </span>
+
+                  </div>
+
+                </header>
+
+                <div class="producto-datos-movil">
+
+                  <div class="dato-producto-movil">
+
+                    <span>Stock actual</span>
+
+                    <strong
+                      class="cantidad-stock"
+                      [class.stock-cero]="producto.stock_producto === 0">
+
+                      {{ producto.stock_producto }} und.
+
+                    </strong>
+
+                    <small>
+                      Mínimo: {{ producto.stock_minimo_producto }}
+                    </small>
+
+                  </div>
+
+                  <div class="dato-producto-movil">
+
+                    <span>Precio de venta</span>
+
+                    <strong class="precio-venta">
+                      {{ formatearPrecio(producto.precio_producto) }}
+                    </strong>
+
+                  </div>
+
+                </div>
+
+                <div class="producto-estados-movil">
+
+                  <span
+                    class="disponibilidad"
+                    [ngClass]="obtenerClaseDisponibilidad(producto)">
+
+                    <mat-icon>
+                      {{ obtenerIconoDisponibilidad(producto) }}
+                    </mat-icon>
+
+                    {{ obtenerTextoDisponibilidad(producto) }}
+
+                  </span>
+
+                  @if (producto.estado) {
+
+                    <span class="estado-producto activo">
+                      Activo
+                    </span>
+
+                  } @else {
+
+                    <span class="estado-producto inactivo">
+                      Inactivo
+                    </span>
+
+                  }
+
+                </div>
+
+                <footer class="producto-acciones-movil">
+
+                  <button
+                    type="button"
+                    class="btn-informacion"
+                    [disabled]="cargandoDetalle"
+                    (click)="verInformacion(producto)">
+
+                    <mat-icon>visibility</mat-icon>
+
+                    <span>Información</span>
+
+                  </button>
+
+                </footer>
+
+              </article>
+
+            }
+
+          </div>
+
           <div class="tabla-scroll">
 
             <table>
