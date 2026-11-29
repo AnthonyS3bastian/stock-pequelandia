@@ -663,3 +663,16 @@ section.dialogo-pequelandia :is(
 body:has(.drawer-fondo-categorias) .cdk-overlay-container {
   z-index: 3000;
 }
+
+
+/* Mensajes de validacion junto a cada campo. */
+
+.error-campo-compartido {
+  display: block;
+  margin: 5px 0 10px;
+  color: var(--color-peligro, #dc2626);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

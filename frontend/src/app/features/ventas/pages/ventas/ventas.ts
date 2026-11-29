@@ -1,3 +1,5 @@
+import { mensajeImporte } from '../../../../core/utils/validaciones';
+
 import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
 
 import { CopiaNotaComponent } from '../../../../shared/components/copia-nota/copia-nota';
@@ -378,9 +380,17 @@ implements OnInit, OnDestroy {
     );
   }
 
+  get errorMontoRecibido(): string {
+
+    return this.montoRecibido === null
+      ? ''
+      : mensajeImporte(this.montoRecibido);
+  }
+
   get pagoSuficiente(): boolean {
     return (
       this.total > 0
+      && !this.errorMontoRecibido
       && this.montoRecibidoNumero
         >= this.total
     );
@@ -1931,6 +1941,16 @@ implements OnInit, OnDestroy {
     ) {
       this.mostrarMensaje(
         'Ingrese el monto recibido del cliente.',
+        'advertencia'
+      );
+
+      return;
+    }
+
+    if (this.errorMontoRecibido) {
+
+      this.mostrarMensaje(
+        this.errorMontoRecibido,
         'advertencia'
       );
 

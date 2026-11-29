@@ -784,25 +784,19 @@
                   {{ categoriaForm.controls.nombre_categoria.value.length }}/100
                 </mat-hint>
 
-                @if (
-                  categoriaForm.controls.nombre_categoria.hasError('required')
-                ) {
+                
 
-                  <mat-error>
-                    El nombre de la categoría es obligatorio.
-                  </mat-error>
-                }
+                
 
-                @if (
-                  categoriaForm.controls.nombre_categoria.hasError('maxlength')
-                ) {
+              
+              @if (categoriaForm.controls.nombre_categoria.touched && categoriaForm.controls.nombre_categoria.invalid) {
 
-                  <mat-error>
-                    El nombre no puede superar los 100 caracteres.
-                  </mat-error>
-                }
+                <mat-error>
+                  {{ mensajeCampo(categoriaForm.controls.nombre_categoria) }}
+                </mat-error>
 
-              </mat-form-field>
+              }
+</mat-form-field>
 
               <mat-form-field appearance="outline">
 
@@ -821,16 +815,17 @@
                   {{ categoriaForm.controls.descripcion_categoria.value.length }}/255
                 </mat-hint>
 
-                @if (
-                  categoriaForm.controls.descripcion_categoria.hasError('maxlength')
-                ) {
+                
 
-                  <mat-error>
-                    La descripción no puede superar los 255 caracteres.
-                  </mat-error>
-                }
+              
+              @if (categoriaForm.controls.descripcion_categoria.touched && categoriaForm.controls.descripcion_categoria.invalid) {
 
-              </mat-form-field>
+                <mat-error>
+                  {{ mensajeCampo(categoriaForm.controls.descripcion_categoria) }}
+                </mat-error>
+
+              }
+</mat-form-field>
 
             </section>
 

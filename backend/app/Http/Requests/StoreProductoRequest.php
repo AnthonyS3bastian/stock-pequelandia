@@ -68,7 +68,9 @@ class StoreProductoRequest extends FormRequest
             'precio_producto' => [
                 'required',
                 'numeric',
+                'decimal:0,2',
                 'min:0.01',
+                'max:9999999999.99',
             ],
 
             /*
@@ -79,7 +81,9 @@ class StoreProductoRequest extends FormRequest
             'costo_producto' => [
                 'nullable',
                 'numeric',
+                'decimal:0,2',
                 'min:0',
+                'max:9999999999.99',
             ],
 
             'fecha_caducidad' => [
@@ -146,6 +150,10 @@ class StoreProductoRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'costo_producto.decimal' => 'El importe debe tener como maximo dos decimales.',
+            'costo_producto.max' => 'El importe supera el limite permitido.',
+            'precio_producto.decimal' => 'El importe debe tener como maximo dos decimales.',
+            'precio_producto.max' => 'El importe supera el limite permitido.',
             'codigo_producto.max' =>
                 'El codigo de barras no puede superar los 50 caracteres.',
 

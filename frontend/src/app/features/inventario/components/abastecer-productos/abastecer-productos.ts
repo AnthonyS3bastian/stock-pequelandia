@@ -1,3 +1,9 @@
+import { ChangeDetectorRef } from '@angular/core';
+
+import { importe, fechaValida } from '../../../../core/utils/validaciones';
+
+import { aplicarErroresFormulario, mensajeCampo } from '../../../../core/utils/validaciones';
+
 import { ConfirmacionService } from '../../../../core/services/confirmacion.service';
 
 import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
@@ -117,6 +123,8 @@ implements OnChanges {
   private readonly confirmacion =
     inject(ConfirmacionService);
 
+  private readonly detectorFormulario = inject(ChangeDetectorRef);
+
   private estadoInicial = '';
 
   private confirmandoSalida = false;
@@ -131,6 +139,8 @@ implements OnChanges {
 
   readonly busquedaControl =
     this.fb.nonNullable.control('');
+
+  readonly mensajeCampo = mensajeCampo;
 
   readonly formulario =
     this.fb.nonNullable.group({
@@ -148,12 +158,13 @@ implements OnChanges {
         0,
         [
           Validators.required,
-          Validators.min(0.01)
+          importe(0.01)
         ]
       ],
 
       fecha_caducidad: [
-        ''
+        '',
+        fechaValida
       ],
 
       codigo_barra: [
@@ -167,7 +178,7 @@ implements OnChanges {
         0,
         [
           Validators.required,
-          Validators.min(0.01)
+          importe(0.01)
         ]
       ]
 
@@ -953,6 +964,13 @@ implements OnChanges {
         },
 
         error: error => {
+
+          aplicarErroresFormulario(
+            this.formulario,
+            error
+          );
+
+          this.detectorFormulario.markForCheck();
 
           this.mostrarMensaje(
             this.obtenerMensajeError(

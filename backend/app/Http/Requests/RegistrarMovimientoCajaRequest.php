@@ -39,6 +39,7 @@ extends FormRequest
             'monto_movimiento' => [
                 'required',
                 'numeric',
+                'decimal:0,2',
                 'gt:0',
                 'max:999999.99',
             ],
@@ -48,6 +49,7 @@ extends FormRequest
     public function messages(): array
     {
         return [
+            'monto_movimiento.decimal' => 'El importe debe tener como maximo dos decimales.',
             'tipo_movimiento.required' =>
                 'Seleccione el tipo de movimiento.',
 

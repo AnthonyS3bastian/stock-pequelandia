@@ -1,3 +1,5 @@
+import { aplicarErroresFormulario, mensajeCampo } from '../../../../core/utils/validaciones';
+
 import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
 
 import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
@@ -90,6 +92,8 @@ export class PerfilComponent {
   readonly mostrarConfirmacion =
     signal(false);
 
+  readonly mensajeCampo = mensajeCampo;
+
   readonly formulario =
     this.fb.nonNullable.group({
       password_actual: [
@@ -144,6 +148,26 @@ export class PerfilComponent {
 
   cambiarPassword(): void {
 
+    if (this.guardando()) {
+      return;
+    }
+
+    const confirmacion =
+      this.formulario.controls.password_confirmation;
+
+    if (confirmacion.hasError('noCoincide')) {
+
+      confirmacion.updateValueAndValidity();
+    }
+
+    const nueva =
+      this.formulario.controls.password;
+
+    if (nueva.hasError('mismaPassword')) {
+
+      nueva.updateValueAndValidity();
+    }
+
     if (this.formulario.invalid) {
 
       this.formulario.markAllAsTouched();
@@ -174,6 +198,18 @@ export class PerfilComponent {
 
     }
 
+    if (valores.password === valores.password_actual) {
+
+      this.formulario.controls.password.setErrors({
+
+        mismaPassword: true
+      });
+
+      this.formulario.controls.password.markAsTouched();
+
+      return;
+    }
+
     const datos:
       CambiarPasswordRequest =
         valores;
@@ -195,6 +231,11 @@ export class PerfilComponent {
 
         },
         error: error => {
+
+          aplicarErroresFormulario(
+            this.formulario,
+            error
+          );
 
           this.guardando.set(false);
 

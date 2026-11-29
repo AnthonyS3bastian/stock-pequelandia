@@ -47,7 +47,9 @@ class UpdateProductoRequest extends FormRequest
             'precio_producto' => [
                 'required',
                 'numeric',
+                'decimal:0,2',
                 'min:0.01',
+                'max:9999999999.99',
             ],
 
             'stock_minimo_producto' => [
@@ -66,6 +68,8 @@ class UpdateProductoRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'precio_producto.decimal' => 'El importe debe tener como maximo dos decimales.',
+            'precio_producto.max' => 'El importe supera el limite permitido.',
             'codigos_barra.array' =>
                 'Los codigos de barras enviados no son validos.',
 

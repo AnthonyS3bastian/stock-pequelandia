@@ -1,3 +1,7 @@
+import { textoObligatorio } from '../../../../core/utils/validaciones';
+
+import { aplicarErroresFormulario, mensajeCampo } from '../../../../core/utils/validaciones';
+
 import { MatButtonModule } from '@angular/material/button';
 
 import {
@@ -158,13 +162,15 @@ implements OnInit {
 
   private estadoInicial = '';
 
+  readonly mensajeCampo = mensajeCampo;
+
   readonly categoriaForm =
     this.fb.nonNullable.group({
 
       nombre_categoria: [
         '',
         [
-          Validators.required,
+          textoObligatorio,
           Validators.maxLength(100)
         ]
       ],
@@ -663,6 +669,11 @@ implements OnInit {
         },
 
         error: error => {
+
+          aplicarErroresFormulario(
+            this.categoriaForm,
+            error
+          );
 
           this.mostrarError(
             error,

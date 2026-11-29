@@ -154,6 +154,13 @@
               (keyup.enter)="abrirCaja()">
 
           </mat-form-field>
+            @if (mensajeMontoCaja(montoInicial, 0)) {
+
+              <p class="error-campo-compartido" role="alert">
+                {{ mensajeMontoCaja(montoInicial, 0) }}
+              </p>
+
+            }
 
           <button
             type="button"
@@ -969,6 +976,13 @@
           [(ngModel)]="montoMovimiento">
 
       </mat-form-field>
+            @if (mensajeMontoCaja(montoMovimiento, 0.01)) {
+
+              <p class="error-campo-compartido" role="alert">
+                {{ mensajeMontoCaja(montoMovimiento, 0.01) }}
+              </p>
+
+            }
 
       <mat-form-field appearance="outline">
 
@@ -1101,6 +1115,13 @@
           [(ngModel)]="efectivoContado">
 
       </mat-form-field>
+            @if (mensajeMontoCaja(efectivoContado, 0)) {
+
+              <p class="error-campo-compartido" role="alert">
+                {{ mensajeMontoCaja(efectivoContado, 0) }}
+              </p>
+
+            }
 
       @if (cierreExcepcional) {
 

@@ -118,37 +118,19 @@
           shopping_bag
         </mat-icon>
 
-        @if (
-          formulario.controls
-            .nombre_producto
-            .touched
-          && formulario.controls
-            .nombre_producto
-            .hasError('required')
-        ) {
+        
 
-          <mat-error>
-            Ingresa el nombre del producto.
-          </mat-error>
+        
 
-        }
+      
+              @if (formulario.controls.nombre_producto.touched && formulario.controls.nombre_producto.invalid) {
 
-        @if (
-          formulario.controls
-            .nombre_producto
-            .touched
-          && formulario.controls
-            .nombre_producto
-            .hasError('maxlength')
-        ) {
+                <mat-error>
+                  {{ mensajeCampo(formulario.controls.nombre_producto) }}
+                </mat-error>
 
-          <mat-error>
-            El nombre es demasiado largo.
-          </mat-error>
-
-        }
-
-      </mat-form-field>
+              }
+</mat-form-field>
 
       <mat-form-field appearance="outline">
 
@@ -181,22 +163,17 @@
           category
         </mat-icon>
 
-        @if (
-          formulario.controls
-            .id_categoria
-            .touched
-          && formulario.controls
-            .id_categoria
-            .hasError('required')
-        ) {
+        
 
-          <mat-error>
-            Selecciona una categoría.
-          </mat-error>
+      
+              @if (formulario.controls.id_categoria.touched && formulario.controls.id_categoria.invalid) {
 
-        }
+                <mat-error>
+                  {{ mensajeCampo(formulario.controls.id_categoria) }}
+                </mat-error>
 
-      </mat-form-field>
+              }
+</mat-form-field>
 
       <mat-form-field appearance="outline">
 
@@ -211,7 +188,15 @@
           formControlName="descripcion_producto">
         </textarea>
 
-      </mat-form-field>
+      
+              @if (formulario.controls.descripcion_producto.touched && formulario.controls.descripcion_producto.invalid) {
+
+                <mat-error>
+                  {{ mensajeCampo(formulario.controls.descripcion_producto) }}
+                </mat-error>
+
+              }
+</mat-form-field>
 
     </section>
 
@@ -272,18 +257,17 @@
                 qr_code_scanner
               </mat-icon>
 
-              @if (
-                control.touched
-                && control.hasError('maxlength')
-              ) {
+              
+
+            
+              @if (control.touched && control.invalid) {
 
                 <mat-error>
-                  El código es demasiado largo.
+                  {{ mensajeCampo(control) }}
                 </mat-error>
 
               }
-
-            </mat-form-field>
+</mat-form-field>
 
             @if (
               control.value.trim() === ''
@@ -349,6 +333,22 @@
 
       </button>
 
+      @if (tieneCodigosRepetidos()) {
+
+        <p class="error-campo-compartido" role="alert">
+          No se permiten códigos de barras repetidos.
+        </p>
+
+      }
+
+      @if (codigosBarra.hasError('servidor')) {
+
+        <p class="error-campo-compartido" role="alert">
+          {{ mensajeCampo(codigosBarra) }}
+        </p>
+
+      }
+
       <p class="nota-codigo">
 
         <mat-icon>
@@ -407,22 +407,17 @@
             step="0.01"
             formControlName="precio_producto">
 
-          @if (
-            formulario.controls
-              .precio_producto
-              .touched
-            && formulario.controls
-              .precio_producto
-              .invalid
-          ) {
+          
 
-            <mat-error>
-              Ingresa un precio mayor que cero.
-            </mat-error>
+        
+              @if (formulario.controls.precio_producto.touched && formulario.controls.precio_producto.invalid) {
 
-          }
+                <mat-error>
+                  {{ mensajeCampo(formulario.controls.precio_producto) }}
+                </mat-error>
 
-        </mat-form-field>
+              }
+</mat-form-field>
 
         <mat-form-field appearance="outline">
 
@@ -445,22 +440,17 @@
             notifications
           </mat-icon>
 
-          @if (
-            formulario.controls
-              .stock_minimo_producto
-              .touched
-            && formulario.controls
-              .stock_minimo_producto
-              .invalid
-          ) {
+          
 
-            <mat-error>
-              Ingresa una cantidad válida.
-            </mat-error>
+        
+              @if (formulario.controls.stock_minimo_producto.touched && formulario.controls.stock_minimo_producto.invalid) {
 
-          }
+                <mat-error>
+                  {{ mensajeCampo(formulario.controls.stock_minimo_producto) }}
+                </mat-error>
 
-        </mat-form-field>
+              }
+</mat-form-field>
 
       </div>
 
@@ -487,7 +477,15 @@
 
           </mat-select>
 
-        </mat-form-field>
+        
+              @if (formulario.controls.estado.touched && formulario.controls.estado.invalid) {
+
+                <mat-error>
+                  {{ mensajeCampo(formulario.controls.estado) }}
+                </mat-error>
+
+              }
+</mat-form-field>
 
       }
 
@@ -588,7 +586,15 @@
                   inventory_2
                 </mat-icon>
 
-              </mat-form-field>
+              
+              @if (formulario.controls.cantidad_inicial.touched && formulario.controls.cantidad_inicial.invalid) {
+
+                <mat-error>
+                  {{ mensajeCampo(formulario.controls.cantidad_inicial) }}
+                </mat-error>
+
+              }
+</mat-form-field>
 
               <mat-form-field appearance="outline">
 
@@ -607,7 +613,15 @@
                   step="0.01"
                   formControlName="costo_inicial">
 
-              </mat-form-field>
+              
+              @if (formulario.controls.costo_inicial.touched && formulario.controls.costo_inicial.invalid) {
+
+                <mat-error>
+                  {{ mensajeCampo(formulario.controls.costo_inicial) }}
+                </mat-error>
+
+              }
+</mat-form-field>
 
             </div>
 
@@ -627,7 +641,15 @@
                 calendar_month
               </mat-icon>
 
-            </mat-form-field>
+            
+              @if (formulario.controls.fecha_caducidad_inicial.touched && formulario.controls.fecha_caducidad_inicial.invalid) {
+
+                <mat-error>
+                  {{ mensajeCampo(formulario.controls.fecha_caducidad_inicial) }}
+                </mat-error>
+
+              }
+</mat-form-field>
 
             <div class="resumen-mercaderia">
 

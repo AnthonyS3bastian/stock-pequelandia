@@ -1,3 +1,9 @@
+import { ChangeDetectorRef } from '@angular/core';
+
+import { textoObligatorio, importe, fechaValida } from '../../../../core/utils/validaciones';
+
+import { aplicarErroresFormulario, mensajeCampo } from '../../../../core/utils/validaciones';
+
 import { ConfirmacionService } from '../../../../core/services/confirmacion.service';
 
 import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
@@ -165,6 +171,8 @@ implements OnInit, OnChanges {
   private readonly confirmacion =
     inject(ConfirmacionService);
 
+  private readonly detectorFormulario = inject(ChangeDetectorRef);
+
   private estadoInicial = '';
 
   private confirmandoSalida = false;
@@ -180,13 +188,15 @@ implements OnInit, OnChanges {
   readonly fechaHoy =
     this.obtenerFechaHoy();
 
+  readonly mensajeCampo = mensajeCampo;
+
   readonly formulario =
     this.fb.group({
 
       nombre_producto: [
         '',
         [
-          Validators.required,
+          textoObligatorio,
           Validators.maxLength(150)
         ]
       ],
@@ -204,7 +214,7 @@ implements OnInit, OnChanges {
         0,
         [
           Validators.required,
-          Validators.min(0.01)
+          importe(0.01)
         ]
       ],
 
@@ -240,7 +250,8 @@ implements OnInit, OnChanges {
       ],
 
       fecha_caducidad_inicial: [
-        ''
+        '',
+        fechaValida
       ]
 
     });
@@ -906,6 +917,39 @@ implements OnInit, OnChanges {
 
   }
 
+  private mostrarErroresProducto(error: unknown): void {
+
+    const equivalencias: Record<string, string> = {
+
+      costo_producto: 'costo_inicial',
+
+      stock_producto: 'cantidad_inicial',
+
+      fecha_caducidad: 'fecha_caducidad_inicial'
+    };
+
+    let indiceEnviado = 0;
+
+    this.codigosBarra.controls.forEach((control, indice) => {
+
+      if (control.value.trim()) {
+
+        equivalencias[`codigos_barra.${indiceEnviado}`] =
+          `codigos_barra.${indice}`;
+
+        indiceEnviado++;
+      }
+    });
+
+    aplicarErroresFormulario(
+      this.formulario,
+      error,
+      equivalencias
+    );
+
+    this.detectorFormulario.markForCheck();
+  }
+
   private registrarProducto(
     producto:
       CrearProductoRequest
@@ -945,6 +989,8 @@ implements OnInit, OnChanges {
         },
 
         error: error => {
+
+          this.mostrarErroresProducto(error);
 
           this.mostrarMensaje(
             this.obtenerMensajeError(
@@ -994,6 +1040,8 @@ implements OnInit, OnChanges {
         },
 
         error: error => {
+
+          this.mostrarErroresProducto(error);
 
           this.mostrarMensaje(
             this.obtenerMensajeError(
@@ -1110,7 +1158,7 @@ implements OnInit, OnChanges {
 
       costo.setValidators([
         Validators.required,
-        Validators.min(0.01)
+        importe(0.01)
       ]);
 
     } else {
@@ -1188,8 +1236,7 @@ implements OnInit, OnChanges {
 
   }
 
-  private tieneCodigosRepetidos():
-    boolean {
+  tieneCodigosRepetidos(): boolean {
 
     const codigos =
       this.obtenerCodigosNormalizados();

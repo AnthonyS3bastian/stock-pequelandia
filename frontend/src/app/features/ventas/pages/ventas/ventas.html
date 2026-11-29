@@ -858,7 +858,7 @@
                 matInput
                 type="number"
                 min="0"
-                step="0.10"
+                step="0.01"
                 inputmode="decimal"
                 autocomplete="off"
                 placeholder="0.00"
@@ -872,7 +872,7 @@
               class="estado-documento advertencia"
               *ngIf="
                 montoRecibido !== null
-                && !pagoSuficiente
+                && !pagoSuficiente && !errorMontoRecibido
               ">
 
               <mat-icon>warning_amber</mat-icon>
@@ -884,6 +884,14 @@
               </span>
 
             </div>
+
+            @if (errorMontoRecibido) {
+
+              <p class="error-campo-compartido" role="alert">
+                {{ errorMontoRecibido }}
+              </p>
+
+            }
 
             <div
               class="resultado-documento encontrado"

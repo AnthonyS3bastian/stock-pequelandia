@@ -72,13 +72,17 @@
             formControlName="dni_personal"
             placeholder="73651248">
 
-          @if (
-            formulario.controls.dni_personal.invalid &&
-            formulario.controls.dni_personal.touched
-          ) {
+          @if (formulario.controls.dni_personal.invalid && formulario.controls.dni_personal.touched) {
 
-            <small>
-              Ingresa un DNI valido de 8 digitos.
+            <small class="error-campo-compartido">
+
+              {{
+                formulario.controls.dni_personal.hasError('servidor')
+                  || formulario.controls.dni_personal.hasError('maxlength')
+                    ? mensajeCampo(formulario.controls.dni_personal)
+                    : 'Ingresa un DNI de exactamente 8 dígitos.'
+              }}
+
             </small>
 
           }
@@ -98,13 +102,17 @@
             formControlName="nombre_personal"
             placeholder="Maria Elena">
 
-          @if (
-            formulario.controls.nombre_personal.invalid &&
-            formulario.controls.nombre_personal.touched
-          ) {
+          @if (formulario.controls.nombre_personal.invalid && formulario.controls.nombre_personal.touched) {
 
-            <small>
-              Los nombres son obligatorios.
+            <small class="error-campo-compartido">
+
+              {{
+                formulario.controls.nombre_personal.hasError('servidor')
+                  || formulario.controls.nombre_personal.hasError('maxlength')
+                    ? mensajeCampo(formulario.controls.nombre_personal)
+                    : 'Ingresa los nombres de la persona.'
+              }}
+
             </small>
 
           }
@@ -124,13 +132,17 @@
             formControlName="apellido_personal"
             placeholder="Perez Quispe">
 
-          @if (
-            formulario.controls.apellido_personal.invalid &&
-            formulario.controls.apellido_personal.touched
-          ) {
+          @if (formulario.controls.apellido_personal.invalid && formulario.controls.apellido_personal.touched) {
 
-            <small>
-              Los apellidos son obligatorios.
+            <small class="error-campo-compartido">
+
+              {{
+                formulario.controls.apellido_personal.hasError('servidor')
+                  || formulario.controls.apellido_personal.hasError('maxlength')
+                    ? mensajeCampo(formulario.controls.apellido_personal)
+                    : 'Ingresa los apellidos de la persona.'
+              }}
+
             </small>
 
           }
@@ -147,17 +159,21 @@
             id="tel_personal"
             type="tel"
             inputmode="tel"
-            maxlength="12"
+            maxlength="9"
             formControlName="tel_personal"
             placeholder="987654321">
 
-          @if (
-            formulario.controls.tel_personal.invalid &&
-            formulario.controls.tel_personal.touched
-          ) {
+          @if (formulario.controls.tel_personal.invalid && formulario.controls.tel_personal.touched) {
 
-            <small>
-              Ingresa entre 6 y 12 numeros.
+            <small class="error-campo-compartido">
+
+              {{
+                formulario.controls.tel_personal.hasError('servidor')
+                  || formulario.controls.tel_personal.hasError('maxlength')
+                    ? mensajeCampo(formulario.controls.tel_personal)
+                    : 'El celular debe tener 9 dígitos y comenzar con 9.'
+              }}
+
             </small>
 
           }
@@ -177,13 +193,17 @@
             formControlName="nombre_usuario"
             placeholder="mariaperez">
 
-          @if (
-            formulario.controls.nombre_usuario.invalid &&
-            formulario.controls.nombre_usuario.touched
-          ) {
+          @if (formulario.controls.nombre_usuario.invalid && formulario.controls.nombre_usuario.touched) {
 
-            <small>
-              Usa al menos 3 caracteres, sin espacios ni tildes.
+            <small class="error-campo-compartido">
+
+              {{
+                formulario.controls.nombre_usuario.hasError('servidor')
+                  || formulario.controls.nombre_usuario.hasError('maxlength')
+                    ? mensajeCampo(formulario.controls.nombre_usuario)
+                    : 'Usa entre 3 y 50 caracteres, sin espacios ni tildes.'
+              }}
+
             </small>
 
           }

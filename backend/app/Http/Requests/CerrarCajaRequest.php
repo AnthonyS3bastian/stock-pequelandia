@@ -17,6 +17,7 @@ class CerrarCajaRequest extends FormRequest
             'efectivo_contado' => [
                 'required',
                 'numeric',
+                'decimal:0,2',
                 'min:0',
                 'max:999999.99',
             ],
@@ -32,6 +33,7 @@ class CerrarCajaRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'efectivo_contado.decimal' => 'El importe debe tener como maximo dos decimales.',
             'efectivo_contado.required' =>
                 'Ingrese el efectivo contado.',
 

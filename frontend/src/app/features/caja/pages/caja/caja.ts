@@ -1,3 +1,5 @@
+import { mensajeImporte, MAXIMO_CAJA } from '../../../../core/utils/validaciones';
+
 import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
 
 import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
@@ -91,6 +93,16 @@ export class CajaComponent implements OnInit {
   historial: HistorialCajaItem[] = [];
 
   montoInicial: number | null = null;
+
+  mensajeMontoCaja(
+    valor: number | null,
+    minimo = 0
+  ): string {
+
+    return valor === null
+      ? ''
+      : mensajeImporte(valor, minimo, MAXIMO_CAJA);
+  }
 
   mostrarFormularioMovimiento = false;
 
@@ -231,13 +243,19 @@ export class CajaComponent implements OnInit {
     }
 
     if (
-      this.montoInicial === null ||
-      !Number.isFinite(Number(this.montoInicial)) ||
-      Number(this.montoInicial) < 0
+      mensajeImporte(
+        this.montoInicial,
+        0,
+        MAXIMO_CAJA
+      )
     ) {
 
       this.mostrarMensaje(
-        'Ingrese un monto inicial valido.',
+        mensajeImporte(
+          this.montoInicial,
+          0,
+          MAXIMO_CAJA
+        ),
         true
       );
 
@@ -323,13 +341,19 @@ export class CajaComponent implements OnInit {
     }
 
     if (
-      this.montoMovimiento === null ||
-      !Number.isFinite(Number(this.montoMovimiento)) ||
-      Number(this.montoMovimiento) <= 0
+      mensajeImporte(
+        this.montoMovimiento,
+        0.01,
+        MAXIMO_CAJA
+      )
     ) {
 
       this.mostrarMensaje(
-        'Ingrese un monto mayor a cero.',
+        mensajeImporte(
+          this.montoMovimiento,
+          0.01,
+          MAXIMO_CAJA
+        ),
         true
       );
 
@@ -411,13 +435,19 @@ export class CajaComponent implements OnInit {
     }
 
     if (
-      this.efectivoContado === null ||
-      !Number.isFinite(Number(this.efectivoContado)) ||
-      Number(this.efectivoContado) < 0
+      mensajeImporte(
+        this.efectivoContado,
+        0,
+        MAXIMO_CAJA
+      )
     ) {
 
       this.mostrarMensaje(
-        'Ingrese el efectivo contado.',
+        mensajeImporte(
+          this.efectivoContado,
+          0,
+          MAXIMO_CAJA
+        ),
         true
       );
 
@@ -735,69 +765,15 @@ export class CajaComponent implements OnInit {
     mensajePredeterminado: string
   ): void {
 
-    let mensaje = mensajePredeterminado;
+    this.mostrarMensaje(
 
-    if (error instanceof HttpErrorResponse) {
+      obtenerMensajeErrorComun(
+        error,
+        mensajePredeterminado
+      ),
 
-      const mensajeBackend =
-        error.error?.mensaje ??
-        error.error?.message;
-
-      if (
-        typeof mensajeBackend === 'string' &&
-        mensajeBackend.trim()
-      ) {
-        mensaje = mensajeBackend;
-      }
-
-      const errores =
-        error.error?.errors ??
-        error.error?.errores;
-
-      if (
-        errores &&
-        typeof errores === 'object'
-      ) {
-
-        const primerValor =
-          Object.values(errores)[0];
-
-        if (
-          Array.isArray(primerValor) &&
-          primerValor.length > 0
-        ) {
-          mensaje = String(primerValor[0]);
-        }
-      }
-
-      if (error.status === 0) {
-
-        mensaje =
-          'No se pudo conectar con Laravel.';
-      }
-
-      if (error.status === 401) {
-
-        mensaje =
-          'La sesion ha vencido. Inicie sesion nuevamente.';
-      }
-
-      if (error.status === 403) {
-
-        mensaje =
-          'No tiene permiso para realizar esta operacion.';
-      }
-
-    } else if (
-      (error as { name?: string })?.name ===
-      'TimeoutError'
-    ) {
-
-      mensaje =
-        'Laravel esta tardando demasiado en responder.';
-    }
-
-    this.mostrarMensaje(mensaje, true);
+      true
+    );
   }
 
   private mostrarMensaje(

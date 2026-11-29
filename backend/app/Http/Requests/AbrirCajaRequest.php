@@ -17,6 +17,7 @@ class AbrirCajaRequest extends FormRequest
             'monto_inicial' => [
                 'required',
                 'numeric',
+                'decimal:0,2',
                 'min:0',
                 'max:999999.99',
             ],
@@ -26,6 +27,7 @@ class AbrirCajaRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'monto_inicial.decimal' => 'El importe debe tener como maximo dos decimales.',
             'monto_inicial.required' =>
                 'Ingrese el monto inicial de la caja.',
 

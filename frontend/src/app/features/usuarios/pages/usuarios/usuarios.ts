@@ -1,3 +1,7 @@
+import { textoObligatorio } from '../../../../core/utils/validaciones';
+
+import { aplicarErroresFormulario, mensajeCampo } from '../../../../core/utils/validaciones';
+
 import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
 
 import {
@@ -95,6 +99,8 @@ export class UsuariosComponent {
   readonly procesandoId =
     signal<number | null>(null);
 
+  readonly mensajeCampo = mensajeCampo;
+
   readonly formulario =
     this.fb.nonNullable.group({
       dni_personal: [
@@ -108,7 +114,7 @@ export class UsuariosComponent {
       nombre_personal: [
         '',
         [
-          Validators.required,
+          textoObligatorio,
           Validators.maxLength(50)
         ]
       ],
@@ -116,7 +122,7 @@ export class UsuariosComponent {
       apellido_personal: [
         '',
         [
-          Validators.required,
+          textoObligatorio,
           Validators.maxLength(50)
         ]
       ],
@@ -166,6 +172,10 @@ export class UsuariosComponent {
   }
 
   crearEmpleado(): void {
+
+    if (this.guardando()) {
+      return;
+    }
 
     if (this.formulario.invalid) {
 
@@ -219,6 +229,11 @@ export class UsuariosComponent {
         },
 
         error: error => {
+
+          aplicarErroresFormulario(
+            this.formulario,
+            error
+          );
 
           this.guardando.set(false);
 

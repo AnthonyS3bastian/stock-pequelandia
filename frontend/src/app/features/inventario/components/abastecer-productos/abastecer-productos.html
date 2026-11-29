@@ -395,18 +395,17 @@
               step="1"
               formControlName="cantidad">
 
-            @if (
-              formulario.controls.cantidad.touched
-              && formulario.controls.cantidad.invalid
-            ) {
+            
 
-              <mat-error>
-                Ingresa una cantidad mayor que cero.
-              </mat-error>
+          
+              @if (formulario.controls.cantidad.touched && formulario.controls.cantidad.invalid) {
 
-            }
+                <mat-error>
+                  {{ mensajeCampo(formulario.controls.cantidad) }}
+                </mat-error>
 
-          </mat-form-field>
+              }
+</mat-form-field>
 
           <mat-form-field appearance="outline">
 
@@ -425,18 +424,17 @@
               step="0.01"
               formControlName="costo_unitario">
 
-            @if (
-              formulario.controls.costo_unitario.touched
-              && formulario.controls.costo_unitario.invalid
-            ) {
+            
 
-              <mat-error>
-                Ingresa un costo válido.
-              </mat-error>
+          
+              @if (formulario.controls.costo_unitario.touched && formulario.controls.costo_unitario.invalid) {
 
-            }
+                <mat-error>
+                  {{ mensajeCampo(formulario.controls.costo_unitario) }}
+                </mat-error>
 
-          </mat-form-field>
+              }
+</mat-form-field>
 
         </div>
 
@@ -456,7 +454,15 @@
             calendar_month
           </mat-icon>
 
-        </mat-form-field>
+        
+              @if (formulario.controls.fecha_caducidad.touched && formulario.controls.fecha_caducidad.invalid) {
+
+                <mat-error>
+                  {{ mensajeCampo(formulario.controls.fecha_caducidad) }}
+                </mat-error>
+
+              }
+</mat-form-field>
 
         <div class="costo-total">
 
@@ -630,7 +636,15 @@
                 step="0.01"
                 formControlName="precio_venta">
 
-            </mat-form-field>
+            
+              @if (formulario.controls.precio_venta.touched && formulario.controls.precio_venta.invalid) {
+
+                <mat-error>
+                  {{ mensajeCampo(formulario.controls.precio_venta) }}
+                </mat-error>
+
+              }
+</mat-form-field>
 
             @if (
               precioSugerido !== null
@@ -763,7 +777,15 @@
               qr_code_scanner
             </mat-icon>
 
-          </mat-form-field>
+          
+              @if (formulario.controls.codigo_barra.touched && formulario.controls.codigo_barra.invalid) {
+
+                <mat-error>
+                  {{ mensajeCampo(formulario.controls.codigo_barra) }}
+                </mat-error>
+
+              }
+</mat-form-field>
 
         }
 
@@ -885,7 +907,7 @@
           mat-flat-button
           type="submit"
           class="btn-confirmar"
-          [disabled]="!formularioValido">
+          [disabled]="guardando">
 
           <mat-icon>
 

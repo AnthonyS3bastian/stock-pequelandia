@@ -1,3 +1,5 @@
+import { textoObligatorio } from '../../../../core/utils/validaciones';
+
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -31,7 +33,7 @@ export class Login {
     nombre_usuario: [
       '',
       [
-        Validators.required,
+        textoObligatorio,
         Validators.minLength(3),
         Validators.maxLength(50)
       ]
@@ -72,7 +74,15 @@ export class Login {
 
     this.cargando.set(true);
 
-    this.authService.login(this.loginForm.getRawValue()).subscribe({
+    const datos = this.loginForm.getRawValue();
+
+    this.authService.login({
+
+      ...datos,
+
+      nombre_usuario: datos.nombre_usuario.trim()
+
+    }).subscribe({
 
       next: () => {
 

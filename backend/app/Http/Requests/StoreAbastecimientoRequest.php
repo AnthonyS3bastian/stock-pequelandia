@@ -29,7 +29,9 @@ class StoreAbastecimientoRequest extends FormRequest
             'costo_unitario' => [
                 'required',
                 'numeric',
+                'decimal:0,2',
                 'min:0.01',
+                'max:9999999999.99',
             ],
 
             'fecha_caducidad' => [
@@ -56,7 +58,9 @@ class StoreAbastecimientoRequest extends FormRequest
             'precio_venta' => [
                 'nullable',
                 'numeric',
+                'decimal:0,2',
                 'min:0.01',
+                'max:9999999999.99',
             ],
         ];
     }
@@ -64,6 +68,10 @@ class StoreAbastecimientoRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'precio_venta.decimal' => 'El importe debe tener como maximo dos decimales.',
+            'precio_venta.max' => 'El importe supera el limite permitido.',
+            'costo_unitario.decimal' => 'El importe debe tener como maximo dos decimales.',
+            'costo_unitario.max' => 'El importe supera el limite permitido.',
             'id_producto.required' =>
                 'Debe seleccionar un producto.',
 

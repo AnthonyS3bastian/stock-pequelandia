@@ -64,6 +64,10 @@
 
               Debe tener al menos 3 caracteres.
 
+            } @else if (usuario.hasError('maxlength')) {
+
+              No debe superar los 50 caracteres.
+
             }
 
           </small>
@@ -107,6 +111,10 @@
             } @else if (password.hasError('minlength')) {
 
               Debe tener al menos 6 caracteres.
+
+            } @else if (password.hasError('maxlength')) {
+
+              No debe superar los 100 caracteres.
 
             }
 
