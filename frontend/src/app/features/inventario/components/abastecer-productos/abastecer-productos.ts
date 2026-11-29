@@ -1,3 +1,5 @@
+import { ConfirmacionService } from '../../../../core/services/confirmacion.service';
+
 import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
 
 import { NotificacionService } from '../../../../core/services/notificacion.service';
@@ -81,6 +83,13 @@ implements OnChanges {
   productoInicial:
     Producto | null = null;
 
+  @Input()
+  desdeDetalle = false;
+
+  @Output()
+  volver =
+    new EventEmitter<void>();
+
   @Output()
   cerrar =
     new EventEmitter<void>();
@@ -104,6 +113,13 @@ implements OnChanges {
 
   productoSeleccionado:
     Producto | null = null;
+
+  private readonly confirmacion =
+    inject(ConfirmacionService);
+
+  private estadoInicial = '';
+
+  private confirmandoSalida = false;
 
   guardando = false;
 
@@ -648,18 +664,79 @@ implements OnChanges {
 
   }
 
-  volverABusqueda(): void {
+  private tieneCambios(): boolean {
+
+    return Boolean(
+      this.productoSeleccionado
+      && JSON.stringify(
+        this.formulario.getRawValue()
+      ) !== this.estadoInicial
+    );
+  }
+
+  private async permitirSalida(): Promise<boolean> {
 
     if (
       this.guardando
+      || this.confirmandoSalida
     ) {
-
-      return;
-
+      return false;
     }
 
-    this.limpiarSeleccion();
+    if (!this.tieneCambios()) {
+      return true;
+    }
 
+    this.confirmandoSalida = true;
+
+    try {
+
+      return await this.confirmacion.confirmar({
+
+        titulo: 'Abastecimiento sin guardar',
+
+        descripcion:
+          'Has modificado los datos de ingreso de mercadería. ¿Deseas salir sin registrar el abastecimiento?',
+
+        aviso:
+          'Los datos ingresados serán descartados. Las existencias no serán modificadas.',
+
+        textoConfirmar: 'Salir sin guardar',
+
+        textoCancelar: 'Seguir editando',
+
+        tipo: 'advertencia',
+
+        icono: 'warning_amber'
+      });
+
+    } finally {
+
+      this.confirmandoSalida = false;
+    }
+  }
+
+  async volverABusqueda(): Promise<void> {
+
+    if (await this.permitirSalida()) {
+
+      this.limpiarSeleccion();
+    }
+  }
+
+  async volverAlOrigen(): Promise<void> {
+
+    if (!this.desdeDetalle) {
+
+      await this.volverABusqueda();
+
+      return;
+    }
+
+    if (await this.permitirSalida()) {
+
+      this.volver.emit();
+    }
   }
 
   solicitarCrearProducto(): void {
@@ -890,18 +967,12 @@ implements OnChanges {
 
   }
 
-  cerrarComponente(): void {
+  async cerrarComponente(): Promise<void> {
 
-    if (
-      this.guardando
-    ) {
+    if (await this.permitirSalida()) {
 
-      return;
-
+      this.cerrar.emit();
     }
-
-    this.cerrar.emit();
-
   }
 
   formatearPrecio(
@@ -1009,6 +1080,10 @@ implements OnChanges {
 
     this.formulario
       .markAsUntouched();
+
+    this.estadoInicial = JSON.stringify(
+      this.formulario.getRawValue()
+    );
 
   }
 

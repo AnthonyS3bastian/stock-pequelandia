@@ -1330,6 +1330,11 @@
         ) {
 
           <app-drawer-producto
+            [mostrarVolver]="
+              contenidoDrawer === 'editar'
+              || nuevoDesdeAbastecimiento
+            "
+            (volver)="volverDesdeFormulario()"
             [categorias]="
               categoriasDisponibles
             "
@@ -1392,6 +1397,10 @@
         ) {
 
           <app-abastecer-productos
+            [desdeDetalle]="
+              productoOrigenAbastecimiento !== null
+            "
+            (volver)="volverDesdeAbastecimiento()"
             [productos]="productos"
             [productoInicial]="
               productoSeleccionado
@@ -1400,7 +1409,7 @@
               cerrarDrawer()
             "
             (crearProducto)="
-              abrirDrawer()
+              abrirNuevoDesdeAbastecimiento()
             "
             (abastecimientoRegistrado)="
               abastecimientoRegistrado(

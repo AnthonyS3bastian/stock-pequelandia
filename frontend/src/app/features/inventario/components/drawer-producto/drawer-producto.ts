@@ -1,3 +1,5 @@
+import { ConfirmacionService } from '../../../../core/services/confirmacion.service';
+
 import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
 
 import { NotificacionService } from '../../../../core/services/notificacion.service';
@@ -133,6 +135,13 @@ implements OnInit, OnChanges {
   productoEditar:
     Producto | null = null;
 
+  @Input()
+  mostrarVolver = false;
+
+  @Output()
+  volver =
+    new EventEmitter<void>();
+
   @Output()
   cerrar =
     new EventEmitter<void>();
@@ -152,6 +161,13 @@ implements OnInit, OnChanges {
 
   private readonly destroyRef =
     inject(DestroyRef);
+
+  private readonly confirmacion =
+    inject(ConfirmacionService);
+
+  private estadoInicial = '';
+
+  private confirmandoSalida = false;
 
   guardando = false;
 
@@ -356,14 +372,6 @@ implements OnInit, OnChanges {
     this.cargarUltimoProductoGuardado();
 
     if (
-      !this.esEdicion
-    ) {
-
-      this.restaurarBorradorProducto();
-
-    }
-
-    if (
       this.codigosBarra.length === 0
     ) {
 
@@ -374,6 +382,18 @@ implements OnInit, OnChanges {
     this.actualizarValidacionesMercaderia(
       this.ingresarMercaderia
     );
+
+    this.estadoInicial =
+      this.obtenerEstadoFormulario();
+
+    if (!this.esEdicion) {
+
+      this.restaurarBorradorProducto();
+
+      this.actualizarValidacionesMercaderia(
+        this.ingresarMercaderia
+      );
+    }
 
     this.formulario
       .controls
@@ -434,40 +454,125 @@ implements OnInit, OnChanges {
 
   }
 
-  cerrarDrawer(): void {
+  private obtenerEstadoFormulario(): string {
 
-    if (
-      this.guardando
-    ) {
+    const valores = this.formulario.getRawValue();
 
-      return;
+    return JSON.stringify({
+      ...valores,
 
-    }
-
-    this.cerrar.emit();
-
+      codigos_barra:
+        (valores.codigos_barra ?? [])
+          .filter(codigo => codigo !== '')
+    });
   }
 
-  cancelarFormulario(): void {
+  private tieneCambios(): boolean {
+
+    return this.obtenerEstadoFormulario()
+      !== this.estadoInicial;
+  }
+
+  async cerrarDrawer(): Promise<void> {
+
+    await this.solicitarSalida('cerrar');
+  }
+
+  async cancelarFormulario(): Promise<void> {
+
+    await this.solicitarSalida('cancelar');
+  }
+
+  async volverFormulario(): Promise<void> {
+
+    if (!this.mostrarVolver) {
+      return;
+    }
+
+    await this.solicitarSalida('volver');
+  }
+
+  private async solicitarSalida(
+    destino: 'cerrar' | 'cancelar' | 'volver'
+  ): Promise<void> {
 
     if (
       this.guardando
+      || this.confirmandoSalida
     ) {
-
       return;
-
     }
 
-    if (
+    const cambios = this.tieneCambios();
+
+    const conservarBorrador =
       !this.esEdicion
-    ) {
+      && destino === 'cerrar';
 
-      this.eliminarBorradorProducto();
+    if (cambios) {
 
+      this.confirmandoSalida = true;
+
+      let confirmado = false;
+
+      try {
+
+        confirmado =
+          await this.confirmacion.confirmar({
+
+            titulo: 'Cambios sin guardar',
+
+            descripcion: conservarBorrador
+              ? 'El producto todavía no ha sido registrado. ¿Deseas cerrar y conservar el borrador?'
+              : 'Has modificado información del producto. ¿Deseas salir sin guardar los cambios?',
+
+            aviso: conservarBorrador
+              ? 'Podrás recuperar los datos al abrir Nuevo producto nuevamente.'
+              : 'Los cambios realizados en este formulario serán descartados.',
+
+            textoConfirmar: conservarBorrador
+              ? 'Conservar y cerrar'
+              : 'Salir sin guardar',
+
+            textoCancelar: 'Seguir editando',
+
+            tipo: 'advertencia',
+
+            icono: 'warning_amber'
+          });
+
+      } finally {
+
+        this.confirmandoSalida = false;
+      }
+
+      if (!confirmado || this.guardando) {
+        return;
+      }
     }
 
-    this.cerrar.emit();
+    if (!this.esEdicion) {
 
+      if (conservarBorrador) {
+
+        if (cambios) {
+          this.guardarBorradorProducto();
+        }
+
+      } else {
+
+        this.eliminarBorradorProducto();
+      }
+    }
+
+    if (destino === 'volver') {
+
+      this.volver.emit();
+
+    } else {
+
+      this.cerrar.emit();
+    }
   }
 
   agregarCodigoBarra(

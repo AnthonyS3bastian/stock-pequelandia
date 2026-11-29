@@ -634,3 +634,25 @@ section.dialogo-pequelandia :is(
 
   z-index: 3000;
 }
+
+
+/* Navegacion compartida de paneles laterales. */
+
+.boton-volver-drawer {
+  flex-shrink: 0;
+  color: var(--color-primario, #7c3aed) !important;
+}
+
+.boton-volver-drawer:hover:not(:disabled) {
+  background: var(--color-primario-suave, #f3efff);
+}
+
+.boton-volver-drawer:disabled {
+  color: #94a3b8 !important;
+}
+
+/* Confirmaciones por encima de los drawers. */
+
+.cdk-overlay-container:has(.confirmacion-pequelandia) {
+  z-index: 3000;
+}

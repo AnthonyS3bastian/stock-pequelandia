@@ -4,6 +4,23 @@
 
     <div class="titulo-header">
 
+      @if (mostrarVolver) {
+
+        <button
+          mat-icon-button
+          type="button"
+          class="boton-volver-drawer"
+          aria-label="Volver a la pantalla anterior"
+          title="Volver a la pantalla anterior"
+          [disabled]="guardando"
+          (click)="volverFormulario()">
+
+          <mat-icon>arrow_back</mat-icon>
+
+        </button>
+
+      }
+
       <div class="icono-header">
 
         <mat-icon>

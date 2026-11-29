@@ -187,6 +187,11 @@ implements OnInit {
 
   drawerAbierto = false;
 
+  nuevoDesdeAbastecimiento = false;
+
+  productoOrigenAbastecimiento:
+    Producto | null = null;
+
   contenidoDrawer:
     ContenidoDrawer = 'nuevo';
 
@@ -804,6 +809,10 @@ implements OnInit {
 
     }
 
+    this.nuevoDesdeAbastecimiento = false;
+
+    this.productoOrigenAbastecimiento = null;
+
     this.productoSeleccionado =
       null;
 
@@ -828,6 +837,11 @@ implements OnInit {
       return;
 
     }
+
+    this.nuevoDesdeAbastecimiento = false;
+
+    this.productoOrigenAbastecimiento =
+      producto ?? null;
 
     this.productoSeleccionado =
       producto ?? null;
@@ -956,6 +970,77 @@ implements OnInit {
 
   }
 
+  abrirNuevoDesdeAbastecimiento(): void {
+
+    if (
+      !this.esAdministrador
+      || this.contenidoDrawer !== 'abastecimiento'
+    ) {
+      return;
+    }
+
+    this.nuevoDesdeAbastecimiento = true;
+
+    this.productoSeleccionado = null;
+
+    this.contenidoDrawer = 'nuevo';
+
+    this.drawerAbierto = true;
+
+    this.cdr.detectChanges();
+  }
+
+  volverDesdeFormulario(): void {
+
+    if (
+      this.contenidoDrawer === 'editar'
+      && this.productoSeleccionado
+    ) {
+
+      this.contenidoDrawer = 'detalle';
+
+    } else if (
+      this.contenidoDrawer === 'nuevo'
+      && this.nuevoDesdeAbastecimiento
+    ) {
+
+      this.nuevoDesdeAbastecimiento = false;
+
+      this.productoSeleccionado = null;
+
+      this.contenidoDrawer = 'abastecimiento';
+
+    } else {
+
+      return;
+    }
+
+    this.drawerAbierto = true;
+
+    this.cdr.detectChanges();
+  }
+
+  volverDesdeAbastecimiento(): void {
+
+    if (
+      this.contenidoDrawer !== 'abastecimiento'
+      || !this.productoOrigenAbastecimiento
+    ) {
+      return;
+    }
+
+    this.productoSeleccionado =
+      this.productoOrigenAbastecimiento;
+
+    this.productoOrigenAbastecimiento = null;
+
+    this.contenidoDrawer = 'detalle';
+
+    this.drawerAbierto = true;
+
+    this.cdr.detectChanges();
+  }
+
   volverDesdeEtiqueta(): void {
 
     if (
@@ -974,11 +1059,7 @@ implements OnInit {
 
   productoGuardado(): void {
 
-    this.drawerAbierto =
-      false;
-
-    this.productoSeleccionado =
-      null;
+    this.cerrarDrawer();
 
     this.obtenerProductos();
 
@@ -992,11 +1073,7 @@ implements OnInit {
       producto
     );
 
-    this.drawerAbierto =
-      false;
-
-    this.productoSeleccionado =
-      null;
+    this.cerrarDrawer();
 
     this.obtenerProductos();
 
@@ -1129,12 +1206,15 @@ implements OnInit {
 
   cerrarDrawer(): void {
 
-    this.drawerAbierto =
-      false;
+    this.drawerAbierto = false;
 
-    this.productoSeleccionado =
-      null;
+    this.productoSeleccionado = null;
 
+    this.productoOrigenAbastecimiento = null;
+
+    this.nuevoDesdeAbastecimiento = false;
+
+    this.cdr.markForCheck();
   }
 
   tieneAlerta(

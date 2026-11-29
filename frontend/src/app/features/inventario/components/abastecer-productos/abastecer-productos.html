@@ -4,6 +4,31 @@
 
     <div class="titulo">
 
+      @if (desdeDetalle || productoSeleccionado) {
+
+        <button
+          mat-icon-button
+          type="button"
+          class="boton-volver-drawer"
+          [attr.aria-label]="
+            desdeDetalle
+              ? 'Volver a información del producto'
+              : 'Volver a seleccionar producto'
+          "
+          [title]="
+            desdeDetalle
+              ? 'Volver a información del producto'
+              : 'Volver a seleccionar producto'
+          "
+          [disabled]="guardando"
+          (click)="volverAlOrigen()">
+
+          <mat-icon>arrow_back</mat-icon>
+
+        </button>
+
+      }
+
       <span class="icono-principal">
 
         <mat-icon>
