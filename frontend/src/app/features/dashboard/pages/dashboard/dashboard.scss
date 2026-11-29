@@ -694,3 +694,273 @@ tr.anulada .total-venta {
     animation: none;
   }
 }
+
+// RESPONSIVE FINAL - DASHBOARD
+
+@media (max-width: 768px) {
+
+  :host {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .inicio {
+    min-width: 0;
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .cabecera-inicio,
+  .cabecera-panel {
+    gap: 10px;
+  }
+
+  .cabecera-inicio > div,
+  .cabecera-panel > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  h1 {
+    font-size: 23px;
+  }
+
+  h2 {
+    font-size: 17px;
+  }
+
+  .panel {
+    min-width: 0;
+    padding: 13px;
+  }
+
+  .boton-principal,
+  .boton-secundario {
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  .indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .indicador {
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 11px;
+  }
+
+  .indicador > mat-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 22px;
+  }
+
+  .indicador strong {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+  }
+
+  .indicador span {
+    font-size: 12px;
+  }
+
+  .grid-accesos {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .acceso {
+    min-height: 58px;
+    padding: 12px;
+  }
+
+  .acceso > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .acceso .flecha {
+    flex-shrink: 0;
+  }
+
+  .datos-caja {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .grid-alertas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .tarjeta-alerta {
+    min-width: 0;
+    padding: 12px;
+    gap: 7px;
+  }
+
+  .tarjeta-alerta strong {
+    font-size: 22px;
+  }
+
+  .tarjeta-alerta span {
+    overflow-wrap: anywhere;
+  }
+
+  .grid-alertas > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .producto-alerta {
+    gap: 8px;
+  }
+
+  .acciones-panel button {
+    flex: 1 1 130px;
+  }
+
+  .grid-analisis {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  // Ultimas ventas como tarjetas.
+
+  .tabla-scroll {
+    min-width: 0;
+    width: 100%;
+    overflow: visible;
+    margin-top: 12px;
+  }
+
+  .tabla-scroll > table {
+    display: block !important;
+    position: relative;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .tabla-scroll thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tabla-scroll tbody {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .tabla-scroll tbody tr {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    min-width: 0;
+    gap: 0 10px;
+    padding: 11px;
+    border: 1px solid var(--color-borde);
+    border-radius: 11px;
+  }
+
+  .tabla-scroll tbody td {
+    display: block !important;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    padding: 8px 2px;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+  }
+
+  .tabla-scroll td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--color-texto-secundario);
+    font-size: 11px;
+    font-weight: 650;
+  }
+
+  .tabla-scroll td[data-label="Nota de venta"],
+  .tabla-scroll td.productos-venta,
+  .tabla-scroll td.total-venta {
+    grid-column: 1 / -1;
+  }
+
+  .tabla-scroll td.total-venta {
+    border-bottom: 0;
+    font-size: 19px;
+  }
+
+  .tabla-scroll tr.anulada {
+    background: var(--superficie-alternativa);
+  }
+
+  // Dialogo de alertas.
+
+  .dialogo-alertas {
+    padding: 13px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .filtros-dialogo {
+    gap: 6px;
+    margin: 12px 0;
+  }
+
+  .filtro {
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+
+  .buscador-alertas {
+    min-height: 46px;
+  }
+
+  .buscador-alertas input {
+    font-size: 16px;
+  }
+
+  .resultados-alertas {
+    max-height: 45dvh;
+    overscroll-behavior-y: contain;
+  }
+
+  .detalle-alerta {
+    min-width: 0;
+    padding: 11px;
+  }
+
+  .fila-lote {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-wrap: anywhere;
+  }
+
+}
+
+@media (max-width: 360px) {
+
+  .inicio {
+    padding: 10px;
+  }
+
+  .indicador {
+    padding: 9px;
+  }
+
+  .indicador strong {
+    font-size: 16px;
+  }
+
+}

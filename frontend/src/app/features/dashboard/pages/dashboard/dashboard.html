@@ -485,45 +485,45 @@
 
         <div class="tabla-scroll">
 
-          <table>
+          <table role="table">
 
-            <thead>
-              <tr>
-                <th>Nota de venta</th>
-                <th>Hora</th>
-                <th>Productos</th>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader">Nota de venta</th>
+                <th role="columnheader">Hora</th>
+                <th role="columnheader">Productos</th>
                 @if (datos.es_administrador) {
-                  <th>Vendedor</th>
+                  <th role="columnheader">Vendedor</th>
                 }
-                <th>Estado</th>
-                <th class="importe">Total</th>
+                <th role="columnheader">Estado</th>
+                <th role="columnheader" class="importe">Total</th>
               </tr>
             </thead>
 
-            <tbody>
+            <tbody role="rowgroup">
 
               @for (
                 venta of datos.ultimas_ventas;
                 track venta.id_venta
               ) {
 
-                <tr [class.anulada]="venta.anulada">
+                <tr role="row" [class.anulada]="venta.anulada">
 
-                  <td>
+                  <td role="cell" data-label="Nota de venta">
                     <strong>{{ venta.numero_comprobante }}</strong>
                   </td>
 
-                  <td>{{ venta.hora }}</td>
+                  <td role="cell" data-label="Hora">{{ venta.hora }}</td>
 
-                  <td class="productos-venta">
+                  <td role="cell" data-label="Productos" class="productos-venta">
                     {{ venta.productos }}
                   </td>
 
                   @if (datos.es_administrador) {
-                    <td>{{ venta.usuario }}</td>
+                    <td role="cell" data-label="Vendedor">{{ venta.usuario }}</td>
                   }
 
-                  <td>
+                  <td role="cell" data-label="Estado">
 
                     <span
                       class="estado"
@@ -536,7 +536,7 @@
 
                   </td>
 
-                  <td class="importe total-venta">
+                  <td role="cell" data-label="Total" class="importe total-venta">
                     S/ {{ venta.total | number:'1.2-2' }}
                   </td>
 

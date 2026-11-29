@@ -453,3 +453,120 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+
+// RESPONSIVE FINAL - LOGIN
+
+@media (max-width: 768px) {
+
+  .login {
+    flex-direction: column;
+    min-height: 100dvh;
+    height: auto;
+    overflow: visible;
+  }
+
+  .login__banner {
+    flex: 0 0 auto;
+    width: 100%;
+    height: clamp(115px, 22svh, 210px);
+    padding: 12px;
+  }
+
+  .login__logo {
+    width: auto;
+    height: auto;
+    max-width: 75%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  .login__panel {
+    flex: 1 0 auto;
+    width: 100%;
+    min-height: 0;
+    padding: 24px 16px;
+    justify-content: flex-start;
+  }
+
+  .card-login {
+    width: 100%;
+    max-width: 420px;
+    padding: 24px 20px;
+    border-radius: 17px;
+  }
+
+  .card-login h1 {
+    font-size: 28px;
+    margin-top: 10px;
+    margin-bottom: 23px;
+    overflow-wrap: anywhere;
+  }
+
+  .icono {
+    font-size: 36px;
+    margin-bottom: 7px;
+  }
+
+  .campo {
+    min-height: 52px;
+    padding: 5px 12px;
+    gap: 8px;
+  }
+
+  .campo input {
+    width: 0;
+    min-width: 0;
+    font-size: 16px;
+  }
+
+  .campo__icono {
+    flex-shrink: 0;
+  }
+
+  .btn-password {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+  }
+
+  .btn-login {
+    min-height: 48px;
+    font-size: 16px;
+  }
+
+  .descripcion {
+    max-width: 100%;
+    margin-top: 24px;
+  }
+
+  .descripcion h3 {
+    font-size: 15px;
+  }
+
+  .descripcion p {
+    width: 100%;
+    font-size: 13px;
+  }
+
+  .error,
+  .error-login {
+    overflow-wrap: anywhere;
+  }
+
+}
+
+@media (max-width: 360px) {
+
+  .login__panel {
+    padding: 18px 12px;
+  }
+
+  .card-login {
+    padding: 19px 14px;
+  }
+
+  .card-login h1 {
+    font-size: 25px;
+  }
+
+}
