@@ -47,12 +47,24 @@ import {
 } from '../detalle-venta-reporte/detalle-venta-reporte';
 
 import {
+    RankingProductosComponent
+} from '../ranking-productos/ranking-productos';
+
+import {
+    AccionesReporteComponent
+} from '../acciones-reporte/acciones-reporte';
+
+import {
+    ReporteExportable
+} from '../../services/reporte-exportacion.service';
+
+import {
     GraficoVentasComponent,
     PuntoGraficoVentas
 } from '../grafico-ventas/grafico-ventas';
 
 import {
-    ProductoMasVendidoReporte,
+    ProductoRankingReporte,
     ReporteService,
     UltimaVentaReporte,
     VentaPorUsuarioReporte
@@ -71,7 +83,9 @@ import {
         MatSnackBarModule,
         MatTableModule,
         GraficoVentasComponent,
-        DetalleVentaReporteComponent
+        DetalleVentaReporteComponent,
+        RankingProductosComponent,
+        AccionesReporteComponent
     ],
     templateUrl: './reporte-diario.html',
     styleUrl: './reporte-diario.scss'
@@ -110,9 +124,8 @@ implements OnInit {
 
     metaCumplida = false;
 
-    productoMasVendido:
-        ProductoMasVendidoReporte | null =
-            null;
+    rankingProductos:
+        ProductoRankingReporte[] = [];
 
     ventasPorUsuario:
         VentaPorUsuarioReporte[] = [];
@@ -128,6 +141,8 @@ implements OnInit {
             null;
 
     cargando = false;
+
+    reporteExportable: ReporteExportable | null = null;
 
     columnasVentas: string[] = [
         'hora',
@@ -184,6 +199,8 @@ implements OnInit {
             return;
         }
 
+        this.reporteExportable = null;
+
         this.cargando = true;
 
         this.changeDetectorRef
@@ -233,8 +250,8 @@ implements OnInit {
                     this.metaCumplida =
                         reporte.meta_cumplida;
 
-                    this.productoMasVendido =
-                        reporte.producto_mas_vendido;
+                    this.rankingProductos =
+                        reporte.ranking_productos ?? [];
 
                     this.ventasPorUsuario =
                         reporte.ventas_por_usuario;
@@ -258,6 +275,8 @@ implements OnInit {
 
                     this.ventaSeleccionada =
                         null;
+
+                    this.reporteExportable = reporte;
 
                     this.changeDetectorRef
                         .detectChanges();
@@ -293,6 +312,8 @@ implements OnInit {
     }
 
     private limpiarReporte(): void {
+
+        this.reporteExportable = null;
         this.totalVendido = 0;
         this.costoEstimado = 0;
         this.gananciaEstimada = 0;
@@ -301,7 +322,7 @@ implements OnInit {
         this.ticketPromedio = 0;
         this.porcentajeMeta = 0;
         this.metaCumplida = false;
-        this.productoMasVendido = null;
+        this.rankingProductos = [];
         this.ventasPorUsuario = [];
         this.ultimasVentas = [];
         this.datosGrafico = [];

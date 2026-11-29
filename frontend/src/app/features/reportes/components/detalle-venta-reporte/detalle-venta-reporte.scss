@@ -47,8 +47,8 @@
     background: #f0eaff;
 
     &.anulada {
-        color: #c81e45;
-        background: #fff1f3;
+        color: #64748b;
+        background: #e2e8f0;
     }
 
     mat-icon {
@@ -132,8 +132,8 @@
     font-weight: 850;
 
     &.anulada {
-        color: #c81e45 !important;
-        background: #fff1f3;
+        color: #64748b !important;
+        background: #e2e8f0;
     }
 }
 
@@ -212,10 +212,10 @@
     gap: 11px;
     margin-top: 14px;
     padding: 14px;
-    border: 1px solid #efbac6;
+    border: 1px solid #cbd5e1;
     border-radius: 12px;
-    color: #c81e45;
-    background: #fff1f3;
+    color: #64748b;
+    background: #e2e8f0;
 
     > div {
         display: flex;
@@ -236,8 +236,8 @@
 .total-anulado-modal {
     align-items: flex-start;
     flex-direction: column;
-    color: #8d2944;
-    background: #fff5f7;
+    color: #475569;
+    background: #f1f5f9;
 
     span {
         font-size: 11px;
@@ -248,7 +248,7 @@
     }
 
     small {
-        color: #a55b70;
+        color: #64748b;
         font-size: 10px;
     }
 }
@@ -286,5 +286,62 @@
     .estado {
         position: static;
         width: fit-content;
+    }
+}
+
+.tabla-detalles-contenedor {
+    overflow-x: auto;
+    margin-top: 12px;
+}
+
+.tabla-detalles {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+
+    th {
+        padding: 10px 8px;
+        background: #f1f5f9;
+        color: #64748b;
+        text-align: left;
+    }
+
+    td {
+        padding: 12px 8px;
+        border-bottom: 1px solid #e2e8f0;
+        color: #334155;
+    }
+
+    th:not(:first-child),
+    td:not(:first-child) {
+        text-align: right;
+        white-space: nowrap;
+    }
+}
+
+.datos-pago-modal {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+
+    > div {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 12px;
+        border-radius: 10px;
+        background: #f8fafc;
+    }
+
+    span {
+        color: #64748b;
+        font-size: 11px;
+    }
+
+    strong {
+        color: #334155;
+        font-size: 15px;
+        font-weight: 800;
     }
 }

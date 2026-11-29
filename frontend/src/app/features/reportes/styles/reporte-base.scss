@@ -507,10 +507,10 @@ tr.mat-mdc-row {
 }
 
 tr.fila-anulada {
-    background: #fff8fa;
+    background: #f8fafc;
 
     td {
-        color: #9b6474;
+        color: #64748b;
     }
 }
 
@@ -541,14 +541,14 @@ tr.fila-anulada {
     font-weight: 800;
 
     &.anulada {
-        color: #c81e45;
-        background: #fff1f3;
+        color: #64748b;
+        background: #e2e8f0;
     }
 }
 
 .descripcion-anulada,
 .total-anulado {
-    color: #c81e45;
+    color: #64748b;
     font-size: 11px;
     font-weight: 750;
 }
@@ -718,5 +718,93 @@ tr.fila-anulada {
     .usuario-item {
         align-items: flex-start;
         flex-direction: column;
+    }
+}
+
+/* Resumen simplificado de reportes */
+
+.grid-resumen {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.grid-destacados {
+    grid-template-columns:
+        minmax(0, 2fr)
+        minmax(240px, 1fr);
+}
+
+.reporte-diario .grid-destacados {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.tarjeta-meta,
+.reporte-diario .tarjeta-meta {
+    grid-column: auto;
+}
+
+.resumen-costos {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    margin: 0;
+    padding: 12px 16px;
+    border: 1px solid #ebeaf6;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #64748b;
+    font-size: 12px;
+
+    > div {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    mat-icon {
+        color: #7c3aed;
+        font-size: 19px;
+        width: 19px;
+        height: 19px;
+    }
+
+    strong {
+        color: #334155;
+        font-weight: 800;
+    }
+
+    small {
+        font-size: 11px;
+        line-height: 1.5;
+    }
+}
+
+tr.fila-anulada {
+    background: #f8fafc;
+
+    td {
+        color: #64748b;
+    }
+}
+
+@media (max-width: 1200px) {
+    .grid-resumen {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1000px) {
+    .grid-destacados,
+    .reporte-diario .grid-destacados {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 550px) {
+    .grid-resumen {
+        grid-template-columns: 1fr;
     }
 }

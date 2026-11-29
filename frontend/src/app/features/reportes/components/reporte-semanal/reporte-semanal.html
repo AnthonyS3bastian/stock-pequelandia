@@ -75,6 +75,11 @@
         class="contenido-semanal"
         [class.contenido-cargando]="cargando">
 
+        <app-acciones-reporte
+            [reporte]="reporteExportable"
+            [cargando]="cargando">
+        </app-acciones-reporte>
+
         <div class="grid-resumen">
 
             <mat-card class="tarjeta-resumen">
@@ -97,25 +102,7 @@
                 </mat-card-content>
             </mat-card>
 
-            <mat-card class="tarjeta-resumen">
-                <mat-card-content>
-                    <div class="icono-resumen">
-                        <mat-icon>shopping_bag</mat-icon>
-                    </div>
-                    <div>
-                        <span class="etiqueta">
-                            Costo estimado
-                        </span>
-                        <strong>
-                            S/
-                            {{
-                                costoEstimado
-                                    | number:'1.2-2'
-                            }}
-                        </strong>
-                    </div>
-                </mat-card-content>
-            </mat-card>
+            
 
             <mat-card class="tarjeta-resumen">
                 <mat-card-content>
@@ -124,7 +111,7 @@
                     </div>
                     <div>
                         <span class="etiqueta">
-                            Ganancia estimada
+                            Ganancia bruta
                         </span>
                         <strong>
                             S/
@@ -160,7 +147,7 @@
                     </div>
                     <div>
                         <span class="etiqueta">
-                            Productos vendidos
+                            Unidades vendidas
                         </span>
                         <strong>
                             {{ productosVendidos }}
@@ -169,27 +156,31 @@
                 </mat-card-content>
             </mat-card>
 
-            <mat-card class="tarjeta-resumen">
-                <mat-card-content>
-                    <div class="icono-resumen">
-                        <mat-icon>calculate</mat-icon>
-                    </div>
-                    <div>
-                        <span class="etiqueta">
-                            Ticket promedio
-                        </span>
-                        <strong>
-                            S/
-                            {{
-                                ticketPromedio
-                                    | number:'1.2-2'
-                            }}
-                        </strong>
-                    </div>
-                </mat-card-content>
-            </mat-card>
+            
 
         </div>
+        <div class="resumen-costos">
+
+            <div>
+                <mat-icon>shopping_bag</mat-icon>
+
+                <span>
+                    Costo de productos vendidos:
+                </span>
+
+                <strong>
+                    S/ {{ costoEstimado | number:'1.2-2' }}
+                </strong>
+            </div>
+
+            <small>
+                La ganancia bruta es lo vendido menos
+                el costo de los productos.
+                No incluye otros gastos del negocio.
+            </small>
+
+        </div>
+
 
         <div class="grid-destacados">
 
@@ -365,71 +356,7 @@
 
             </mat-card>
 
-            <mat-card class="tarjeta-destacada">
-
-                <mat-card-header>
-                    <mat-card-title>
-                        Producto más vendido
-                    </mat-card-title>
-                </mat-card-header>
-
-                <mat-card-content>
-
-                    @if (productoMasVendido) {
-
-                        <div class="destacado-contenido">
-
-                            <div class="destacado-icono producto">
-                                <mat-icon>
-                                    workspace_premium
-                                </mat-icon>
-                            </div>
-
-                            <div>
-
-                                <span class="destacado-etiqueta">
-                                    Producto destacado
-                                </span>
-
-                                <strong>
-                                    {{
-                                        productoMasVendido
-                                            .nombre_producto
-                                    }}
-                                </strong>
-
-                                <small>
-                                    {{
-                                        productoMasVendido
-                                            .cantidad
-                                    }}
-                                    unidades vendidas
-                                </small>
-
-                            </div>
-
-                        </div>
-
-                    } @else {
-
-                        <div class="contenido-sin-datos">
-
-                            <mat-icon>
-                                inventory_2
-                            </mat-icon>
-
-                            <span>
-                                No hay productos vendidos
-                                durante esta semana.
-                            </span>
-
-                        </div>
-
-                    }
-
-                </mat-card-content>
-
-            </mat-card>
+            
 
         </div>
 
@@ -438,6 +365,10 @@
             subtitulo="Comparación del total vendido entre lunes y domingo."
             [datos]="datosGrafico">
         </app-grafico-ventas>
+
+        <app-ranking-productos
+            [productos]="rankingProductos">
+        </app-ranking-productos>
 
         <mat-card class="tarjeta-seccion">
 
