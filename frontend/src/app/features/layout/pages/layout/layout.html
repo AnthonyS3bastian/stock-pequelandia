@@ -9,7 +9,8 @@
     [(opened)]="menuAbierto"
     (backdropClick)="cerrarMenuMovil()">
 
-    <app-sidebar>
+    <app-sidebar
+      (navegacionSolicitada)="cerrarMenuMovil()">
     </app-sidebar>
 
   </mat-sidenav>

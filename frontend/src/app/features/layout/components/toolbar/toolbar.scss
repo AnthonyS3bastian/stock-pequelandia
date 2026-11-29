@@ -513,3 +513,150 @@ mat-icon {
   }
 
 }
+
+
+/* Estado global de la impresora */
+
+.indicador-impresora {
+
+  --tono: #64748b;
+  --fondo: #f1f5f9;
+
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  min-height: 40px;
+  padding: 6px 11px;
+
+  box-sizing: border-box;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+
+  background: var(--fondo);
+  color: var(--tono);
+
+  flex-shrink: 0;
+}
+
+.indicador-impresora.conectada {
+  --tono: #047857;
+  --fondo: #ecfdf5;
+  border-color: #a7f3d0;
+}
+
+.indicador-impresora.conectando,
+.indicador-impresora.no-compatible {
+  --tono: #b45309;
+  --fondo: #fff7ed;
+  border-color: #fed7aa;
+}
+
+.indicador-impresora.imprimiendo {
+  --tono: #7c3aed;
+  --fondo: #f3efff;
+  border-color: #ddd6fe;
+}
+
+.indicador-impresora mat-icon {
+  width: 21px;
+  height: 21px;
+  font-size: 21px;
+}
+
+.datos-impresora {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.2;
+}
+
+.datos-impresora small {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.datos-impresora strong {
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.indicador-impresora .girando {
+  animation: giro-impresora 1s linear infinite;
+}
+
+@keyframes giro-impresora {
+  to { transform: rotate(360deg); }
+}
+
+.fecha,
+.rol-usuario {
+  color: var(--color-texto-secundario);
+}
+
+@media (max-width: 1200px) {
+
+  .informacion-derecha {
+    gap: 12px;
+  }
+
+  .fecha,
+  .separador {
+    display: none;
+  }
+}
+
+@media (max-width: 580px) {
+
+  .fecha-hora {
+    display: none;
+  }
+
+  .indicador-impresora {
+    min-height: 36px;
+    padding: 6px 9px;
+  }
+
+  .datos-impresora small {
+    display: none;
+  }
+
+  .datos-impresora strong {
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 430px) {
+
+  .indicador-impresora {
+    width: 36px;
+    height: 36px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .datos-impresora {
+    display: none;
+  }
+
+  .informacion-derecha {
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .indicador-impresora .girando {
+    animation: none;
+  }
+}

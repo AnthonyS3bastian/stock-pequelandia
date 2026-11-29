@@ -150,6 +150,12 @@ export class ImpresoraBluetoothService {
   private readonly imprimiendoSignal =
     signal(false);
 
+  private readonly conectandoSignal =
+    signal(false);
+
+  readonly conectando =
+    this.conectandoSignal.asReadonly();
+
   readonly conectada =
     this.conectadaSignal
       .asReadonly();
@@ -312,6 +318,8 @@ export class ImpresoraBluetoothService {
       );
     }
 
+    this.conectandoSignal.set(true);
+
     const tarea =
       this.conectarInternamente();
 
@@ -328,6 +336,8 @@ export class ImpresoraBluetoothService {
     } finally {
 
       this.conexionPendiente = null;
+
+      this.conectandoSignal.set(false);
     }
   }
 

@@ -1,134 +1,181 @@
 import {
   Component,
+  EventEmitter,
+  Output,
   computed,
   inject
 } from '@angular/core';
 
 import {
-  CommonModule
-} from '@angular/common';
-
-import {
-  RouterModule
+  RouterModule,
+  IsActiveMatchOptions
 } from '@angular/router';
-
-import {
-  MatListModule
-} from '@angular/material/list';
 
 import {
   MatIconModule
 } from '@angular/material/icon';
 
 import {
-  MatDividerModule
-} from '@angular/material/divider';
-
-import {
   AuthService
 } from '../../../../core/services/auth.service';
 
 interface MenuItem {
+
   titulo: string;
+
   icono: string;
+
   ruta: string;
+}
+
+interface GrupoMenu {
+
+  titulo: string;
+
+  administrador: boolean;
+
+  items: MenuItem[];
 }
 
 @Component({
   selector: 'app-sidebar',
+
   standalone: true,
+
   imports: [
-    CommonModule,
     RouterModule,
-    MatListModule,
-    MatIconModule,
-    MatDividerModule
+    MatIconModule
   ],
+
   templateUrl: './sidebar.html',
+
   styleUrl: './sidebar.scss'
 })
 export class SidebarComponent {
 
-  private readonly authService =
+  private readonly auth =
     inject(AuthService);
 
-  readonly principal:
-    MenuItem[] = [
-      {
-        titulo: 'Inicio',
-        icono: 'dashboard',
-        ruta: '/dashboard'
-      }
-    ];
+  @Output()
+  navegacionSolicitada =
+    new EventEmitter<void>();
 
-  private readonly gestionVendedor:
-    MenuItem[] = [
-      {
-        titulo: 'Ventas',
-        icono: 'point_of_sale',
-        ruta: '/ventas'
-      },
-      {
-        titulo: 'Caja',
-        icono: 'account_balance_wallet',
-        ruta: '/caja'
-      }
-    ];
+  readonly coincidenciaRuta: IsActiveMatchOptions = {
 
-  private readonly gestionAdministrador:
-    MenuItem[] = [
-      {
-        titulo: 'Inventario',
-        icono: 'inventory_2',
-        ruta: '/inventario'
-      },
-      {
-        titulo: 'Ventas',
-        icono: 'point_of_sale',
-        ruta: '/ventas'
-      },
-      {
-        titulo: 'Categorias',
-        icono: 'category',
-        ruta: '/categorias'
-      },
-      {
-        titulo: 'Caja',
-        icono: 'account_balance_wallet',
-        ruta: '/caja'
-      },
-      {
-        titulo: 'Reportes',
-        icono: 'bar_chart',
-        ruta: '/reportes'
-      },
-      {
-        titulo: 'Usuarios',
-        icono: 'manage_accounts',
-        ruta: '/usuarios'
-      }
-    ];
+    paths: 'exact',
 
-  readonly gestion =
-    computed<MenuItem[]>(
-      () => {
+    queryParams: 'ignored',
 
-        const usuario =
-          this.authService
-            .usuarioActual();
+    matrixParams: 'ignored',
 
-        if (
-          usuario?.rol_usuario
-          === 'ADMINISTRADOR'
-        ) {
-          return [
-            ...this.gestionAdministrador
-          ];
+    fragment: 'ignored'
+  };
+
+  private readonly grupos: GrupoMenu[] = [
+
+    {
+      titulo: 'PRINCIPAL',
+
+      administrador: false,
+
+      items: [
+        {
+          titulo: 'Inicio',
+          icono: 'dashboard',
+          ruta: '/dashboard'
         }
+      ]
+    },
 
-        return [
-          ...this.gestionVendedor
-        ];
-      }
+    {
+      titulo: 'OPERACIONES',
+
+      administrador: false,
+
+      items: [
+        {
+          titulo: 'Ventas',
+          icono: 'point_of_sale',
+          ruta: '/ventas'
+        },
+        {
+          titulo: 'Caja',
+          icono: 'account_balance_wallet',
+          ruta: '/caja'
+        }
+      ]
+    },
+
+    {
+      titulo: 'INVENTARIO',
+
+      administrador: true,
+
+      items: [
+        {
+          titulo: 'Inventario',
+          icono: 'inventory_2',
+          ruta: '/inventario'
+        },
+        {
+          titulo: 'Categorías',
+          icono: 'category',
+          ruta: '/categorias'
+        }
+      ]
+    },
+
+    {
+      titulo: 'ANÁLISIS',
+
+      administrador: true,
+
+      items: [
+        {
+          titulo: 'Reportes',
+          icono: 'bar_chart',
+          ruta: '/reportes'
+        }
+      ]
+    },
+
+    {
+      titulo: 'ADMINISTRACIÓN',
+
+      administrador: true,
+
+      items: [
+        {
+          titulo: 'Usuarios',
+          icono: 'manage_accounts',
+          ruta: '/usuarios'
+        }
+      ]
+    }
+  ];
+
+  readonly gruposVisibles = computed(() => {
+
+    const rol =
+      this.auth.usuarioActual()?.rol_usuario;
+
+    if (
+      rol !== 'ADMINISTRADOR'
+      && rol !== 'EMPLEADO'
+    ) {
+      return [];
+    }
+
+    return this.grupos.filter(
+
+      grupo =>
+        !grupo.administrador
+        || rol === 'ADMINISTRADOR'
     );
+  });
+
+  navegar(): void {
+
+    this.navegacionSolicitada.emit();
+  }
 }

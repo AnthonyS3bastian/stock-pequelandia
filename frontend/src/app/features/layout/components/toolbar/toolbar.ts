@@ -1,8 +1,11 @@
+import { ImpresoraBluetoothService } from '../../../inventario/services/impresora-bluetooth';
+
 import {
   Component,
   DestroyRef,
   EventEmitter,
   Output,
+  computed,
   inject,
   signal
 } from '@angular/core';
@@ -73,6 +76,68 @@ export class ToolbarComponent {
   private readonly authService =
     inject(AuthService);
 
+  readonly impresora =
+    inject(ImpresoraBluetoothService);
+
+  private readonly revisionImpresora = signal(0);
+
+  readonly estadoImpresora = computed(() => {
+
+    this.revisionImpresora();
+
+    if (!this.impresora.esCompatible()) {
+
+      return {
+        texto: 'No compatible',
+        clase: 'no-compatible',
+        icono: 'print_disabled',
+        detalle:
+          'Este navegador no admite la conexión Web Serial.'
+      };
+    }
+
+    if (this.impresora.imprimiendo()) {
+
+      return {
+        texto: 'Imprimiendo...',
+        clase: 'imprimiendo',
+        icono: 'print',
+        detalle:
+          'Se están enviando datos a la impresora.'
+      };
+    }
+
+    if (this.impresora.conectando()) {
+
+      return {
+        texto: 'Conectando...',
+        clase: 'conectando',
+        icono: 'sync',
+        detalle:
+          'Estableciendo comunicación con la impresora.'
+      };
+    }
+
+    if (this.impresora.estaConectada()) {
+
+      return {
+        texto: 'Conectada',
+        clase: 'conectada',
+        icono: 'print',
+        detalle:
+          `${this.impresora.obtenerNombre()}: puerto de comunicación abierto.`
+      };
+    }
+
+    return {
+      texto: 'Desconectada',
+      clase: 'desconectada',
+      icono: 'print_disabled',
+      detalle:
+        'Conecta la impresora desde un panel de impresión.'
+    };
+  });
+
   tituloPagina =
     signal('Inicio');
 
@@ -88,27 +153,25 @@ export class ToolbarComponent {
   readonly usuario =
     this.authService.usuarioActual;
 
-  readonly nombreUsuario =
-    signal(
-      this.usuario()
-        ?.nombre_usuario
+  readonly nombreUsuario = computed(
+    () =>
+      this.usuario()?.nombre_usuario
       ?? 'Usuario'
-    );
+  );
 
-  readonly rolUsuario =
-    signal(
+  readonly rolUsuario = computed(
+    () =>
       this.formatearRol(
-        this.usuario()
-          ?.rol_usuario
+        this.usuario()?.rol_usuario
       )
-    );
+  );
 
-  readonly iniciales =
-    signal(
+  readonly iniciales = computed(
+    () =>
       this.obtenerIniciales(
         this.nombreUsuario()
       )
-    );
+  );
 
   constructor() {
 
@@ -151,6 +214,10 @@ export class ToolbarComponent {
         () => {
 
           this.actualizarFechaHora();
+
+          this.revisionImpresora.update(
+            revision => revision + 1
+          );
 
         },
         1000
@@ -261,7 +328,7 @@ export class ToolbarComponent {
     ) {
 
       this.tituloPagina.set(
-        'Categorias'
+        'Categorías'
       );
 
       return;
