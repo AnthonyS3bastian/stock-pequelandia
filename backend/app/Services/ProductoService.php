@@ -89,6 +89,24 @@ class ProductoService
             . '%';
 
         return Producto::query()
+            ->withSum([
+                'lotes as stock_vendible' => function ($consulta): void {
+
+                    $consulta
+                        ->where('estado', true)
+                        ->where('cantidad_disponible', '>', 0)
+                        ->where(function ($consultaFecha): void {
+
+                            $consultaFecha
+                                ->whereNull('fecha_caducidad')
+                                ->orWhereDate(
+                                    'fecha_caducidad',
+                                    '>=',
+                                    now('America/Lima')->toDateString()
+                                );
+                        });
+                },
+            ], 'cantidad_disponible')
             ->with([
                 'categoria',
 
@@ -249,6 +267,24 @@ class ProductoService
             trim($codigo);
 
         return Producto::query()
+            ->withSum([
+                'lotes as stock_vendible' => function ($consulta): void {
+
+                    $consulta
+                        ->where('estado', true)
+                        ->where('cantidad_disponible', '>', 0)
+                        ->where(function ($consultaFecha): void {
+
+                            $consultaFecha
+                                ->whereNull('fecha_caducidad')
+                                ->orWhereDate(
+                                    'fecha_caducidad',
+                                    '>=',
+                                    now('America/Lima')->toDateString()
+                                );
+                        });
+                },
+            ], 'cantidad_disponible')
             ->with([
                 'categoria',
 

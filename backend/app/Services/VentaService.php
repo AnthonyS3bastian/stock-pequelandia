@@ -740,6 +740,26 @@ class VentaService
             $usuario
         );
 
+        /*
+         * Un vendedor puede consultar sus ventas.
+         * Las ventas ajenas solo se muestran cuando
+         * puede anularlas segun las reglas de Caja.
+         */
+
+        if (
+            strtoupper((string) $usuario->rol_usuario)
+                !== 'ADMINISTRADOR'
+            && (int) $venta->id_usuario !== (int) $usuario->id_usuario
+            && !$evaluacion['puede_anular']
+        ) {
+
+            throw ValidationException::withMessages([
+                'numero_comprobante' => [
+                    'No se encontro una venta disponible para tu usuario.',
+                ],
+            ]);
+        }
+
         return [
             'venta' => $venta,
 

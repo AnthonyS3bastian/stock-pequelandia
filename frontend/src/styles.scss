@@ -676,3 +676,10 @@ body:has(.drawer-fondo-categorias) .cdk-overlay-container {
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+
+
+/* Notificaciones sobre la ventana de cobro. */
+
+body:has(.dialogo-cobro) .cdk-overlay-container {
+  z-index: 3000;
+}

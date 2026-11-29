@@ -1699,3 +1699,164 @@ input:checked
     padding: 8px 12px;
   }
 }
+
+
+/* ==========================================================
+   COBRO DE VENTA
+========================================================== */
+
+.dialogo-cobro {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+
+.cobro-efectivo {
+  display: grid;
+  gap: 9px;
+  margin: 15px 0;
+}
+
+.cobro-efectivo mat-form-field {
+  width: 100%;
+}
+
+.cobro-efectivo input {
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.montos-rapidos {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.monto-rapido {
+  min-height: 39px;
+  padding: 7px 3px;
+  border: 1px solid #ddd6fe;
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  color: var(--color-primario);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.monto-rapido:hover:not(:disabled),
+.monto-rapido.seleccionado {
+  background: var(--color-primario-suave);
+  border-color: #a78bfa;
+}
+
+.monto-rapido:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.resultado-cobro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: var(--radio-control);
+}
+
+.resultado-cobro.suficiente {
+  color: var(--color-correcto);
+  background: var(--color-correcto-suave);
+}
+
+.resultado-cobro.insuficiente {
+  color: var(--color-advertencia);
+  background: var(--color-advertencia-suave);
+}
+
+.resultado-cobro > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.resultado-cobro span {
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.resultado-cobro strong {
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.impresion-cobro {
+  margin: 12px 0 16px;
+}
+
+.configuracion-impresora {
+  margin-top: 10px;
+}
+
+.configuracion-impresora summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--superficie-alternativa);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-control);
+  color: var(--color-inactivo);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.configuracion-impresora summary::-webkit-details-marker {
+  display: none;
+}
+
+.configuracion-impresora summary.conectada {
+  color: var(--color-correcto);
+  background: var(--color-correcto-suave);
+}
+
+.flecha-impresora {
+  margin-left: auto;
+}
+
+.configuracion-impresora[open] .flecha-impresora {
+  transform: rotate(180deg);
+}
+
+.configuracion-impresora app-conexion-impresora {
+  display: block;
+  margin-top: 8px;
+}
+
+.aviso-impresora-cobro {
+  color: var(--color-advertencia);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 8px 0;
+}
+
+@media (max-width: 600px) {
+
+  .montos-rapidos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dialogo-cobro {
+    padding: 16px;
+  }
+}
+
+
+// Mantener visible el total durante la preparacion de la venta.
+:host .panel.panel-cobro > .total-cobro {
+  display: flex !important;
+  visibility: visible !important;
+  align-items: center;
+  justify-content: space-between;
+}

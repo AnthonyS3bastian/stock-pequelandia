@@ -1,3 +1,5 @@
+import { A11yModule } from '@angular/cdk/a11y';
+
 import { mensajeImporte } from '../../../../core/utils/validaciones';
 
 import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
@@ -119,6 +121,7 @@ type TipoNotificacion =
   selector: 'app-ventas',
   standalone: true,
   imports: [
+    A11yModule,
     EstadoVistaComponent,
     CopiaNotaComponent,
     ConexionImpresoraComponent,
@@ -246,8 +249,6 @@ implements OnInit, OnDestroy {
   imprimirComprobante = true;
 
   confirmacionVentaVisible = false;
-
-  advertenciaImpresoraVisible = false;
 
   impresoraCompatible = true;
 
@@ -396,13 +397,13 @@ implements OnInit, OnDestroy {
     );
   }
 
-  get puedeRegistrar(): boolean {
+  get puedeCobrar(): boolean {
     if (
       this.ventas.length === 0
       || this.operacionEnCurso
       || this.buscandoProducto
       || this.consultandoDocumento
-      || !this.pagoSuficiente
+      || this.total <= 0
     ) {
       return false;
     }
@@ -432,6 +433,34 @@ implements OnInit, OnDestroy {
     }
 
     return true;
+  }
+
+  get puedeRegistrar(): boolean {
+
+    return this.puedeCobrar && this.pagoSuficiente;
+  }
+
+  readonly montosRapidos = [5, 10, 20, 50, 100];
+
+  establecerMontoRecibido(monto: number): void {
+
+    if (this.operacionEnCurso) {
+      return;
+    }
+
+    this.montoRecibido = Number(monto.toFixed(2));
+  }
+
+  confirmarConEnter(evento: Event): void {
+
+    evento.preventDefault();
+
+    evento.stopPropagation();
+
+    if (this.puedeRegistrar) {
+
+      void this.confirmarVenta();
+    }
   }
 
   get textoTipoCliente(): string {
@@ -600,9 +629,6 @@ implements OnInit, OnDestroy {
     this.cerrarConfirmacionVenta();
     this.cerrarConfirmacionAnulacion();
 
-    this.advertenciaImpresoraVisible =
-      false;
-
     if (vista === 'nueva') {
       this.enfocarCampoCodigo();
     } else {
@@ -664,12 +690,10 @@ implements OnInit, OnDestroy {
         producto.estado
       )
       && Number(
-        producto.stock_producto
+        producto.stock_vendible
         ?? 0
       ) > 0
-      && !this.estaVencido(
-        producto.fecha_caducidad
-      )
+
     );
   }
 
@@ -680,22 +704,19 @@ implements OnInit, OnDestroy {
       return 'Inactivo';
     }
 
-    if (
-      this.estaVencido(
-        producto.fecha_caducidad
-      )
-    ) {
-      return 'Vencido';
-    }
+
 
     const stock =
       Number(
-        producto.stock_producto
+        producto.stock_vendible
         ?? 0
       );
 
     if (stock <= 0) {
-      return 'Sin stock';
+
+      return this.estaVencido(producto.fecha_caducidad)
+        ? 'Vencido / sin stock vendible'
+        : 'Sin stock disponible';
     }
 
     return `${stock} disponibles`;
@@ -1201,7 +1222,7 @@ implements OnInit, OnDestroy {
   }
 
   abrirConfirmacionVenta(): void {
-    if (!this.puedeRegistrar) {
+    if (!this.puedeCobrar) {
       this.validarVentaAntesDeConfirmar();
       return;
     }
@@ -1219,8 +1240,8 @@ implements OnInit, OnDestroy {
     this.confirmacionVentaVisible = false;
   }
 
-  async confirmarVenta():
-    Promise<void> {
+  async confirmarVenta(): Promise<void> {
+
     if (
       !this.confirmacionVentaVisible
       || !this.puedeRegistrar
@@ -1235,67 +1256,17 @@ implements OnInit, OnDestroy {
       this.imprimirComprobante
       && !this.impresoraConectada
     ) {
-      this.confirmacionVentaVisible =
-        false;
 
-      this.advertenciaImpresoraVisible =
-        true;
+      this.mostrarMensaje(
+        'Conecta la impresora o desmarca la opción de imprimir para continuar.',
+        'advertencia'
+      );
 
       return;
     }
 
     await this.registrarVentaConfirmada(
       this.imprimirComprobante
-    );
-  }
-
-  cerrarAdvertenciaImpresora(): void {
-    if (this.operacionEnCurso) {
-      return;
-    }
-
-    this.advertenciaImpresoraVisible =
-      false;
-
-    this.confirmacionVentaVisible =
-      true;
-  }
-
-  async conectarYContinuarVenta():
-    Promise<void> {
-    if (this.operacionEnCurso) {
-      return;
-    }
-
-    await this.conectarImpresora();
-
-    this.actualizarEstadoImpresora();
-
-    if (!this.impresoraConectada) {
-      return;
-    }
-
-    this.advertenciaImpresoraVisible =
-      false;
-
-    await this.registrarVentaConfirmada(
-      true
-    );
-  }
-
-  async continuarSinImprimir():
-    Promise<void> {
-    if (this.operacionEnCurso) {
-      return;
-    }
-
-    this.advertenciaImpresoraVisible =
-      false;
-
-    this.imprimirComprobante = false;
-
-    await this.registrarVentaConfirmada(
-      false
     );
   }
 
@@ -1309,11 +1280,7 @@ implements OnInit, OnDestroy {
       return;
     }
 
-    this.confirmacionVentaVisible =
-      false;
 
-    this.advertenciaImpresoraVisible =
-      false;
 
     try {
 
@@ -1936,37 +1903,6 @@ implements OnInit, OnDestroy {
     }
 
     if (
-      this.montoRecibido === null
-      || this.montoRecibidoNumero <= 0
-    ) {
-      this.mostrarMensaje(
-        'Ingrese el monto recibido del cliente.',
-        'advertencia'
-      );
-
-      return;
-    }
-
-    if (this.errorMontoRecibido) {
-
-      this.mostrarMensaje(
-        this.errorMontoRecibido,
-        'advertencia'
-      );
-
-      return;
-    }
-
-    if (!this.pagoSuficiente) {
-      this.mostrarMensaje(
-        `El monto recibido es insuficiente. Faltan S/ ${this.faltante.toFixed(2)}.`,
-        'advertencia'
-      );
-
-      return;
-    }
-
-    if (
       this.tipoComprobante
         === 'BOLETA'
       && !this.numeroDocumento
@@ -2180,28 +2116,17 @@ implements OnInit, OnDestroy {
       return false;
     }
 
-    if (
-      this.estaVencido(
-        producto.fecha_caducidad
-      )
-    ) {
-      this.mostrarMensaje(
-        'El producto se encuentra vencido y no puede venderse.',
-        'advertencia'
-      );
 
-      return false;
-    }
 
     const stockDisponible =
       Number(
-        producto.stock_producto
+        producto.stock_vendible
         ?? 0
       );
 
     if (stockDisponible <= 0) {
       this.mostrarMensaje(
-        'El producto no tiene stock disponible.',
+        'El producto no tiene stock vigente disponible para vender.',
         'advertencia'
       );
 
@@ -2355,8 +2280,6 @@ implements OnInit, OnDestroy {
     this.confirmacionVentaVisible =
       false;
 
-    this.advertenciaImpresoraVisible =
-      false;
   }
 
   private establecerEstadoDocumento(

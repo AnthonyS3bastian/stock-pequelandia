@@ -58,6 +58,8 @@ export interface Producto {
 
   stock_producto: number;
 
+  stock_vendible?: number | string | null;
+
   stock_minimo_producto: number;
 
   estado: boolean;

@@ -28,7 +28,10 @@ Route::post(
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('auth:sanctum')
+Route::middleware([
+    'auth:sanctum',
+    \App\Http\Middleware\UsuarioActivoMiddleware::class,
+])
     ->group(function (): void {
 
         /*
@@ -110,7 +113,7 @@ Route::middleware('auth:sanctum')
         Route::get(
             '/productos',
             [ProductoController::class, 'index']
-        );
+        )->middleware('administrador');
 
         Route::get(
             '/productos/buscar',
@@ -128,7 +131,7 @@ Route::middleware('auth:sanctum')
         Route::get(
             '/productos/{id}',
             [ProductoController::class, 'show']
-        );
+        )->middleware('administrador');
 
         /*
         |--------------------------------------------------------------------------
