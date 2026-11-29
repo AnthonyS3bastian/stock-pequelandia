@@ -761,6 +761,163 @@
 
         } @else {
 
+          <div class="historial-movil">
+
+            @for (
+              item of historial;
+              track item.caja.id_caja
+            ) {
+
+              <article class="caja-card-movil">
+
+                <header class="caja-card-header">
+
+                  <div>
+                    <span>Turno de caja</span>
+                    <strong>#{{ item.caja.id_caja }}</strong>
+                  </div>
+
+                  <span
+                    class="insignia"
+                    [class.abierta]="item.caja.estado_caja === 'ABIERTA'">
+
+                    {{ item.caja.estado_caja }}
+
+                  </span>
+
+                </header>
+
+                <div class="caja-responsable-movil">
+
+                  <strong>
+                    {{ nombreUsuarioCaja(item.caja) }}
+                  </strong>
+
+                  <small>
+                    {{ formatearFechaHora(item.caja.fecha_apertura) }}
+                  </small>
+
+                </div>
+
+                <div class="caja-importes-movil">
+
+                  <div>
+                    <span>Efectivo esperado</span>
+
+                    <strong class="esperado">
+                      {{ formatearMoneda(item.resumen.efectivo_esperado) }}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Efectivo contado</span>
+
+                    <strong>
+                      @if (item.caja.estado_caja === 'CERRADA') {
+                        {{ formatearMoneda(item.resumen.efectivo_contado) }}
+                      } @else {
+                        -
+                      }
+                    </strong>
+                  </div>
+
+                </div>
+
+                <div class="caja-resultado-movil">
+
+                  @if (item.caja.estado_caja === 'CERRADA') {
+
+                    <span
+                      class="resultado"
+                      [ngClass]="claseResultado(item.resumen.resultado_cierre)">
+
+                      {{ item.resumen.resultado_cierre }}
+                      ·
+                      {{ formatearMoneda(item.resumen.diferencia) }}
+
+                    </span>
+
+                  } @else {
+
+                    <span class="texto-suave">
+                      Turno en curso
+                    </span>
+
+                  }
+
+                </div>
+
+                <details class="caja-detalle-movil">
+
+                  <summary>
+
+                    Ver detalle del turno
+
+                    <mat-icon>expand_more</mat-icon>
+
+                  </summary>
+
+                  <div class="caja-datos-historial">
+
+                    <div>
+                      <span>Apertura</span>
+                      <strong>
+                        {{ formatearFechaHora(item.caja.fecha_apertura) }}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Cierre</span>
+                      <strong>
+                        {{ formatearFechaHora(item.caja.fecha_cierre) }}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Cerrado por</span>
+                      <strong>
+                        {{ item.caja.usuario_cierre?.nombre_usuario || '-' }}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Monto inicial</span>
+                      <strong>
+                        {{ formatearMoneda(item.resumen.monto_inicial) }}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Ventas</span>
+                      <strong>
+                        {{ formatearMoneda(item.resumen.total_ventas) }}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Egresos</span>
+                      <strong>
+                        {{ formatearMoneda(item.resumen.total_egresos) }}
+                      </strong>
+                    </div>
+
+                    <div class="motivo-cierre-movil">
+                      <span>Motivo excepcional</span>
+                      <strong>
+                        {{ item.caja.motivo_cierre || '-' }}
+                      </strong>
+                    </div>
+
+                  </div>
+
+                </details>
+
+              </article>
+
+            }
+
+          </div>
+
           <div class="tabla-contenedor">
 
             <table>
@@ -973,6 +1130,7 @@
           type="number"
           min="0.01"
           step="0.01"
+          inputmode="decimal"
           [(ngModel)]="montoMovimiento">
 
       </mat-form-field>
@@ -1112,6 +1270,7 @@
           type="number"
           min="0"
           step="0.01"
+          inputmode="decimal"
           [(ngModel)]="efectivoContado">
 
       </mat-form-field>
