@@ -686,3 +686,191 @@ strong.inactivo {
   }
 
 }
+
+.seccion-lotes {
+  padding: 18px;
+  margin-top: 16px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+}
+
+.cabecera-lotes {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  mat-icon {
+    color: #7c3aed;
+    flex-shrink: 0;
+  }
+
+  h4 {
+    margin: 0 0 5px;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  p {
+    margin: 0;
+    color: #64748b;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+}
+
+.resumen-lotes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.lote-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 9px;
+
+  span {
+    font-size: 11px;
+    font-weight: 650;
+  }
+
+  strong {
+    font-size: 23px;
+    font-weight: 850;
+  }
+}
+
+.lote-resumen.vencido,
+.estado-lote.vencido {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.lote-resumen.urgente,
+.estado-lote.urgente {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.lote-resumen.por-vencer,
+.estado-lote.por-vencer {
+  background: #fef9c3;
+  color: #a16207;
+}
+
+.lote-resumen.vigente,
+.estado-lote.vigente {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.lote-resumen.sin-caducidad,
+.estado-lote.sin-caducidad {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.unidades-no-vencidas {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12px;
+
+  strong {
+    font-size: 18px;
+  }
+}
+
+.lista-lotes {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.tarjeta-lote {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 13px;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #94a3b8;
+  border-radius: 9px;
+}
+
+.tarjeta-lote.vencido {
+  border-left-color: #dc2626;
+}
+
+.tarjeta-lote.urgente {
+  border-left-color: #ea580c;
+}
+
+.tarjeta-lote.por-vencer {
+  border-left-color: #ca8a04;
+}
+
+.tarjeta-lote.vigente {
+  border-left-color: #16a34a;
+}
+
+.lote-encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #334155;
+}
+
+.lote-fechas {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.estado-lote {
+  align-self: flex-start;
+  padding: 6px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.lotes-vacios {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 25px 10px;
+  text-align: center;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.nota-lotes,
+.aviso-lotes {
+  margin-top: 12px;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.aviso-lotes {
+  padding: 10px;
+  background: #f1f5f9;
+  border-radius: 8px;
+}

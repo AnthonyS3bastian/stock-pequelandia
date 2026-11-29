@@ -581,6 +581,15 @@
 
       <button
         type="button"
+        [class.activo]="filtroDisponibilidad === 'urgente'"
+        (click)="cambiarFiltroDisponibilidad('urgente')">
+
+        Urgente (7 días)
+
+      </button>
+
+      <button
+        type="button"
         [class.activo]="
           filtroDisponibilidad
           === 'vencido'
@@ -904,9 +913,7 @@
 
                       <strong>
                         {{
-                          producto
-                            .fecha_caducidad
-                          ?? 'No registrada'
+                          obtenerFechaCaducidad(producto)
                         }}
                       </strong>
 

@@ -43,6 +43,10 @@ import {
 } from '../../interfaces/producto.interface';
 
 import {
+  resumirCaducidad
+} from '../../utils/caducidad';
+
+import {
   CategoriaService
 } from '../../services/categoria';
 
@@ -79,6 +83,7 @@ type FiltroDisponibilidad =
   | 'disponible'
   | 'stock_bajo'
   | 'agotado'
+  | 'urgente'
   | 'por_vencer'
   | 'vencido'
   | 'inactivo';
@@ -1077,310 +1082,173 @@ implements OnInit {
 
   }
 
-  estaProximoAVencer(
-    producto: Producto
-  ): boolean {
+  estaUrgente(producto: Producto): boolean {
 
-    if (
-      !producto.estado
-      || !producto.fecha_caducidad
-    ) {
+    return producto.estado
+      && resumirCaducidad(producto).urgentes > 0;
+  }
+
+  estaProximoAVencer(producto: Producto): boolean {
+
+    if (!producto.estado) {
       return false;
     }
 
-    const dias =
-      this.obtenerDiasParaVencer(
-        producto
-      );
+    const resumen = resumirCaducidad(producto);
 
-    return (
-      dias !== null
-      && dias >= 0
-      && dias <= 30
-    );
-
+    return resumen.urgentes
+      + resumen.porVencer > 0;
   }
 
-  estaVencido(
-    producto: Producto
-  ): boolean {
+  estaVencido(producto: Producto): boolean {
 
-    if (
-      !producto.estado
-      || !producto.fecha_caducidad
-    ) {
-      return false;
-    }
-
-    const dias =
-      this.obtenerDiasParaVencer(
-        producto
-      );
-
-    return (
-      dias !== null
-      && dias < 0
-    );
-
+    return producto.estado
+      && resumirCaducidad(producto).vencidas > 0;
   }
 
-  obtenerDiasParaVencer(
+  obtenerFechaCaducidad(
     producto: Producto
-  ): number | null {
+  ): string {
 
-    if (
-      !producto.fecha_caducidad
-    ) {
-      return null;
+    const fecha = resumirCaducidad(
+      producto
+    ).fechaMasProxima;
+
+    if (!fecha) {
+      return 'No registrada';
     }
 
-    const fechaActual =
-      this.obtenerFechaSinHora(
-        new Date()
-      );
+    const partes = fecha.split('-');
 
-    const fechaCaducidad =
-      this.obtenerFechaSinHora(
-        this.crearFechaLocal(
-          producto.fecha_caducidad
-        )
-      );
-
-    const diferencia =
-      fechaCaducidad.getTime()
-      - fechaActual.getTime();
-
-    return Math.ceil(
-      diferencia
-      / (
-        1000
-        * 60
-        * 60
-        * 24
-      )
-    );
-
+    return `${partes[2]}/${partes[1]}/${partes[0]}`;
   }
 
   obtenerTextoAlerta(
     producto: Producto
   ): string {
 
-    if (
-      this.estaVencido(
-        producto
-      )
-    ) {
+    const resumen = resumirCaducidad(producto);
 
-      const dias =
-        Math.abs(
-          this.obtenerDiasParaVencer(
-            producto
-          ) ?? 0
-        );
+    const mensajes: string[] = [];
 
-      if (
-        dias === 1
-      ) {
+    if (resumen.vencidas > 0) {
 
-        return (
-          'El producto venció hace 1 día.'
-        );
-
-      }
-
-      return (
-        `El producto venció hace ${dias} días.`
+      mensajes.push(
+        `Unidades vencidas: ${resumen.vencidas}.`
       );
-
     }
 
-    if (
-      this.esAgotado(
-        producto
-      )
-    ) {
+    if (resumen.urgentes > 0) {
 
-      return (
-        'El producto no tiene unidades disponibles.'
+      mensajes.push(
+        `${resumen.urgentes} unidades vencen en 7 días o menos.`
       );
-
     }
 
-    if (
-      this.esStockBajo(
-        producto
-      )
-    ) {
+    if (resumen.porVencer > 0) {
 
-      return (
-        `Quedan ${producto.stock_producto} unidades. `
-        + `El mínimo configurado es ${producto.stock_minimo_producto}.`
+      mensajes.push(
+        `${resumen.porVencer} unidades vencen entre 8 y 30 días.`
       );
-
     }
 
-    if (
-      this.estaProximoAVencer(
-        producto
-      )
-    ) {
+    if (this.esAgotado(producto)) {
 
-      const dias =
-        this.obtenerDiasParaVencer(
-          producto
-        ) ?? 0;
-
-      if (
-        dias === 0
-      ) {
-
-        return (
-          'El producto vence hoy.'
-        );
-
-      }
-
-      if (
-        dias === 1
-      ) {
-
-        return (
-          'El producto vence mañana.'
-        );
-
-      }
-
-      return (
-        `El producto vence en ${dias} días.`
+      mensajes.push(
+        'El producto no tiene existencias.'
       );
 
+    } else if (this.esStockBajo(producto)) {
+
+      mensajes.push(
+        `Stock actual: ${producto.stock_producto}. `
+        + `Mínimo: ${producto.stock_minimo_producto}.`
+      );
     }
 
-    return (
-      'El producto requiere revisión.'
-    );
-
+    return mensajes.join(' ')
+      || 'El producto requiere revisión.';
   }
 
   obtenerTituloAlerta(
     producto: Producto
   ): string {
 
-    if (
-      this.estaVencido(
-        producto
-      )
-    ) {
-      return 'Producto vencido';
+    if (this.estaVencido(producto)) {
+      return 'Lotes vencidos';
     }
 
-    if (
-      this.esAgotado(
-        producto
-      )
-    ) {
+    if (this.estaUrgente(producto)) {
+      return 'Vencimiento próximo';
+    }
+
+    if (this.estaProximoAVencer(producto)) {
+      return 'Lotes por vencer';
+    }
+
+    if (this.esAgotado(producto)) {
       return 'Producto agotado';
     }
 
-    if (
-      this.esStockBajo(
-        producto
-      )
-    ) {
+    if (this.esStockBajo(producto)) {
       return 'Stock bajo';
     }
 
-    if (
-      this.estaProximoAVencer(
-        producto
-      )
-    ) {
-      return 'Producto por vencer';
-    }
-
     return 'Alerta de inventario';
-
   }
 
   obtenerClaseAlerta(
     producto: Producto
   ): string {
 
-    if (
-      this.estaVencido(
-        producto
-      )
-    ) {
+    if (this.estaVencido(producto)) {
       return 'alerta-vencido';
     }
 
-    if (
-      this.esAgotado(
-        producto
-      )
-    ) {
-      return 'alerta-agotado';
+    if (this.estaUrgente(producto)) {
+      return 'alerta-urgente';
     }
 
-    if (
-      this.esStockBajo(
-        producto
-      )
-    ) {
-      return 'alerta-stock-bajo';
-    }
-
-    if (
-      this.estaProximoAVencer(
-        producto
-      )
-    ) {
+    if (this.estaProximoAVencer(producto)) {
       return 'alerta-por-vencer';
     }
 
-    return 'alerta-general';
+    if (this.esAgotado(producto)) {
+      return 'alerta-agotado';
+    }
 
+    if (this.esStockBajo(producto)) {
+      return 'alerta-stock-bajo';
+    }
+
+    return 'alerta-general';
   }
 
   obtenerIconoAlerta(
     producto: Producto
   ): string {
 
-    if (
-      this.estaVencido(
-        producto
-      )
-    ) {
+    if (this.estaVencido(producto)) {
       return 'event_busy';
     }
 
-    if (
-      this.esAgotado(
-        producto
-      )
-    ) {
-      return 'remove_shopping_cart';
+    if (this.estaUrgente(producto)) {
+      return 'notification_important';
     }
 
-    if (
-      this.esStockBajo(
-        producto
-      )
-    ) {
-      return 'warning';
-    }
-
-    if (
-      this.estaProximoAVencer(
-        producto
-      )
-    ) {
+    if (this.estaProximoAVencer(producto)) {
       return 'schedule';
     }
 
-    return 'notifications';
+    if (this.esAgotado(producto)) {
+      return 'remove_shopping_cart';
+    }
 
+    if (this.esStockBajo(producto)) {
+      return 'warning';
+    }
+
+    return 'notifications';
   }
 
   obtenerTextoDisponibilidad(
@@ -1391,40 +1259,27 @@ implements OnInit {
       return 'Inactivo';
     }
 
-    if (
-      this.estaVencido(
-        producto
-      )
-    ) {
-      return 'Vencido';
+    if (this.estaVencido(producto)) {
+      return 'Lotes vencidos';
     }
 
-    if (
-      this.esAgotado(
-        producto
-      )
-    ) {
-      return 'Agotado';
+    if (this.estaUrgente(producto)) {
+      return 'Vence pronto';
     }
 
-    if (
-      this.esStockBajo(
-        producto
-      )
-    ) {
-      return 'Stock bajo';
-    }
-
-    if (
-      this.estaProximoAVencer(
-        producto
-      )
-    ) {
+    if (this.estaProximoAVencer(producto)) {
       return 'Por vencer';
     }
 
-    return 'Disponible';
+    if (this.esAgotado(producto)) {
+      return 'Agotado';
+    }
 
+    if (this.esStockBajo(producto)) {
+      return 'Stock bajo';
+    }
+
+    return 'Disponible';
   }
 
   obtenerClaseDisponibilidad(
@@ -1435,40 +1290,27 @@ implements OnInit {
       return 'inactivo';
     }
 
-    if (
-      this.estaVencido(
-        producto
-      )
-    ) {
+    if (this.estaVencido(producto)) {
       return 'vencido';
     }
 
-    if (
-      this.esAgotado(
-        producto
-      )
-    ) {
-      return 'agotado';
+    if (this.estaUrgente(producto)) {
+      return 'urgente';
     }
 
-    if (
-      this.esStockBajo(
-        producto
-      )
-    ) {
-      return 'stock-bajo';
-    }
-
-    if (
-      this.estaProximoAVencer(
-        producto
-      )
-    ) {
+    if (this.estaProximoAVencer(producto)) {
       return 'por-vencer';
     }
 
-    return 'disponible';
+    if (this.esAgotado(producto)) {
+      return 'agotado';
+    }
 
+    if (this.esStockBajo(producto)) {
+      return 'stock-bajo';
+    }
+
+    return 'disponible';
   }
 
   obtenerIconoDisponibilidad(
@@ -1479,40 +1321,11 @@ implements OnInit {
       return 'block';
     }
 
-    if (
-      this.estaVencido(
-        producto
-      )
-    ) {
-      return 'event_busy';
-    }
-
-    if (
-      this.esAgotado(
-        producto
-      )
-    ) {
-      return 'remove_shopping_cart';
-    }
-
-    if (
-      this.esStockBajo(
-        producto
-      )
-    ) {
-      return 'warning';
-    }
-
-    if (
-      this.estaProximoAVencer(
-        producto
-      )
-    ) {
-      return 'schedule';
+    if (this.tieneAlerta(producto)) {
+      return this.obtenerIconoAlerta(producto);
     }
 
     return 'check_circle';
-
   }
 
   formatearPrecio(
@@ -1643,6 +1456,10 @@ implements OnInit {
           producto
         );
 
+      case 'urgente':
+
+        return this.estaUrgente(producto);
+
       case 'por_vencer':
 
         return this.estaProximoAVencer(
@@ -1681,46 +1498,6 @@ implements OnInit {
         /[\u0300-\u036f]/g,
         ''
       );
-
-  }
-
-  private crearFechaLocal(
-    fecha: string
-  ): Date {
-
-    const partes =
-      fecha
-        .substring(
-          0,
-          10
-        )
-        .split(
-          '-'
-        );
-
-    return new Date(
-      Number(
-        partes[0]
-      ),
-      Number(
-        partes[1]
-      ) - 1,
-      Number(
-        partes[2]
-      )
-    );
-
-  }
-
-  private obtenerFechaSinHora(
-    fecha: Date
-  ): Date {
-
-    return new Date(
-      fecha.getFullYear(),
-      fecha.getMonth(),
-      fecha.getDate()
-    );
 
   }
 

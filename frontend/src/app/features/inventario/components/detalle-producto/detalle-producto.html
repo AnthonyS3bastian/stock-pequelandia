@@ -371,8 +371,7 @@
           <strong>
             {{
               formatearFecha(
-                producto
-                  .fecha_caducidad
+                resumenLotes.fechaMasProxima
               )
             }}
           </strong>
@@ -412,6 +411,173 @@
         </div>
 
       </div>
+
+    </section>
+
+    <section class="seccion-lotes">
+
+      <header class="cabecera-lotes">
+
+        <mat-icon>event_available</mat-icon>
+
+        <div>
+
+          <h4>Control de caducidad por lotes</h4>
+
+          <p>
+            Existencias de cada lote y fechas de vencimiento.
+          </p>
+
+        </div>
+
+      </header>
+
+      @if (!producto.estado) {
+
+        <p class="aviso-lotes">
+          Producto inactivo. No genera alertas de inventario.
+        </p>
+
+      }
+
+      @if (lotesDisponibles.length > 0) {
+
+        <div class="resumen-lotes">
+
+          <div class="lote-resumen vencido">
+
+            <span>Vencidas</span>
+
+            <strong>
+              {{ resumenLotes.vencidas }}
+            </strong>
+
+          </div>
+
+          <div class="lote-resumen urgente">
+
+            <span>Vencen en 0-7 días</span>
+
+            <strong>
+              {{ resumenLotes.urgentes }}
+            </strong>
+
+          </div>
+
+          <div class="lote-resumen por-vencer">
+
+            <span>Vencen en 8-30 días</span>
+
+            <strong>
+              {{ resumenLotes.porVencer }}
+            </strong>
+
+          </div>
+
+          <div class="lote-resumen vigente">
+
+            <span>Vigentes (+30 días)</span>
+
+            <strong>
+              {{ resumenLotes.vigentes }}
+            </strong>
+
+          </div>
+
+          <div class="lote-resumen sin-caducidad">
+
+            <span>Sin caducidad</span>
+
+            <strong>
+              {{ resumenLotes.sinCaducidad }}
+            </strong>
+
+          </div>
+
+        </div>
+
+        <div class="unidades-no-vencidas">
+
+          <span>Unidades no vencidas</span>
+
+          <strong>
+            {{ resumenLotes.noVencidas }}
+          </strong>
+
+        </div>
+
+        <div class="lista-lotes">
+
+          @for (
+            registro of lotesDisponibles;
+            track registro.lote.id_lote_producto
+          ) {
+
+            <article
+              class="tarjeta-lote"
+              [ngClass]="registro.estado">
+
+              <div class="lote-encabezado">
+
+                <strong>
+                  Lote N.° {{ registro.lote.id_lote_producto }}
+                </strong>
+
+                <strong>
+                  {{ registro.lote.cantidad_disponible }} und.
+                </strong>
+
+              </div>
+
+              <div class="lote-fechas">
+
+                <span>
+                  Ingreso:
+                  {{ formatearFecha(registro.lote.fecha_ingreso) }}
+                </span>
+
+                <span>
+                  Caducidad:
+                  {{
+                    registro.lote.fecha_caducidad
+                      ? formatearFecha(registro.lote.fecha_caducidad)
+                      : 'Sin fecha'
+                  }}
+                </span>
+
+              </div>
+
+              <span
+                class="estado-lote"
+                [ngClass]="registro.estado">
+
+                {{ registro.etiqueta }}
+
+              </span>
+
+            </article>
+
+          }
+
+        </div>
+
+      } @else {
+
+        <div class="lotes-vacios">
+
+          <mat-icon>inventory_2</mat-icon>
+
+          <span>
+            No existen lotes activos con unidades disponibles.
+          </span>
+
+        </div>
+
+      }
+
+      <p class="nota-lotes">
+        Los lotes agotados e inactivos no generan alertas.
+      </p>
 
     </section>
 

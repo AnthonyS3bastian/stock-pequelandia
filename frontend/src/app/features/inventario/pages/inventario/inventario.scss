@@ -1817,3 +1817,17 @@ td {
   }
 
 }
+
+.alerta-urgente {
+  border-left-color: #ea580c;
+  background: #fff7ed;
+}
+
+.alerta-urgente .alerta-icono {
+  color: #ea580c;
+}
+
+.disponibilidad.urgente {
+  color: #c2410c;
+  background: #ffedd5;
+}

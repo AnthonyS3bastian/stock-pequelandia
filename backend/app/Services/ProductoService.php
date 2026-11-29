@@ -21,6 +21,14 @@ class ProductoService
             ->with([
                 'categoria',
 
+                'lotes' => function ($consulta): void {
+
+                    $consulta
+                        ->where('estado', true)
+                        ->where('cantidad_disponible', '>', 0);
+
+                },
+
                 'codigosBarra' =>
                     function ($consulta): void {
 
@@ -750,6 +758,7 @@ class ProductoService
             ->load([
                 'categoria',
                 'codigosBarra',
+                'lotes',
             ]);
     }
 

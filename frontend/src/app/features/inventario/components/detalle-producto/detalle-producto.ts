@@ -21,6 +21,12 @@ import {
   Producto
 } from '../../interfaces/producto.interface';
 
+import {
+  obtenerLotesConCaducidad,
+  resumirCaducidad,
+  LoteConCaducidad
+} from '../../utils/caducidad';
+
 @Component({
   selector: 'app-detalle-producto',
   standalone: true,
@@ -147,6 +153,20 @@ export class DetalleProductoComponent {
     return this.codigosBarraActivos
       .join(' · ');
 
+  }
+
+  get lotesDisponibles(): LoteConCaducidad[] {
+
+    return obtenerLotesConCaducidad(
+      this.producto
+    );
+  }
+
+  get resumenLotes() {
+
+    return resumirCaducidad(
+      this.producto
+    );
   }
 
   obtenerGananciaUnidad(): number {
