@@ -1022,3 +1022,215 @@ mat-form-field {
   }
 
 }
+
+// =====================================================
+// RESPONSIVE MOVIL - ABASTECIMIENTO
+// =====================================================
+
+.abastecimiento-contenido-formulario {
+  display: contents;
+}
+
+@media (max-width: 768px) {
+
+  :host {
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .abastecimiento {
+    height: 100%;
+    min-height: 0;
+    overflow: clip;
+  }
+
+  .cabecera {
+    flex: 0 0 auto;
+    padding: 13px 14px;
+  }
+
+  .titulo {
+    min-width: 0;
+  }
+
+  .titulo h2 {
+    overflow-wrap: anywhere;
+    font-size: 17px;
+  }
+
+  .contenido {
+    min-height: 0;
+    min-width: 0;
+    padding: 12px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+  }
+
+  .contenido.formulario {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 0;
+    overflow: clip;
+  }
+
+  .abastecimiento-contenido-formulario {
+    display: block;
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    padding: 12px 12px 16px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 16px;
+  }
+
+  .buscador {
+    min-height: 46px;
+    height: auto;
+  }
+
+  .buscador input {
+    min-width: 0;
+    font-size: 16px;
+  }
+
+  .resultado-info strong,
+  .resultado-info small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .producto-seleccionado {
+    min-width: 0;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .producto-identidad {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .campos-dos,
+  .opciones-precio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .resumen-compacto,
+  .analisis-precio,
+  .resumen-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .resumen-compacto > div,
+  .analisis-precio > div,
+  .resumen-grid > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .opcion-precio {
+    min-width: 0;
+    min-height: 56px;
+    padding: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .opcion-precio mat-icon {
+    flex-shrink: 0;
+  }
+
+  .opcion-precio strong {
+    font-size: 13px;
+  }
+
+  .opcion-precio small {
+    font-size: 12px;
+  }
+
+  .nuevo-precio {
+    flex-direction: column;
+  }
+
+  .nuevo-precio mat-form-field {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .costo-total {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .chips-codigos span {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .nuevo-producto {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .nuevo-producto button {
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  mat-form-field {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .acciones {
+    position: static;
+    flex: 0 0 auto;
+    min-width: 0;
+    width: 100%;
+
+    grid-template-columns:
+      minmax(0, .85fr)
+      minmax(0, 1.6fr);
+
+    gap: 7px;
+    padding: 10px 12px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .acciones button {
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    padding: 9px 6px;
+    white-space: normal;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .acciones button mat-icon {
+    flex-shrink: 0;
+  }
+
+}
+
+@media (max-width: 360px) {
+
+  .abastecimiento-contenido-formulario {
+    padding: 10px;
+  }
+
+  .resumen-compacto,
+  .analisis-precio,
+  .resumen-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+}

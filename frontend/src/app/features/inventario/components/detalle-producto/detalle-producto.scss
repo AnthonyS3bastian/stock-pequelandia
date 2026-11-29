@@ -874,3 +874,203 @@ strong.inactivo {
   background: #f1f5f9;
   border-radius: 8px;
 }
+
+// =====================================================
+// RESPONSIVE MOVIL - DETALLE Y LOTES
+// =====================================================
+
+@media (max-width: 768px) {
+
+  :host {
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .detalle-producto {
+    height: 100%;
+    min-height: 0;
+    overflow: clip;
+  }
+
+  .detalle-header {
+    flex: 0 0 auto;
+    padding: 13px 14px;
+  }
+
+  .detalle-header button {
+    flex-shrink: 0;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .detalle-contenido,
+  .detalle-contenido.sin-acciones {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    padding: 12px 12px 16px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+  }
+
+  .producto-titulo h3 {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .producto-principal {
+    min-width: 0;
+    align-items: flex-start;
+  }
+
+  .datos-grid,
+  .datos-grid.tres-columnas,
+  .fecha-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .datos-grid.una-columna {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dato {
+    min-width: 0;
+    padding: 10px;
+    overflow-wrap: anywhere;
+  }
+
+  .dato strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .seccion-lotes {
+    padding: 12px;
+    margin-top: 12px;
+  }
+
+  .cabecera-lotes {
+    gap: 8px;
+  }
+
+  .cabecera-lotes > div {
+    min-width: 0;
+  }
+
+  .cabecera-lotes p {
+    font-size: 12px;
+  }
+
+  .resumen-lotes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .lote-resumen {
+    min-width: 0;
+    padding: 10px;
+  }
+
+  .lote-resumen span {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .lote-resumen strong {
+    font-size: 20px;
+    overflow-wrap: anywhere;
+  }
+
+  .resumen-lotes > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .unidades-no-vencidas {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .tarjeta-lote {
+    min-width: 0;
+    padding: 10px;
+  }
+
+  .lote-encabezado {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .lote-fechas {
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .estado-lote {
+    font-size: 12px;
+  }
+
+  .nota-lotes,
+  .aviso-lotes {
+    font-size: 12px;
+  }
+
+  // Cuatro acciones distribuidas en dos filas.
+
+  .acciones {
+    position: static;
+    flex: 0 0 auto;
+    min-width: 0;
+    width: 100%;
+
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 7px;
+    padding: 10px 12px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .acciones button {
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    padding: 8px 5px;
+    white-space: normal;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .acciones button mat-icon {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+}
+
+@media (max-width: 360px) {
+
+  .detalle-contenido,
+  .detalle-contenido.sin-acciones {
+    padding: 10px;
+  }
+
+  .dato,
+  .lote-resumen {
+    padding: 8px;
+  }
+
+  .acciones {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .acciones button {
+    font-size: 11px;
+  }
+
+}
