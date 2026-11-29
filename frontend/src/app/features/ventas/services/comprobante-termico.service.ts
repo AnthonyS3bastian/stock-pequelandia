@@ -107,7 +107,7 @@ export class ComprobanteTermicoService {
       ?? [];
 
     const altoEstimado =
-      900
+      1000
       + detalles.length * 100;
 
     const canvasTemporal =
@@ -529,6 +529,66 @@ export class ComprobanteTermicoService {
     );
 
     y += 42;
+
+    /*
+     * Mostrar el pago recibido y el vuelto.
+     * Las ventas antiguas sin estos datos
+     * conservan su formato original.
+     */
+
+    if (
+      venta.monto_recibido !== null
+      && venta.monto_recibido !== undefined
+      && venta.vuelto !== null
+      && venta.vuelto !== undefined
+    ) {
+
+      const recibido = Number(
+        venta.monto_recibido
+      );
+
+      const vuelto = Number(
+        venta.vuelto
+      );
+
+      contexto.font = '700 15px Arial';
+
+      contexto.textAlign = 'left';
+
+      contexto.fillText(
+        'PAGA CON:',
+        10,
+        y
+      );
+
+      contexto.textAlign = 'right';
+
+      contexto.fillText(
+        this.formatearMoneda(recibido),
+        374,
+        y
+      );
+
+      y += 24;
+
+      contexto.textAlign = 'left';
+
+      contexto.fillText(
+        'VUELTO:',
+        10,
+        y
+      );
+
+      contexto.textAlign = 'right';
+
+      contexto.fillText(
+        this.formatearMoneda(vuelto),
+        374,
+        y
+      );
+
+      y += 27;
+    }
 
     y = this.dibujarLinea(
       contexto,

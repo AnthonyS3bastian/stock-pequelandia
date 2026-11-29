@@ -1278,8 +1278,7 @@ implements OnInit, OnDestroy {
       false;
 
     try {
-      const vueltoVenta =
-        this.vuelto;
+
 
       const datos =
         this.construirSolicitudVenta();
@@ -1294,6 +1293,10 @@ implements OnInit, OnDestroy {
         );
 
       this.registrando = false;
+
+      const vueltoVenta = Number(
+        respuesta.venta.vuelto ?? 0
+      );
 
       let mensaje =
         respuesta.mensaje
@@ -1953,6 +1956,9 @@ implements OnInit, OnDestroy {
         this.numeroDocumento.trim()
           ? this.numeroDocumento.trim()
           : null,
+
+      monto_recibido:
+        this.montoRecibidoNumero,
 
       detalles:
         this.ventas.map(

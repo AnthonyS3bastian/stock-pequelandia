@@ -73,11 +73,17 @@ class VentaService
                 ?? []
             );
 
+        $montoRecibido = round(
+            (float) ($datos['monto_recibido'] ?? 0),
+            2
+        );
+
         $venta = DB::transaction(function () use (
             $idUsuario,
             $tipoCliente,
             $datosClienteConsultado,
-            $cantidadesPorProducto
+            $cantidadesPorProducto,
+            $montoRecibido
         ): Venta {
 
             $usuario = Usuario::query()
@@ -261,6 +267,32 @@ class VentaService
                 ]);
             }
 
+            /*
+             * Validar el pago utilizando el total
+             * calculado por el servidor.
+             */
+
+            $totalCentavos = (int) round(
+                $totalVenta * 100
+            );
+
+            $recibidoCentavos = (int) round(
+                $montoRecibido * 100
+            );
+
+            if ($recibidoCentavos < $totalCentavos) {
+
+                throw ValidationException::withMessages([
+                    'monto_recibido' => [
+                        'El monto recibido es insuficiente para completar la venta.',
+                    ],
+                ]);
+            }
+
+            $vuelto = (
+                $recibidoCentavos - $totalCentavos
+            ) / 100;
+
             $numeroComprobante =
                 $serieDocumento
                 . str_pad(
@@ -287,6 +319,12 @@ class VentaService
 
                 'total_venta' =>
                     $totalVenta,
+
+                'monto_recibido' =>
+                    $montoRecibido,
+
+                'vuelto' =>
+                    $vuelto,
 
                 'estado_venta' =>
                     self::ESTADO_REGISTRADA,
