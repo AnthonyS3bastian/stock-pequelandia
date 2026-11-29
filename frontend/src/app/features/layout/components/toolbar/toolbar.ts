@@ -74,7 +74,7 @@ export class ToolbarComponent {
     inject(AuthService);
 
   tituloPagina =
-    signal('Dashboard');
+    signal('Inicio');
 
   fechaActual =
     signal('');
@@ -339,7 +339,7 @@ export class ToolbarComponent {
     }
 
     this.tituloPagina.set(
-      'Dashboard'
+      'Inicio'
     );
 
   }

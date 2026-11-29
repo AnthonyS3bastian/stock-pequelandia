@@ -1,777 +1,793 @@
-<div class="dashboard-container">
+<div class="inicio">
 
-  <header class="cabecera-dashboard">
+  <header class="cabecera-inicio">
 
     <div>
+      <h1>Inicio</h1>
+      <p>Bienvenido, {{ nombreUsuario }}.</p>
 
-      <span class="saludo">
-        Buen día, {{ nombreUsuario }}
-      </span>
-
-      <h1>
-        Dashboard
-      </h1>
-
-      <p>
-        Resumen de las operaciones del negocio.
-      </p>
-
+      <small>
+        @if (ultimaActualizacion(); as hora) {
+          Actualizado a las {{ hora | date:'HH:mm:ss':'-0500' }}
+        }
+      </small>
     </div>
-
-    <div class="actualizacion-dashboard">
-
-      <div
-        class="texto-actualizacion"
-        *ngIf="ultimaActualizacion">
-
-        <span>
-          Actualización automática
-        </span>
-
-        <strong>
-          {{ ultimaActualizacionTexto }}
-        </strong>
-
-      </div>
-
-      <button
-        type="button"
-        mat-icon-button
-        class="boton-actualizar"
-        title="Actualizar dashboard"
-        [disabled]="
-          cargando
-          || actualizando
-        "
-        (click)="actualizarDashboard()">
-
-        <mat-icon
-          [class.icono-girando]="actualizando">
-
-          refresh
-
-        </mat-icon>
-
-      </button>
-
-    </div>
-
-  </header>
-
-  <div
-    class="estado-carga"
-    *ngIf="
-      cargando
-      && !dashboard
-    ">
-
-    <mat-spinner diameter="46">
-    </mat-spinner>
-
-    <span>
-      Cargando resumen...
-    </span>
-
-  </div>
-
-  <div
-    class="estado-error"
-    *ngIf="
-      mensajeError
-      && !dashboard
-      && !cargando
-    ">
-
-    <mat-icon>
-      cloud_off
-    </mat-icon>
-
-    <h2>
-      No se pudo cargar el Dashboard
-    </h2>
-
-    <p>
-      {{ mensajeError }}
-    </p>
 
     <button
       type="button"
-      mat-flat-button
-      (click)="actualizarDashboard()">
+      class="boton-secundario"
+      [disabled]="actualizando()"
+      (click)="cargar(true)">
 
-      <mat-icon>refresh</mat-icon>
-      Reintentar
+      <mat-icon [class.girando]="actualizando()">
+        refresh
+      </mat-icon>
+
+      {{ actualizando() ? 'Actualizando...' : 'Actualizar' }}
 
     </button>
 
-  </div>
+  </header>
 
-  <ng-container *ngIf="dashboard as datos">
+  @if (error()) {
 
-    <section class="grid-indicadores">
+    <div class="aviso-error" role="alert">
 
-      <mat-card class="tarjeta-indicador">
+      <mat-icon>error_outline</mat-icon>
 
-        <mat-card-content>
+      <div>
+        <strong>
+          {{ dashboard() ? 'Información sin actualizar' : 'No se pudo cargar Inicio' }}
+        </strong>
 
-          <div class="icono-indicador ventas">
+        <p>{{ error() }}</p>
 
-            <mat-icon>
-              trending_up
-            </mat-icon>
+        @if (dashboard()) {
+          <small>Se muestran los últimos datos disponibles.</small>
+        }
+      </div>
 
-          </div>
+    </div>
+  }
 
-          <div class="contenido-indicador">
+  @if (dashboard(); as datos) {
 
-            <span>
-              Total vendido hoy
-            </span>
+    <section class="panel accesos">
 
-            <strong>
-              S/
-              {{
-                datos.resumen
-                  .total_vendido_hoy
-                  | number:'1.2-2'
-              }}
-            </strong>
+      <h2>Accesos rápidos</h2>
 
-            <small>
-              Sin incluir ventas anuladas
-            </small>
+      <div class="grid-accesos">
 
-          </div>
+        <button
+          class="acceso principal"
+          (click)="irA('/ventas')">
 
-        </mat-card-content>
-
-      </mat-card>
-
-      <mat-card class="tarjeta-indicador">
-
-        <mat-card-content>
-
-          <div class="icono-indicador comprobantes">
-
-            <mat-icon>
-              receipt_long
-            </mat-icon>
-
-          </div>
-
-          <div class="contenido-indicador">
-
-            <span>
-              Ventas realizadas
-            </span>
-
-            <strong>
-              {{
-                datos.resumen
-                  .ventas_realizadas_hoy
-              }}
-            </strong>
-
-            <small>
-              Registradas durante el día
-            </small>
-
-          </div>
-
-        </mat-card-content>
-
-      </mat-card>
-
-      <mat-card class="tarjeta-indicador">
-
-        <mat-card-content>
-
-          <div class="icono-indicador productos">
-
-            <mat-icon>
-              inventory_2
-            </mat-icon>
-
-          </div>
-
-          <div class="contenido-indicador">
-
-            <span>
-              Productos vendidos
-            </span>
-
-            <strong>
-              {{
-                datos.resumen
-                  .productos_vendidos_hoy
-              }}
-            </strong>
-
-            <small>
-              Unidades vendidas hoy
-            </small>
-
-          </div>
-
-        </mat-card-content>
-
-      </mat-card>
-
-      <mat-card
-        class="tarjeta-indicador interactiva"
-        (click)="irA('/inventario')">
-
-        <mat-card-content>
-
-          <div class="icono-indicador stock">
-
-            <mat-icon>
-              warning_amber
-            </mat-icon>
-
-          </div>
-
-          <div class="contenido-indicador">
-
-            <span>
-              Alertas de stock
-            </span>
-
-            <strong>
-              {{
-                datos.resumen
-                  .alertas_stock
-              }}
-            </strong>
-
-            <small>
-              {{
-                datos.resumen
-                  .productos_stock_bajo
-              }}
-              bajos ·
-              {{
-                datos.resumen
-                  .productos_agotados
-              }}
-              agotados
-            </small>
-
-          </div>
-
-          <mat-icon class="flecha-indicador">
-            arrow_forward
-          </mat-icon>
-
-        </mat-card-content>
-
-      </mat-card>
-
-    </section>
-
-    <section class="grid-meta-accesos">
-
-      <mat-card class="tarjeta-meta">
-
-        <mat-card-content>
-
-          <header class="cabecera-seccion">
-
-            <div>
-
-              <span class="etiqueta-superior">
-                Rendimiento del día
-              </span>
-
-              <h2>
-                Meta diaria
-              </h2>
-
-            </div>
-
-            <div
-              class="estado-meta"
-              [class.cumplida]="
-                datos.meta_diaria
-                  .cumplida
-              ">
-
-              <mat-icon>
-                {{
-                  datos.meta_diaria
-                    .cumplida
-                    ? 'check_circle'
-                    : 'schedule'
-                }}
-              </mat-icon>
-
-              <span>
-                {{
-                  datos.meta_diaria
-                    .cumplida
-                    ? 'Cumplida'
-                    : 'En progreso'
-                }}
-              </span>
-
-            </div>
-
-          </header>
-
-          <div class="valores-meta">
-
-            <div>
-
-              <span>
-                Vendido hasta ahora
-              </span>
-
-              <strong>
-                S/
-                {{
-                  datos.meta_diaria
-                    .vendido_hoy
-                    | number:'1.2-2'
-                }}
-              </strong>
-
-            </div>
-
-            <div class="meta-establecida">
-
-              <span>
-                Meta establecida
-              </span>
-
-              <strong>
-                S/
-                {{
-                  datos.meta_diaria
-                    .meta
-                    | number:'1.2-2'
-                }}
-              </strong>
-
-            </div>
-
-            <div class="porcentaje-meta">
-
-              <strong>
-                {{
-                  datos.meta_diaria
-                    .porcentaje
-                    | number:'1.0-2'
-                }}
-                %
-              </strong>
-
-              <span>
-                de cumplimiento
-              </span>
-
-            </div>
-
-          </div>
-
-          <div class="barra-meta">
-
-            <div
-              class="progreso-meta"
-              [style.width.%]="
-                porcentajeMetaVisual
-              ">
-            </div>
-
-          </div>
-
-        </mat-card-content>
-
-      </mat-card>
-
-      <mat-card class="tarjeta-accesos">
-
-        <mat-card-content>
-
-          <header class="cabecera-seccion">
-
-            <div>
-
-              <span class="etiqueta-superior">
-                Navegación
-              </span>
-
-              <h2>
-                Accesos rápidos
-              </h2>
-
-            </div>
-
-          </header>
-
-          <div class="lista-accesos">
-
-            <button
-              type="button"
-              class="acceso-rapido"
-              *ngFor="
-                let acceso
-                of accesosVisibles
-              "
-              (click)="irA(acceso.ruta)">
-
-              <span class="icono-acceso">
-
-                <mat-icon>
-                  {{ acceso.icono }}
-                </mat-icon>
-
-              </span>
-
-              <span class="texto-acceso">
-
-                <strong>
-                  {{ acceso.titulo }}
-                </strong>
-
-                <small>
-                  {{ acceso.descripcion }}
-                </small>
-
-              </span>
-
-              <mat-icon class="flecha-acceso">
-                chevron_right
-              </mat-icon>
-
-            </button>
-
-          </div>
-
-        </mat-card-content>
-
-      </mat-card>
-
-    </section>
-
-    <section class="grid-grafico-stock">
-
-      <mat-card class="tarjeta-grafico">
-
-        <mat-card-content>
-
-          <header class="cabecera-seccion">
-
-            <div>
-
-              <span class="etiqueta-superior">
-                {{ rangoSemanaTexto }}
-              </span>
-
-              <h2>
-                Rendimiento semanal
-              </h2>
-
-              <p>
-                Ventas registradas de lunes
-                a domingo.
-              </p>
-
-            </div>
-
-            <button
-              type="button"
-              class="enlace-seccion"
-              *ngIf="esAdministrador"
-              (click)="irA('/reportes')">
-
-              Ver reportes
-
-              <mat-icon>
-                arrow_forward
-              </mat-icon>
-
-            </button>
-
-          </header>
-
-          <div class="grafico-dashboard">
-
-            <app-grafico-ventas
-              titulo=""
-              subtitulo=""
-              [datos]="datosGrafico">
-            </app-grafico-ventas>
-
-          </div>
-
-        </mat-card-content>
-
-      </mat-card>
-
-      <mat-card class="tarjeta-stock">
-
-        <mat-card-content>
-
-          <header class="cabecera-seccion">
-
-            <div>
-
-              <span class="etiqueta-superior">
-                Inventario
-              </span>
-
-              <h2>
-                Stock crítico
-              </h2>
-
-              <p>
-                Productos que necesitan atención.
-              </p>
-
-            </div>
-
-            <button
-              type="button"
-              class="enlace-seccion"
-              (click)="irA('/inventario')">
-
-              Ver inventario
-
-              <mat-icon>
-                arrow_forward
-              </mat-icon>
-
-            </button>
-
-          </header>
-
-          <div
-            class="lista-stock"
-            *ngIf="
-              datos.stock_critico.length > 0;
-              else sinStockCritico
-            ">
-
-            <button
-              type="button"
-              class="producto-stock"
-              *ngFor="
-                let producto
-                of datos.stock_critico
-              "
-              (click)="irA('/inventario')">
-
-              <div class="datos-stock">
-
-                <strong>
-                  {{ producto.nombre_producto }}
-                </strong>
-
-                <span>
-                  {{ producto.codigo_producto }}
-                </span>
-
-              </div>
-
-              <div
-                class="cantidad-stock"
-                [ngClass]="
-                  obtenerClaseStock(
-                    producto
-                  )
-                ">
-
-                {{
-                  obtenerTextoStock(
-                    producto
-                  )
-                }}
-
-              </div>
-
-              <div class="barra-stock">
-
-                <div
-                  class="progreso-stock"
-                  [class.agotado]="
-                    producto.estado_stock
-                    === 'AGOTADO'
-                  "
-                  [style.width.%]="
-                    producto.porcentaje_stock
-                  ">
-                </div>
-
-              </div>
-
-            </button>
-
-          </div>
-
-          <ng-template #sinStockCritico>
-
-            <div class="estado-vacio compacto">
-
-              <mat-icon>
-                check_circle
-              </mat-icon>
-
-              <strong>
-                Inventario estable
-              </strong>
-
-              <span>
-                No hay productos con stock crítico.
-              </span>
-
-            </div>
-
-          </ng-template>
-
-        </mat-card-content>
-
-      </mat-card>
-
-    </section>
-
-    <mat-card class="tarjeta-ultimas-ventas">
-
-      <mat-card-content>
-
-        <header class="cabecera-seccion">
+          <mat-icon>point_of_sale</mat-icon>
 
           <div>
-
-            <span class="etiqueta-superior">
-              {{
-                esAdministrador
-                  ? 'Movimientos del negocio'
-                  : 'Movimientos registrados por ti'
-              }}
-            </span>
-
-            <h2>
-              Últimas ventas
-            </h2>
-
+            <strong>Nueva venta</strong>
+            <small>Registrar una venta</small>
           </div>
 
-          <button
-            type="button"
-            class="enlace-seccion"
-            (click)="irA('/ventas')">
+          <mat-icon class="flecha">chevron_right</mat-icon>
 
-            Ir a ventas
+        </button>
 
-            <mat-icon>
-              arrow_forward
-            </mat-icon>
+        <button class="acceso" (click)="irA('/caja')">
+
+          <mat-icon>account_balance_wallet</mat-icon>
+
+          <div>
+            <strong>Caja</strong>
+            <small>Consultar el turno</small>
+          </div>
+
+          <mat-icon class="flecha">chevron_right</mat-icon>
+
+        </button>
+
+        @if (datos.es_administrador) {
+
+          <button class="acceso" (click)="abastecer()">
+
+            <mat-icon>local_shipping</mat-icon>
+
+            <div>
+              <strong>Abastecer</strong>
+              <small>Ingresar mercadería</small>
+            </div>
+
+            <mat-icon class="flecha">chevron_right</mat-icon>
 
           </button>
 
-        </header>
+          <button class="acceso" (click)="irA('/reportes')">
 
-        <div
-          class="tabla-ventas"
-          *ngIf="
-            datos.ultimas_ventas.length > 0;
-            else sinUltimasVentas
-          ">
+            <mat-icon>bar_chart</mat-icon>
 
-          <div class="fila-venta cabecera-tabla">
+            <div>
+              <strong>Reportes</strong>
+              <small>Consultar resultados</small>
+            </div>
 
-            <span>Hora</span>
-            <span>Venta</span>
-            <span>Productos</span>
-            <span>Usuario</span>
-            <span>Estado</span>
-            <span>Total</span>
+            <mat-icon class="flecha">chevron_right</mat-icon>
 
-          </div>
+          </button>
 
-          <div
-            class="fila-venta"
-            [class.anulada]="venta.anulada"
-            *ngFor="
-              let venta
-              of datos.ultimas_ventas
-            ">
+        }
 
-            <span class="hora-venta">
-              {{ venta.hora }}
-            </span>
+      </div>
 
-            <strong class="numero-venta">
-              {{ venta.numero_venta }}
-            </strong>
+    </section>
 
-            <span class="productos-venta">
-              {{ venta.productos }}
-            </span>
+    <section class="indicadores">
 
-            <span class="usuario-venta">
-              {{ venta.usuario }}
-            </span>
+      <article class="indicador dinero">
 
-            <span
-              class="estado-venta"
-              [class.estado-anulado]="
-                venta.anulada
-              ">
+        <mat-icon>payments</mat-icon>
 
-              {{ venta.estado }}
+        <div>
+          <span>
+            {{ datos.es_administrador ? 'Vendido hoy' : 'Mis ventas de hoy' }}
+          </span>
 
-            </span>
+          <strong>
+            S/ {{ datos.resumen.total_vendido_hoy | number:'1.2-2' }}
+          </strong>
 
-            <strong
-              class="total-venta"
-              *ngIf="!venta.anulada">
+          <small>Ventas registradas</small>
+        </div>
 
-              S/
-              {{
-                venta.total
-                  | number:'1.2-2'
-              }}
+      </article>
 
-            </strong>
+      <article class="indicador ventas">
 
-            <span
-              class="venta-no-contabilizada"
-              *ngIf="venta.anulada">
+        <mat-icon>receipt_long</mat-icon>
 
-              No contabilizada
+        <div>
+          <span>Ventas realizadas</span>
 
-            </span>
+          <strong>
+            {{ datos.resumen.ventas_realizadas_hoy }}
+          </strong>
 
-          </div>
+          <small>Sin incluir anulaciones</small>
+        </div>
+
+      </article>
+
+      <article class="indicador unidades">
+
+        <mat-icon>shopping_bag</mat-icon>
+
+        <div>
+          <span>Unidades vendidas</span>
+
+          <strong>
+            {{ datos.resumen.productos_vendidos_hoy }}
+          </strong>
+
+          <small>Durante el día</small>
+        </div>
+
+      </article>
+
+      <button
+        class="indicador alertas"
+        (click)="abrirAlertas(ventanaAlertas)">
+
+        <mat-icon>notifications_active</mat-icon>
+
+        <div>
+
+          <span>Productos con alertas</span>
+
+          <strong>
+            {{ datos.resumen.productos_con_alertas }}
+          </strong>
+
+          <small>Stock y caducidad</small>
 
         </div>
 
-        <ng-template #sinUltimasVentas>
+      </button>
 
-          <div class="estado-vacio">
+    </section>
 
-            <mat-icon>
-              receipt_long
-            </mat-icon>
+    <section class="panel estado-caja">
+
+      <span
+        class="icono-caja"
+        [class.abierta]="datos.caja.estado === 'ABIERTA'"
+        [class.pendiente]="datos.caja.estado === 'PENDIENTE'">
+
+        <mat-icon>account_balance_wallet</mat-icon>
+
+      </span>
+
+      <div class="datos-caja">
+
+        <h2>Estado de Caja</h2>
+
+        @switch (datos.caja.estado) {
+
+          @case ('ABIERTA') {
+            <p>
+              Turno abierto · Responsable:
+              <strong>{{ datos.caja.responsable }}</strong>
+            </p>
+
+            @if (!datos.caja.es_responsable) {
+              <small>Turno a cargo de otro usuario.</small>
+            }
+          }
+
+          @case ('PENDIENTE') {
+            <p>Existe una jornada anterior pendiente de cierre.</p>
+            <small>
+              Responsable: {{ datos.caja.responsable }}
+            </small>
+          }
+
+          @default {
+            <p>No existe un turno abierto actualmente.</p>
+          }
+        }
+
+      </div>
+
+      <span
+        class="estado"
+        [class]="datos.caja.estado.toLowerCase()">
+
+        {{
+          datos.caja.estado === 'PENDIENTE'
+            ? 'Cierre pendiente'
+            : datos.caja.estado === 'ABIERTA'
+              ? 'Abierta'
+              : 'Cerrada'
+        }}
+
+      </span>
+
+      <button
+        class="boton-secundario"
+        (click)="irA('/caja')">
+
+        Ir a Caja
+
+      </button>
+
+    </section>
+
+    <section class="panel">
+
+      <div class="cabecera-panel">
+
+        <div>
+          <h2>Alertas de inventario</h2>
+          <p>Productos que necesitan atención.</p>
+        </div>
+
+        <button
+          class="boton-secundario"
+          (click)="abrirAlertas(ventanaAlertas)">
+
+          Ver todas
+
+          <mat-icon>chevron_right</mat-icon>
+
+        </button>
+
+      </div>
+
+      <div class="grid-alertas">
+
+        @for (
+          alerta of categoriasAlertas;
+          track alerta.tipo
+        ) {
+
+          <button
+            class="tarjeta-alerta"
+            [class]="alerta.tipo"
+            (click)="abrirAlertas(
+              ventanaAlertas,
+              alerta.tipo
+            )">
+
+            <mat-icon>{{ alerta.icono }}</mat-icon>
 
             <strong>
-              Sin ventas registradas
+              {{ datos.resumen_alertas[alerta.tipo] }}
             </strong>
 
-            <span>
-              Las ventas realizadas hoy
-              aparecerán en esta sección.
+            <span>{{ alerta.titulo }}</span>
+
+          </button>
+
+        }
+
+      </div>
+
+      <p class="nota-alertas">
+        Los indicadores cuentan productos.
+        Un producto puede presentar más de una alerta.
+      </p>
+
+      @if (datos.alertas.length) {
+
+        <div class="lista-alertas">
+
+          @for (
+            producto of datos.alertas.slice(0, 5);
+            track producto.id_producto
+          ) {
+
+            <article class="producto-alerta">
+
+              <div class="identidad-producto">
+
+                <strong>{{ producto.nombre_producto }}</strong>
+
+                <small>
+                  Stock físico: {{ producto.stock_producto }}
+                  · Mínimo: {{ producto.stock_minimo_producto }}
+                </small>
+
+              </div>
+
+              <div class="etiquetas-alerta">
+
+                @for (tipo of producto.tipos; track tipo) {
+
+                  <span class="etiqueta" [class]="tipo">
+                    {{ tituloAlerta(tipo) }}
+
+                    @if (
+                      tipo === 'vencido'
+                      || tipo === 'urgente'
+                      || tipo === 'proximo'
+                    ) {
+                      · {{ producto.cantidades[tipo] }} und.
+                    }
+                  </span>
+
+                }
+
+              </div>
+
+            </article>
+
+          }
+
+        </div>
+
+      } @else {
+
+        <div class="estado-vacio">
+          <mat-icon>check_circle_outline</mat-icon>
+          <strong>No hay productos con alertas</strong>
+          <span>Las existencias y fechas se encuentran dentro de los límites.</span>
+        </div>
+
+      }
+
+      @if (datos.es_administrador) {
+
+        <div class="acciones-panel">
+
+          <button
+            class="boton-secundario"
+            (click)="irInventario()">
+
+            <mat-icon>inventory_2</mat-icon>
+            Gestionar alertas en Inventario
+
+          </button>
+
+        </div>
+
+      }
+
+    </section>
+
+    @if (datos.es_administrador) {
+
+      <section class="grid-analisis">
+
+        @if (datos.meta_diaria; as meta) {
+
+          <article class="panel meta">
+
+            <h2>Meta diaria</h2>
+
+            <p>Avance de las ventas del negocio.</p>
+
+            <strong class="valor-meta">
+              S/ {{ meta.vendido_hoy | number:'1.2-2' }}
+            </strong>
+
+            <div class="detalle-meta">
+
+              <span>
+                Objetivo: S/ {{ meta.meta | number:'1.2-2' }}
+              </span>
+
+              <strong [class.cumplida]="meta.cumplida">
+                {{ meta.porcentaje | number:'1.0-1' }}%
+              </strong>
+
+            </div>
+
+            <div class="barra-meta">
+
+              <span
+                [class.cumplida]="meta.cumplida"
+                [style.width.%]="meta.porcentaje > 100 ? 100 : meta.porcentaje">
+              </span>
+
+            </div>
+
+            <small>
+              {{ meta.cumplida ? 'Meta alcanzada' : 'Meta en progreso' }}
+            </small>
+
+          </article>
+
+        }
+
+        <article class="panel grafico">
+
+          <h2>Ventas de la semana</h2>
+
+          <p>
+            {{ fechaCorta(datos.inicio_semana) }}
+            al {{ fechaCorta(datos.fin_semana) }}
+          </p>
+
+          <app-grafico-ventas
+            titulo=""
+            subtitulo=""
+            [datos]="datosGrafico()">
+          </app-grafico-ventas>
+
+        </article>
+
+      </section>
+
+    }
+
+    <section class="panel">
+
+      <div class="cabecera-panel">
+
+        <div>
+          <h2>
+            {{ datos.es_administrador ? 'Últimas ventas de hoy' : 'Mis últimas ventas de hoy' }}
+          </h2>
+
+          <p>Actividad reciente del día.</p>
+        </div>
+
+        <button
+          class="boton-secundario"
+          (click)="irA(datos.es_administrador ? '/reportes' : '/caja')">
+
+          {{ datos.es_administrador ? 'Reportes' : 'Ir a Caja' }}
+
+        </button>
+
+      </div>
+
+      @if (datos.ultimas_ventas.length) {
+
+        <div class="tabla-scroll">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>Nota de venta</th>
+                <th>Hora</th>
+                <th>Productos</th>
+                @if (datos.es_administrador) {
+                  <th>Vendedor</th>
+                }
+                <th>Estado</th>
+                <th class="importe">Total</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              @for (
+                venta of datos.ultimas_ventas;
+                track venta.id_venta
+              ) {
+
+                <tr [class.anulada]="venta.anulada">
+
+                  <td>
+                    <strong>{{ venta.numero_comprobante }}</strong>
+                  </td>
+
+                  <td>{{ venta.hora }}</td>
+
+                  <td class="productos-venta">
+                    {{ venta.productos }}
+                  </td>
+
+                  @if (datos.es_administrador) {
+                    <td>{{ venta.usuario }}</td>
+                  }
+
+                  <td>
+
+                    <span
+                      class="estado"
+                      [class.registrada]="!venta.anulada"
+                      [class.anulada]="venta.anulada">
+
+                      {{ venta.anulada ? 'Anulada' : 'Registrada' }}
+
+                    </span>
+
+                  </td>
+
+                  <td class="importe total-venta">
+                    S/ {{ venta.total | number:'1.2-2' }}
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      } @else {
+
+        <div class="estado-vacio">
+
+          <mat-icon>receipt_long</mat-icon>
+
+          <strong>Todavía no hay ventas</strong>
+
+          <span>
+            Aquí aparecerán las ventas registradas hoy.
+          </span>
+
+        </div>
+
+      }
+
+    </section>
+
+  } @else if (actualizando()) {
+
+    <section class="panel estado-carga">
+
+      <mat-spinner diameter="36"></mat-spinner>
+
+      <strong>Cargando información de Inicio...</strong>
+
+      <span>Consultando ventas, Caja y alertas.</span>
+
+    </section>
+
+  } @else {
+
+    <section class="panel estado-vacio">
+
+      <mat-icon>cloud_off</mat-icon>
+
+      <strong>Información no disponible</strong>
+
+      <button
+        class="boton-secundario"
+        (click)="cargar(true)">
+
+        Reintentar
+
+      </button>
+
+    </section>
+
+  }
+
+</div>
+
+<ng-template #ventanaAlertas>
+
+  <section class="dialogo-alertas">
+
+    <header class="cabecera-panel">
+
+      <div>
+        <h2>Alertas de inventario</h2>
+        <p>Existencias y caducidad de productos activos.</p>
+      </div>
+
+      <button
+        mat-icon-button
+        aria-label="Cerrar alertas"
+        (click)="cerrarAlertas()">
+
+        <mat-icon>close</mat-icon>
+
+      </button>
+
+    </header>
+
+    <div class="filtros-dialogo">
+
+      <button
+        class="filtro"
+        [class.activo]="filtro() === 'todos'"
+        (click)="filtro.set('todos')">
+
+        Todas
+
+      </button>
+
+      @for (alerta of categoriasAlertas; track alerta.tipo) {
+
+        <button
+          class="filtro"
+          [class.activo]="filtro() === alerta.tipo"
+          (click)="filtro.set(alerta.tipo)">
+
+          {{ alerta.titulo }}
+
+        </button>
+
+      }
+
+    </div>
+
+    <label class="buscador-alertas">
+
+      <mat-icon>search</mat-icon>
+
+      <input
+        type="search"
+        placeholder="Buscar por nombre o código..."
+        aria-label="Buscar producto con alerta"
+        [ngModel]="busqueda()"
+        (ngModelChange)="busqueda.set($event)">
+
+    </label>
+
+    <p class="contador-dialogo">
+      {{ alertasFiltradas().length }} producto(s) encontrado(s)
+    </p>
+
+    <div class="resultados-alertas">
+
+      @for (
+        producto of alertasFiltradas();
+        track producto.id_producto
+      ) {
+
+        <article class="detalle-alerta">
+
+          <div class="cabecera-panel">
+
+            <div class="identidad-producto">
+              <strong>{{ producto.nombre_producto }}</strong>
+              <small>Código: {{ producto.codigo_producto || 'Sin código' }}</small>
+            </div>
+
+            <span class="stock-detalle">
+              Stock: {{ producto.stock_producto }}
+              · Mínimo: {{ producto.stock_minimo_producto }}
             </span>
 
           </div>
 
-        </ng-template>
+          <div class="etiquetas-alerta">
 
-      </mat-card-content>
+            @for (tipo of producto.tipos; track tipo) {
 
-    </mat-card>
+              <span class="etiqueta" [class]="tipo">
 
-  </ng-container>
+                {{ tituloAlerta(tipo) }}
 
-</div>
+                @if (
+                  tipo === 'vencido'
+                  || tipo === 'urgente'
+                  || tipo === 'proximo'
+                ) {
+                  · {{ producto.cantidades[tipo] }} und.
+                }
+
+              </span>
+
+            }
+
+          </div>
+
+          @if (producto.lotes.length) {
+
+            <div class="lotes-alerta">
+
+              @for (
+                lote of producto.lotes;
+                track lote.id_lote_producto
+              ) {
+
+                <div class="fila-lote">
+
+                  <span>
+                    Lote #{{ lote.id_lote_producto }}
+                  </span>
+
+                  <strong>{{ lote.cantidad }} und.</strong>
+
+                  <span>
+                    {{ fechaCorta(lote.fecha_caducidad) }}
+                  </span>
+
+                  <span
+                    class="etiqueta"
+                    [class]="lote.tipo">
+
+                    {{ textoCaducidad(lote.dias_restantes) }}
+
+                  </span>
+
+                </div>
+
+              }
+
+            </div>
+
+          }
+
+        </article>
+
+      } @empty {
+
+        <div class="estado-vacio">
+          <mat-icon>search_off</mat-icon>
+          <strong>No hay alertas para este filtro</strong>
+          <span>Prueba con otro nombre o categoría de alerta.</span>
+        </div>
+
+      }
+
+    </div>
+
+    <footer class="acciones-panel">
+
+      @if (esAdministrador()) {
+
+        <button
+          class="boton-secundario"
+          (click)="irInventario(filtro())">
+
+          <mat-icon>inventory_2</mat-icon>
+
+          Ir a Inventario
+
+        </button>
+
+      }
+
+      <button
+        class="boton-principal"
+        (click)="cerrarAlertas()">
+
+        Cerrar
+
+      </button>
+
+    </footer>
+
+  </section>
+
+</ng-template>

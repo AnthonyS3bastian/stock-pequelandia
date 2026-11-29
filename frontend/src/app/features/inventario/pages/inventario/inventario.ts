@@ -1,3 +1,5 @@
+import { ActivatedRoute } from '@angular/router';
+
 import {
   ConfirmacionService
 } from '../../../../core/services/confirmacion.service';
@@ -92,6 +94,7 @@ type FiltroDisponibilidad =
   | 'agotado'
   | 'urgente'
   | 'por_vencer'
+  | 'proximo'
   | 'vencido'
   | 'inactivo';
 
@@ -178,7 +181,46 @@ implements OnInit {
   contenidoDrawer:
     ContenidoDrawer = 'nuevo';
 
+  private readonly rutaActual =
+    inject(ActivatedRoute);
+
+  private abrirAbastecimientoInicial = false;
+
   ngOnInit(): void {
+
+    const parametros =
+      this.rutaActual.snapshot.queryParamMap;
+
+    if (parametros.get('vista') === 'alertas') {
+
+      this.vistaActual = 'alertas';
+
+      const filtro = parametros.get('filtro');
+
+      const permitidos: FiltroDisponibilidad[] = [
+        'todos',
+        'stock_bajo',
+        'agotado',
+        'urgente',
+        'proximo',
+        'por_vencer',
+        'vencido'
+      ];
+
+      if (
+        filtro
+        && permitidos.includes(
+          filtro as FiltroDisponibilidad
+        )
+      ) {
+
+        this.filtroDisponibilidad =
+          filtro as FiltroDisponibilidad;
+      }
+    }
+
+    this.abrirAbastecimientoInicial =
+      parametros.get('accion') === 'abastecer';
 
     this.obtenerCategorias();
 
@@ -248,6 +290,13 @@ implements OnInit {
           this.cargando = false;
 
           this.errorCarga = false;
+
+          if (this.abrirAbastecimientoInicial) {
+
+            this.abrirAbastecimientoInicial = false;
+
+            this.abrirAbastecimiento();
+          }
 
           this.cdr.detectChanges();
 
@@ -1490,6 +1539,11 @@ implements OnInit {
       case 'urgente':
 
         return this.estaUrgente(producto);
+
+      case 'proximo':
+
+        return producto.estado
+          && resumirCaducidad(producto).porVencer > 0;
 
       case 'por_vencer':
 

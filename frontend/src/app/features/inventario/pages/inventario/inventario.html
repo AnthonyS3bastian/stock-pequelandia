@@ -590,6 +590,15 @@
 
       <button
         type="button"
+        [class.activo]="filtroDisponibilidad === 'proximo'"
+        (click)="cambiarFiltroDisponibilidad('proximo')">
+
+        Por vencer (8–30 días)
+
+      </button>
+
+      <button
+        type="button"
         [class.activo]="
           filtroDisponibilidad
           === 'vencido'

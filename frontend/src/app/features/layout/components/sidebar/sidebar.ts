@@ -55,7 +55,7 @@ export class SidebarComponent {
   readonly principal:
     MenuItem[] = [
       {
-        titulo: 'Dashboard',
+        titulo: 'Inicio',
         icono: 'dashboard',
         ruta: '/dashboard'
       }
