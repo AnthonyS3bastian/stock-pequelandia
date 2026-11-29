@@ -1,25 +1,16 @@
-import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+import { MatButtonModule } from '@angular/material/button';
 
 import {
-  ConfirmacionService
-} from '../../../../core/services/confirmacion.service';
-
-import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
-
-import { NotificacionService } from '../../../../core/services/notificacion.service';
-
-import {
-  ChangeDetectorRef,
   Component,
+  ChangeDetectorRef,
+  DestroyRef,
   ElementRef,
   OnInit,
   ViewChild,
   inject
 } from '@angular/core';
 
-import {
-  CommonModule
-} from '@angular/common';
+import { CommonModule } from '@angular/common';
 
 import {
   FormBuilder,
@@ -28,12 +19,16 @@ import {
 } from '@angular/forms';
 
 import {
-  MatFormFieldModule
-} from '@angular/material/form-field';
+  A11yModule
+} from '@angular/cdk/a11y';
 
 import {
   MatIconModule
 } from '@angular/material/icon';
+
+import {
+  MatFormFieldModule
+} from '@angular/material/form-field';
 
 import {
   MatInputModule
@@ -44,16 +39,29 @@ import {
 } from '@angular/material/progress-spinner';
 
 import {
-  MatSelectModule
-} from '@angular/material/select';
+  takeUntilDestroyed
+} from '@angular/core/rxjs-interop';
 
 import {
-  MatSnackBarModule
-} from '@angular/material/snack-bar';
-
-import {
-  finalize
+  finalize,
+  timeout
 } from 'rxjs';
+
+import {
+  EstadoVistaComponent
+} from '../../../../shared/components/estado-vista/estado-vista';
+
+import {
+  ConfirmacionService
+} from '../../../../core/services/confirmacion.service';
+
+import {
+  NotificacionService
+} from '../../../../core/services/notificacion.service';
+
+import {
+  obtenerMensajeErrorComun
+} from '../../../../core/utils/errores';
 
 import {
   Categoria,
@@ -69,54 +77,62 @@ type FiltroEstado =
   | 'activas'
   | 'inactivas';
 
+type VistaDrawer =
+  | 'nuevo'
+  | 'detalle'
+  | 'editar';
+
 @Component({
   selector: 'app-categorias',
+
   standalone: true,
+
   imports: [
-    EstadoVistaComponent,
+    MatButtonModule,
     CommonModule,
     ReactiveFormsModule,
-    MatFormFieldModule,
+    A11yModule,
     MatIconModule,
+    MatFormFieldModule,
     MatInputModule,
     MatProgressSpinnerModule,
-    MatSelectModule,
-    MatSnackBarModule
+    EstadoVistaComponent
   ],
+
   templateUrl: './categorias.html',
+
   styleUrl: './categorias.scss'
 })
 export class CategoriasComponent
 implements OnInit {
 
-  @ViewChild(
-    'nombreCategoriaInput'
-  )
-  nombreCategoriaInput?:
-    ElementRef<HTMLInputElement>;
-
   private readonly fb =
     inject(FormBuilder);
 
-  private readonly categoriaService =
+  private readonly servicio =
     inject(CategoriaService);
 
   private readonly confirmacion =
     inject(ConfirmacionService);
 
-  private readonly snackBar =
+  private readonly notificacion =
     inject(NotificacionService);
 
   private readonly cdr =
     inject(ChangeDetectorRef);
 
+  private readonly destroyRef =
+    inject(DestroyRef);
+
+  @ViewChild('nombreCategoriaInput')
+  nombreCategoriaInput?:
+    ElementRef<HTMLInputElement>;
+
   categorias: Categoria[] = [];
 
   textoBusqueda = '';
 
-  filtroEstado:
-    FiltroEstado =
-      'todos';
+  filtroEstado: FiltroEstado = 'todos';
 
   cargando = false;
 
@@ -124,25 +140,23 @@ implements OnInit {
 
   mensajeErrorCarga = '';
 
+  errorOperacion = '';
+
+  drawerAbierto = false;
+
+  vistaDrawer: VistaDrawer = 'nuevo';
+
+  categoriaSeleccionada: Categoria | null = null;
+
   guardando = false;
 
-  cambiandoEstadoId:
-    number | null =
-      null;
+  cambiandoEstado = false;
 
-  eliminandoId:
-    number | null =
-      null;
+  eliminando = false;
 
-  formularioAbierto = false;
+  confirmando = false;
 
-  categoriaEditando:
-    Categoria | null =
-      null;
-
-  categoriaAEliminar:
-    Categoria | null =
-      null;
+  private estadoInicial = '';
 
   readonly categoriaForm =
     this.fb.nonNullable.group({
@@ -157,72 +171,64 @@ implements OnInit {
 
       descripcion_categoria: [
         '',
-        [
-          Validators.maxLength(255)
-        ]
+        Validators.maxLength(255)
       ],
 
       estado: [
         true,
-        [
-          Validators.required
-        ]
+        Validators.required
       ]
-
     });
 
   ngOnInit(): void {
 
     this.obtenerCategorias();
-
   }
 
-  get categoriasFiltradas():
-    Categoria[] {
+  get ocupado(): boolean {
+
+    return (
+      this.guardando
+      || this.cambiandoEstado
+      || this.eliminando
+      || this.confirmando
+    );
+  }
+
+  get categoriasFiltradas(): Categoria[] {
 
     const texto =
-      this.normalizarTexto(
-        this.textoBusqueda
-      );
+      this.normalizarTexto(this.textoBusqueda);
 
-    return this.categorias.filter(
-      categoria => {
+    return this.categorias.filter(categoria => {
 
-        const coincideTexto =
-          texto.length === 0
-          || this.normalizarTexto(
-            categoria.nombre_categoria
-          ).includes(texto)
-          || this.normalizarTexto(
-            categoria.descripcion_categoria
-              ?? ''
-          ).includes(texto);
+      const coincideTexto =
+        !texto
+        || this.normalizarTexto(
+          categoria.nombre_categoria
+        ).includes(texto)
+        || this.normalizarTexto(
+          categoria.descripcion_categoria ?? ''
+        ).includes(texto);
 
-        const coincideEstado =
-          this.filtroEstado === 'todos'
-          || (
-            this.filtroEstado === 'activas'
-            && categoria.estado
-          )
-          || (
-            this.filtroEstado === 'inactivas'
-            && !categoria.estado
-          );
-
-        return (
-          coincideTexto
-          && coincideEstado
+      const coincideEstado =
+        this.filtroEstado === 'todos'
+        || (
+          this.filtroEstado === 'activas'
+          && categoria.estado
+        )
+        || (
+          this.filtroEstado === 'inactivas'
+          && !categoria.estado
         );
 
-      }
-    );
-
+      return coincideTexto && coincideEstado;
+    });
   }
 
   get totalCategorias(): number {
 
     return this.categorias.length;
-
   }
 
   get totalActivas(): number {
@@ -230,7 +236,6 @@ implements OnInit {
     return this.categorias.filter(
       categoria => categoria.estado
     ).length;
-
   }
 
   get totalInactivas(): number {
@@ -238,397 +243,505 @@ implements OnInit {
     return this.categorias.filter(
       categoria => !categoria.estado
     ).length;
-
   }
 
-  get totalProductosAsociados():
-    number {
+  get totalProductosAsociados(): number {
 
     return this.categorias.reduce(
-      (
-        total,
-        categoria
-      ) =>
-        total
-        + Number(
-          categoria.productos_count
-          ?? 0
-        ),
+      (total, categoria) =>
+        total + Number(categoria.productos_count ?? 0),
       0
     );
+  }
 
+  get cantidadProductosSeleccionados(): number | null {
+
+    const cantidad =
+      this.categoriaSeleccionada?.productos_count;
+
+    return cantidad == null
+      ? null
+      : Number(cantidad);
+  }
+
+  get puedeEliminar(): boolean {
+
+    return (
+      this.categoriaSeleccionada !== null
+      && this.cantidadProductosSeleccionados === 0
+      && !this.ocupado
+      && !this.cargando
+      && !this.errorCarga
+    );
   }
 
   obtenerCategorias(): void {
 
     if (this.cargando) {
-
       return;
-
     }
 
     this.cargando = true;
 
     this.errorCarga = false;
 
-    this.categoriaService
-      .listar()
+    this.mensajeErrorCarga = '';
+
+    this.servicio.listar()
       .pipe(
+        timeout(15000),
+        takeUntilDestroyed(this.destroyRef),
         finalize(() => {
 
           this.cargando = false;
 
-          this.cdr.detectChanges();
-
+          this.cdr.markForCheck();
         })
       )
       .subscribe({
 
-        next: response => {
+        next: respuesta => {
 
-          this.categorias =
-            response.data ?? [];
+          this.categorias = respuesta.data ?? [];
 
-          this.errorCarga = false;
+          if (
+            this.drawerAbierto
+            && this.vistaDrawer === 'detalle'
+            && this.categoriaSeleccionada
+          ) {
 
+            const actualizada = this.categorias.find(
+              categoria =>
+                categoria.id_categoria
+                === this.categoriaSeleccionada?.id_categoria
+            );
+
+            if (actualizada) {
+
+              this.categoriaSeleccionada = actualizada;
+
+            } else {
+
+              this.cerrarDirectamente();
+            }
+          }
         },
 
         error: error => {
-
-          console.error(
-            'Error al obtener categorias:',
-            error
-          );
-
-          this.categorias = [];
 
           this.errorCarga = true;
 
           this.mensajeErrorCarga =
             obtenerMensajeErrorComun(
               error,
-              ''
+              'No se pudieron cargar las categorías.'
             );
-
-          this.mostrarMensaje(
-            this.obtenerMensajeError(
-              error,
-              'No se pudieron cargar las categorias.'
-            )
-          );
-
         }
-
       });
-
   }
 
-  actualizarBusqueda(
-    evento: Event
-  ): void {
-
-    const input =
-      evento.target as
-        HTMLInputElement;
+  actualizarBusqueda(evento: Event): void {
 
     this.textoBusqueda =
-      input.value;
-
+      (evento.target as HTMLInputElement).value;
   }
 
-  actualizarFiltro(
-    evento: Event
-  ): void {
-
-    const select =
-      evento.target as
-        HTMLSelectElement;
+  actualizarFiltro(evento: Event): void {
 
     this.filtroEstado =
-      select.value as
-        FiltroEstado;
-
+      (evento.target as HTMLSelectElement)
+        .value as FiltroEstado;
   }
 
   limpiarFiltros(): void {
 
     this.textoBusqueda = '';
 
-    this.filtroEstado =
-      'todos';
+    this.filtroEstado = 'todos';
+  }
 
+  resolverEstadoVacio(): void {
+
+    if (this.totalCategorias === 0) {
+
+      this.abrirNuevaCategoria();
+
+    } else {
+
+      this.limpiarFiltros();
+    }
+  }
+
+  verInformacion(categoria: Categoria): void {
+
+    if (this.drawerAbierto || this.ocupado) {
+      return;
+    }
+
+    this.categoriaSeleccionada = categoria;
+
+    this.errorOperacion = '';
+
+    this.vistaDrawer = 'detalle';
+
+    this.drawerAbierto = true;
   }
 
   abrirNuevaCategoria(): void {
 
-    this.categoriaEditando =
-      null;
+    if (
+      this.drawerAbierto
+      || this.ocupado
+      || this.errorCarga
+      || this.cargando
+    ) {
+      return;
+    }
+
+    this.categoriaSeleccionada = null;
+
+    this.errorOperacion = '';
 
     this.categoriaForm.reset({
+
       nombre_categoria: '',
+
       descripcion_categoria: '',
+
       estado: true
     });
 
-    this.categoriaForm
-      .markAsPristine();
+    this.estadoInicial =
+      this.obtenerEstadoFormulario();
 
-    this.categoriaForm
-      .markAsUntouched();
+    this.vistaDrawer = 'nuevo';
 
-    this.formularioAbierto =
-      true;
+    this.drawerAbierto = true;
 
     this.enfocarNombreCategoria();
-
   }
 
-  abrirEditarCategoria(
-    categoria: Categoria
-  ): void {
+  abrirEditarCategoria(): void {
 
-    this.categoriaEditando =
-      categoria;
+    const categoria = this.categoriaSeleccionada;
+
+    if (!categoria || this.ocupado) {
+      return;
+    }
+
+    this.errorOperacion = '';
 
     this.categoriaForm.reset({
+
       nombre_categoria:
         categoria.nombre_categoria,
 
       descripcion_categoria:
-        categoria.descripcion_categoria
-        ?? '',
+        categoria.descripcion_categoria ?? '',
 
       estado:
         categoria.estado
     });
 
-    this.categoriaForm
-      .markAsPristine();
+    this.estadoInicial =
+      this.obtenerEstadoFormulario();
 
-    this.categoriaForm
-      .markAsUntouched();
-
-    this.formularioAbierto =
-      true;
+    this.vistaDrawer = 'editar';
 
     this.enfocarNombreCategoria();
-
   }
 
-  cerrarFormulario(
-    forzar = false
-  ): void {
+  private obtenerEstadoFormulario(): string {
 
-    if (
-      this.guardando
-      && !forzar
-    ) {
+    return JSON.stringify(
+      this.categoriaForm.getRawValue()
+    );
+  }
 
+  private tieneCambios(): boolean {
+
+    return (
+      this.vistaDrawer !== 'detalle'
+      && this.obtenerEstadoFormulario()
+        !== this.estadoInicial
+    );
+  }
+
+  async solicitarSalida(
+    destino: 'volver' | 'cerrar'
+  ): Promise<void> {
+
+    if (this.ocupado) {
       return;
-
     }
 
-    this.formularioAbierto =
-      false;
+    if (this.tieneCambios()) {
 
-    this.categoriaEditando =
-      null;
+      this.confirmando = true;
+
+      let confirmado = false;
+
+      try {
+
+        confirmado =
+          await this.confirmacion.confirmar({
+
+            titulo: 'Cambios sin guardar',
+
+            descripcion:
+              'Has modificado los datos de la categoría. ¿Deseas salir sin guardar?',
+
+            aviso:
+              'Los cambios realizados serán descartados.',
+
+            textoConfirmar:
+              'Salir sin guardar',
+
+            textoCancelar:
+              'Seguir editando',
+
+            tipo: 'advertencia',
+
+            icono: 'warning_amber'
+          });
+
+      } finally {
+
+        this.confirmando = false;
+
+        this.cdr.markForCheck();
+      }
+
+      if (!confirmado) {
+        return;
+      }
+    }
+
+    if (
+      destino === 'volver'
+      && this.vistaDrawer === 'editar'
+      && this.categoriaSeleccionada
+    ) {
+
+      this.errorOperacion = '';
+
+      this.vistaDrawer = 'detalle';
+
+      this.cdr.markForCheck();
+
+      return;
+    }
+
+    this.cerrarDirectamente();
+  }
+
+  private cerrarDirectamente(): void {
+
+    this.drawerAbierto = false;
+
+    this.categoriaSeleccionada = null;
+
+    this.errorOperacion = '';
+
+    this.vistaDrawer = 'nuevo';
 
     this.categoriaForm.reset({
+
       nombre_categoria: '',
+
       descripcion_categoria: '',
+
       estado: true
     });
 
-    this.categoriaForm
-      .markAsPristine();
+    this.estadoInicial =
+      this.obtenerEstadoFormulario();
 
-    this.categoriaForm
-      .markAsUntouched();
-
+    this.cdr.markForCheck();
   }
 
-  manejarEnterNombre(
-    evento: Event
-  ): void {
+  manejarEnterNombre(evento: Event): void {
 
     evento.preventDefault();
 
     evento.stopPropagation();
-
   }
 
   guardarCategoria(): void {
 
-    if (this.guardando) {
-
+    if (
+      this.ocupado
+      || this.vistaDrawer === 'detalle'
+    ) {
       return;
-
     }
 
-    const controlNombre =
-      this.categoriaForm.controls
-        .nombre_categoria;
+    const nombre =
+      this.categoriaForm.controls.nombre_categoria;
 
-    if (
-      controlNombre.value.trim()
-        .length === 0
-    ) {
+    if (!nombre.value.trim()) {
 
-      controlNombre.setErrors({
+      nombre.setErrors({
+
         required: true
       });
-
     }
 
-    if (
-      this.categoriaForm.invalid
-    ) {
+    if (this.categoriaForm.invalid) {
 
-      this.categoriaForm
-        .markAllAsTouched();
+      this.categoriaForm.markAllAsTouched();
+
+      this.notificacion.advertencia(
+        'Revisa los campos marcados en el formulario.'
+      );
 
       return;
-
     }
 
-    const valores =
-      this.categoriaForm
-        .getRawValue();
+    const valores = this.categoriaForm.getRawValue();
 
-    const datos:
-      CategoriaPayload = {
+    const editando = this.vistaDrawer === 'editar';
 
-        nombre_categoria:
-          valores.nombre_categoria
-            .trim(),
+    const categoria = this.categoriaSeleccionada;
 
-        descripcion_categoria:
-          valores.descripcion_categoria
-            .trim()
-          || null,
+    if (editando && !categoria) {
+      return;
+    }
 
-        estado:
-          valores.estado
+    const datos: CategoriaPayload = {
 
-      };
+      nombre_categoria:
+        valores.nombre_categoria.trim(),
+
+      descripcion_categoria:
+        valores.descripcion_categoria.trim() || null,
+
+      estado: editando && categoria
+        ? categoria.estado
+        : valores.estado
+    };
 
     this.guardando = true;
 
-    const solicitud =
-      this.categoriaEditando
-      ? this.categoriaService
-          .actualizar(
-            this.categoriaEditando
-              .id_categoria,
-            datos
-          )
-      : this.categoriaService
-          .crear(datos);
+    this.errorOperacion = '';
+
+    const solicitud = editando && categoria
+
+      ? this.servicio.actualizar(
+          categoria.id_categoria,
+          datos
+        )
+
+      : this.servicio.crear(datos);
 
     solicitud
       .pipe(
+        takeUntilDestroyed(this.destroyRef),
         finalize(() => {
 
           this.guardando = false;
 
-          this.cdr.detectChanges();
-
+          this.cdr.markForCheck();
         })
       )
       .subscribe({
 
-        next: response => {
+        next: respuesta => {
 
-          this.cerrarFormulario(true);
-
-          this.mostrarMensaje(
-            response.mensaje
+          this.notificacion.exito(
+            respuesta.mensaje
+            || (
+              editando
+                ? 'Categoría actualizada correctamente.'
+                : 'Categoría registrada correctamente.'
+            )
           );
 
-          this.obtenerCategorias();
+          this.cerrarDirectamente();
 
+          this.obtenerCategorias();
         },
 
         error: error => {
 
-          console.error(
-            'Error al guardar categoria:',
-            error
+          this.mostrarError(
+            error,
+            'No se pudo guardar la categoría.'
           );
-
-          this.mostrarMensaje(
-            this.obtenerMensajeError(
-              error,
-              'No se pudo guardar la categoria.'
-            )
-          );
-
         }
-
       });
-
   }
 
-  async cambiarEstado(
-    categoria: Categoria
-  ): Promise<void> {
+  async cambiarEstado(): Promise<void> {
+
+    const categoria = this.categoriaSeleccionada;
 
     if (
-      this.cambiandoEstadoId
-        !== null
+      !categoria
+      || this.ocupado
+      || this.vistaDrawer !== 'detalle'
+      || this.cargando
+      || this.errorCarga
     ) {
-
-      return;
-
-    }
-
-    if (this.eliminandoId !== null) {
       return;
     }
 
     const desactivar = categoria.estado;
 
-    const confirmado =
-      await this.confirmacion.confirmar({
+    this.confirmando = true;
 
-        titulo: desactivar
-          ? 'Desactivar categoría'
-          : 'Activar categoría',
+    let confirmado = false;
 
-        descripcion:
-          `¿Deseas ${desactivar ? 'desactivar' : 'activar'} `
-          + `la categoría ${categoria.nombre_categoria}?`,
+    try {
 
-        aviso:
-          'Esta operación cambia el estado de la categoría '
-          + 'sin eliminar sus productos asociados.',
+      confirmado =
+        await this.confirmacion.confirmar({
 
-        textoConfirmar: desactivar
-          ? 'Desactivar'
-          : 'Activar',
+          titulo: desactivar
+            ? 'Desactivar categoría'
+            : 'Activar categoría',
 
-        tipo: desactivar
-          ? 'advertencia'
-          : 'normal',
+          descripcion:
+            `¿Deseas ${desactivar ? 'desactivar' : 'activar'} la categoría ${categoria.nombre_categoria}?`,
 
-        icono: 'category'
-      });
+          aviso:
+            'Se modificará el estado de la categoría sin eliminar sus productos asociados.',
 
-    if (
-      !confirmado
-      || this.cambiandoEstadoId !== null
-      || this.eliminandoId !== null
-    ) {
+          textoConfirmar: desactivar
+            ? 'Desactivar'
+            : 'Activar',
+
+          textoCancelar: 'Cancelar',
+
+          tipo: desactivar
+            ? 'advertencia'
+            : 'normal',
+
+          icono: desactivar
+            ? 'block'
+            : 'check_circle'
+        });
+
+    } finally {
+
+      this.confirmando = false;
+
+      this.cdr.markForCheck();
+    }
+
+    if (!confirmado || this.ocupado) {
       return;
     }
 
-    this.cambiandoEstadoId =
-      categoria.id_categoria;
+    this.cambiandoEstado = true;
 
-    const datos:
-      CategoriaPayload = {
+    this.errorOperacion = '';
 
+    this.cdr.markForCheck();
+
+    this.servicio.actualizar(
+      categoria.id_categoria,
+      {
         nombre_categoria:
           categoria.nombre_categoria,
 
@@ -637,333 +750,224 @@ implements OnInit {
 
         estado:
           !categoria.estado
-
-      };
-
-    this.categoriaService
-      .actualizar(
-        categoria.id_categoria,
-        datos
-      )
+      }
+    )
       .pipe(
+        takeUntilDestroyed(this.destroyRef),
         finalize(() => {
 
-          this.cambiandoEstadoId =
-            null;
+          this.cambiandoEstado = false;
 
-          this.cdr.detectChanges();
-
+          this.cdr.markForCheck();
         })
       )
       .subscribe({
 
-        next: response => {
+        next: respuesta => {
 
-          this.reemplazarCategoria(
-            response.data
+          this.reemplazarCategoria(respuesta.data);
+
+          this.notificacion.exito(
+            respuesta.data.estado
+              ? 'Categoría activada correctamente.'
+              : 'Categoría desactivada correctamente.'
           );
-
-          this.mostrarMensaje(
-            response.data.estado
-            ? 'Categoria activada correctamente.'
-            : 'Categoria desactivada correctamente.'
-          );
-
         },
 
         error: error => {
 
-          console.error(
-            'Error al cambiar estado:',
-            error
+          this.mostrarError(
+            error,
+            'No se pudo cambiar el estado de la categoría.'
           );
-
-          this.mostrarMensaje(
-            this.obtenerMensajeError(
-              error,
-              'No se pudo cambiar el estado de la categoria.'
-            )
-          );
-
         }
-
       });
-
   }
 
-  async solicitarEliminar(
-    categoria: Categoria
-  ): Promise<void> {
+  async solicitarEliminar(): Promise<void> {
 
-    if (
-      this.eliminandoId !== null
-      || this.cambiandoEstadoId !== null
-    ) {
+    const categoria = this.categoriaSeleccionada;
+
+    if (!categoria || !this.puedeEliminar) {
       return;
     }
 
-    const cantidadProductos =
-      Number(
-        categoria.productos_count
-        ?? 0
-      );
+    this.confirmando = true;
 
-    if (
-      cantidadProductos > 0
-    ) {
+    let confirmado = false;
 
-      this.snackBar.advertencia(
-        'No se puede eliminar la categoría porque tiene '
-        + cantidadProductos
-        + ' producto(s) asociado(s).'
-      );
+    try {
 
-      return;
+      confirmado =
+        await this.confirmacion.confirmar({
 
+          titulo: 'Eliminar categoría',
+
+          descripcion:
+            `¿Deseas eliminar la categoría ${categoria.nombre_categoria}?`,
+
+          aviso:
+            'Esta acción es permanente y no se puede deshacer. Solo se pueden eliminar categorías sin productos asociados.',
+
+          textoConfirmar:
+            'Eliminar',
+
+          textoCancelar:
+            'Cancelar',
+
+          tipo: 'peligro',
+
+          icono: 'delete_forever'
+        });
+
+    } finally {
+
+      this.confirmando = false;
+
+      this.cdr.markForCheck();
     }
 
-    const confirmado =
-      await this.confirmacion.confirmar({
-
-        titulo: 'Eliminar categoría',
-
-        descripcion:
-          `¿Deseas eliminar la categoría `
-          + `${categoria.nombre_categoria}?`,
-
-        aviso:
-          'Esta acción es permanente y no se puede deshacer. '
-          + 'Solo se permite eliminar categorías sin productos asociados.',
-
-        textoConfirmar: 'Eliminar',
-
-        tipo: 'peligro',
-
-        icono: 'delete_forever'
-      });
-
-    if (
-      !confirmado
-      || this.eliminandoId !== null
-      || this.cambiandoEstadoId !== null
-    ) {
+    if (!confirmado || !this.puedeEliminar) {
       return;
     }
 
-    this.categoriaAEliminar =
-      categoria;
+    this.eliminando = true;
 
-    this.confirmarEliminacion();
+    this.errorOperacion = '';
 
-  }
+    this.cdr.markForCheck();
 
-  confirmarEliminacion(): void {
-
-    const categoria =
-      this.categoriaAEliminar;
-
-    if (
-      !categoria
-      || this.eliminandoId
-        !== null
-    ) {
-
-      return;
-
-    }
-
-    this.eliminandoId =
-      categoria.id_categoria;
-
-    this.categoriaService
-      .eliminar(
-        categoria.id_categoria
-      )
+    this.servicio.eliminar(categoria.id_categoria)
       .pipe(
+        takeUntilDestroyed(this.destroyRef),
         finalize(() => {
 
-          this.eliminandoId =
-            null;
+          this.eliminando = false;
 
-          this.cdr.detectChanges();
-
+          this.cdr.markForCheck();
         })
       )
       .subscribe({
 
-        next: response => {
+        next: respuesta => {
 
           this.categorias =
             this.categorias.filter(
               item =>
                 item.id_categoria
-                !== categoria
-                  .id_categoria
+                !== categoria.id_categoria
             );
 
-          this.categoriaAEliminar =
-            null;
-
-          this.mostrarMensaje(
-            response.mensaje
+          this.notificacion.exito(
+            respuesta.mensaje
+            || 'Categoría eliminada correctamente.'
           );
 
+          this.cerrarDirectamente();
         },
 
         error: error => {
 
-          console.error(
-            'Error al eliminar categoria:',
-            error
-          );
-
-          this.categoriaAEliminar =
-            null;
-
-          this.mostrarMensaje(
-            this.obtenerMensajeError(
-              error,
-              'No se pudo eliminar la categoria.'
-            )
+          this.mostrarError(
+            error,
+            'No se pudo eliminar la categoría.'
           );
 
           this.obtenerCategorias();
-
         }
-
       });
-
   }
 
-  obtenerTextoProductos(
-    categoria: Categoria
-  ): string {
+  obtenerTextoProductos(categoria: Categoria): string {
 
-    const cantidad =
-      Number(
-        categoria.productos_count
-        ?? 0
-      );
-
-    if (cantidad === 1) {
-
-      return '1 producto';
-
+    if (categoria.productos_count == null) {
+      return 'No disponible';
     }
 
-    return `${cantidad} productos`;
+    const cantidad = Number(categoria.productos_count);
 
+    return cantidad === 1
+      ? '1 producto'
+      : `${cantidad} productos`;
   }
 
-  formatearFecha(
-    fecha: string
-  ): string {
+  formatearFecha(fecha: string): string {
 
     if (!fecha) {
-
       return 'Sin fecha';
-
     }
 
-    const valor =
-      new Date(fecha);
+    const valor = new Date(fecha);
 
-    if (
-      Number.isNaN(
-        valor.getTime()
-      )
-    ) {
-
+    if (Number.isNaN(valor.getTime())) {
       return 'Sin fecha';
-
     }
 
     return new Intl.DateTimeFormat(
       'es-PE',
       {
         day: '2-digit',
-        month: 'short',
+        month: '2-digit',
         year: 'numeric',
-        timeZone:
-          'America/Lima'
+        timeZone: 'America/Lima'
       }
-    )
-      .format(valor)
-      .replace(/\./g, '');
-
-  }
-
-  private enfocarNombreCategoria():
-    void {
-
-    setTimeout(
-      () => {
-
-        this.nombreCategoriaInput
-          ?.nativeElement
-          .focus();
-
-      },
-      100
-    );
-
+    ).format(valor);
   }
 
   private reemplazarCategoria(
-    categoriaActualizada:
-      Categoria
+    actualizada: Categoria
   ): void {
 
     this.categorias =
       this.categorias.map(
         categoria =>
           categoria.id_categoria
-            === categoriaActualizada
-              .id_categoria
-          ? categoriaActualizada
-          : categoria
+          === actualizada.id_categoria
+            ? actualizada
+            : categoria
       );
 
+    if (
+      this.categoriaSeleccionada?.id_categoria
+      === actualizada.id_categoria
+    ) {
+
+      this.categoriaSeleccionada = actualizada;
+    }
+
+    this.cdr.markForCheck();
   }
 
-  private obtenerMensajeError(
-    error: any,
-    mensajeDefecto: string
-  ): string {
-
-    return obtenerMensajeErrorComun(error, mensajeDefecto);
-
-  }
-
-  private mostrarMensaje(
-    mensaje: string
+  private mostrarError(
+    error: unknown,
+    contexto: string
   ): void {
 
-    this.snackBar.open(
-      mensaje,
-      'Cerrar',
-      {
-        duration: 5000,
-        horizontalPosition: 'end',
-        verticalPosition: 'top'
-      }
-    );
+    this.errorOperacion =
+      obtenerMensajeErrorComun(error, contexto);
 
+    this.notificacion.error(this.errorOperacion);
+
+    this.cdr.markForCheck();
   }
 
-  private normalizarTexto(
-    valor: string
-  ): string {
+  private enfocarNombreCategoria(): void {
+
+    this.cdr.markForCheck();
+
+    setTimeout(() => {
+
+      this.nombreCategoriaInput?.nativeElement.focus();
+
+    }, 100);
+  }
+
+  private normalizarTexto(valor: string): string {
 
     return valor
       .trim()
       .toLowerCase()
       .normalize('NFD')
-      .replace(
-        /[\u0300-\u036f]/g,
-        ''
-      );
-
+      .replace(/[\u0300-\u036f]/g, '');
   }
-
 }

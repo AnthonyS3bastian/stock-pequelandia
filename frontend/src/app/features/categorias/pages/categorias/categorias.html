@@ -3,32 +3,22 @@
   <header class="cabecera">
 
     <div>
+      <span class="etiqueta-seccion">Gestión</span>
 
-      <span class="etiqueta-seccion">
-        Gestion
-      </span>
+      <h1>Categorías</h1>
 
-      <h1>
-        Categorias
-      </h1>
-
-      <p>
-        Organiza las categorias utilizadas para clasificar
-        los productos del inventario.
-      </p>
-
+      <p>Organiza las categorías de los productos del inventario.</p>
     </div>
 
     <button
       type="button"
       class="btn-principal"
+      [disabled]="cargando || errorCarga || drawerAbierto"
       (click)="abrirNuevaCategoria()">
 
-      <mat-icon>
-        add
-      </mat-icon>
+      <mat-icon>add</mat-icon>
 
-      Nueva categoria
+      Nueva categoría
 
     </button>
 
@@ -39,23 +29,12 @@
     <article class="tarjeta total">
 
       <span class="icono">
-
-        <mat-icon>
-          category
-        </mat-icon>
-
+        <mat-icon>category</mat-icon>
       </span>
 
       <div>
-
-        <strong>
-          {{ totalCategorias }}
-        </strong>
-
-        <small>
-          Categorias registradas
-        </small>
-
+        <strong>{{ cargando || errorCarga ? '—' : totalCategorias }}</strong>
+        <small>Categorías registradas</small>
       </div>
 
     </article>
@@ -63,23 +42,12 @@
     <article class="tarjeta activas">
 
       <span class="icono">
-
-        <mat-icon>
-          check_circle
-        </mat-icon>
-
+        <mat-icon>check_circle</mat-icon>
       </span>
 
       <div>
-
-        <strong>
-          {{ totalActivas }}
-        </strong>
-
-        <small>
-          Categorias activas
-        </small>
-
+        <strong>{{ cargando || errorCarga ? '—' : totalActivas }}</strong>
+        <small>Categorías activas</small>
       </div>
 
     </article>
@@ -87,23 +55,12 @@
     <article class="tarjeta inactivas">
 
       <span class="icono">
-
-        <mat-icon>
-          block
-        </mat-icon>
-
+        <mat-icon>block</mat-icon>
       </span>
 
       <div>
-
-        <strong>
-          {{ totalInactivas }}
-        </strong>
-
-        <small>
-          Categorias inactivas
-        </small>
-
+        <strong>{{ cargando || errorCarga ? '—' : totalInactivas }}</strong>
+        <small>Categorías inactivas</small>
       </div>
 
     </article>
@@ -111,23 +68,12 @@
     <article class="tarjeta productos">
 
       <span class="icono">
-
-        <mat-icon>
-          inventory_2
-        </mat-icon>
-
+        <mat-icon>inventory_2</mat-icon>
       </span>
 
       <div>
-
-        <strong>
-          {{ totalProductosAsociados }}
-        </strong>
-
-        <small>
-          Productos asociados
-        </small>
-
+        <strong>{{ cargando || errorCarga ? '—' : totalProductosAsociados }}</strong>
+        <small>Productos asociados</small>
       </div>
 
     </article>
@@ -138,13 +84,12 @@
 
     <label class="busqueda">
 
-      <mat-icon>
-        search
-      </mat-icon>
+      <mat-icon>search</mat-icon>
 
       <input
         type="text"
-        placeholder="Buscar por nombre o descripcion..."
+        aria-label="Buscar categorías"
+        placeholder="Buscar por nombre o descripción..."
         [value]="textoBusqueda"
         (input)="actualizarBusqueda($event)">
 
@@ -152,55 +97,38 @@
 
         <button
           type="button"
-          aria-label="Limpiar busqueda"
+          aria-label="Limpiar búsqueda"
           (click)="textoBusqueda = ''">
 
-          <mat-icon>
-            close
-          </mat-icon>
+          <mat-icon>close</mat-icon>
 
         </button>
-
       }
 
     </label>
 
     <select
+      aria-label="Filtrar categorías por estado"
       [value]="filtroEstado"
       (change)="actualizarFiltro($event)">
 
-      <option value="todos">
-        Todos los estados
-      </option>
-
-      <option value="activas">
-        Solo activas
-      </option>
-
-      <option value="inactivas">
-        Solo inactivas
-      </option>
+      <option value="todos">Todos los estados</option>
+      <option value="activas">Solo activas</option>
+      <option value="inactivas">Solo inactivas</option>
 
     </select>
 
     <button
       type="button"
       class="btn-secundario"
+      aria-label="Actualizar categorías"
       [disabled]="cargando"
       (click)="obtenerCategorias()">
 
       @if (cargando) {
-
-        <mat-spinner
-          diameter="18">
-        </mat-spinner>
-
+        <mat-spinner diameter="18"></mat-spinner>
       } @else {
-
-        <mat-icon>
-          refresh
-        </mat-icon>
-
+        <mat-icon>refresh</mat-icon>
       }
 
       Actualizar
@@ -215,48 +143,30 @@
 
       <div>
 
-        <h2>
-          Lista de categorias
-        </h2>
+        <h2>Lista de categorías</h2>
 
-        <p>
+        @if (!cargando && !errorCarga) {
 
-          {{ categoriasFiltradas.length }}
-
-          @if (
-            categoriasFiltradas.length === 1
-          ) {
-
-            resultado encontrado
-
-          } @else {
-
-            resultados encontrados
-
-          }
-
-        </p>
+          <p>
+            {{ categoriasFiltradas.length }}
+            {{ categoriasFiltradas.length === 1 ? 'resultado encontrado' : 'resultados encontrados' }}
+          </p>
+        }
 
       </div>
 
-      @if (
-        textoBusqueda
-        || filtroEstado !== 'todos'
-      ) {
+      @if (textoBusqueda || filtroEstado !== 'todos') {
 
         <button
           type="button"
           class="btn-limpiar"
           (click)="limpiarFiltros()">
 
-          <mat-icon>
-            filter_alt_off
-          </mat-icon>
+          <mat-icon>filter_alt_off</mat-icon>
 
           Limpiar filtros
 
         </button>
-
       }
 
     </header>
@@ -279,18 +189,32 @@
         (accionSolicitada)="obtenerCategorias()">
       </app-estado-vista>
 
-    } @else if (
-      categoriasFiltradas.length === 0
-    ) {
+    } @else if (categoriasFiltradas.length === 0) {
 
       <app-estado-vista
         tipo="vacio"
         icono="category"
-        titulo="No se encontraron categorías"
-        descripcion="Registra una categoría o modifica los filtros."
-        accion="Nueva categoría"
-        iconoAccion="add"
-        (accionSolicitada)="abrirNuevaCategoria()">
+        [titulo]="
+          totalCategorias === 0
+            ? 'No hay categorías registradas'
+            : 'No se encontraron categorías'
+        "
+        [descripcion]="
+          totalCategorias === 0
+            ? 'Registra tu primera categoría para organizar los productos.'
+            : 'Cambia la búsqueda o limpia los filtros aplicados.'
+        "
+        [accion]="
+          totalCategorias === 0
+            ? 'Nueva categoría'
+            : 'Limpiar filtros'
+        "
+        [iconoAccion]="
+          totalCategorias === 0
+            ? 'add'
+            : 'filter_alt_off'
+        "
+        (accionSolicitada)="resolverEstadoVacio()">
       </app-estado-vista>
 
     } @else {
@@ -300,21 +224,14 @@
         <table>
 
           <thead>
-
             <tr>
-
-              <th>Categoria</th>
-              <th>Descripcion</th>
+              <th>Categoría</th>
+              <th>Descripción</th>
               <th>Productos</th>
               <th>Estado</th>
-              <th>Actualizacion</th>
-
-              <th class="acciones">
-                Acciones
-              </th>
-
+              <th>Actualización</th>
+              <th class="acciones">Acciones</th>
             </tr>
-
           </thead>
 
           <tbody>
@@ -324,29 +241,26 @@
               track categoria.id_categoria
             ) {
 
-              <tr>
+              <tr [class.fila-inactiva]="!categoria.estado">
 
                 <td>
 
                   <div class="categoria-identidad">
 
                     <span class="categoria-icono">
-
-                      <mat-icon>
-                        sell
-                      </mat-icon>
-
+                      <mat-icon>category</mat-icon>
                     </span>
 
                     <div>
 
-                      <strong>
+                      <strong
+                        [title]="categoria.nombre_categoria">
+
                         {{ categoria.nombre_categoria }}
+
                       </strong>
 
-                      <small>
-                        ID {{ categoria.id_categoria }}
-                      </small>
+                      <small>ID {{ categoria.id_categoria }}</small>
 
                     </div>
 
@@ -356,12 +270,11 @@
 
                 <td>
 
-                  <p class="descripcion">
+                  <p
+                    class="descripcion"
+                    [title]="categoria.descripcion_categoria || 'Sin descripción'">
 
-                    {{
-                      categoria.descripcion_categoria
-                      || 'Sin descripcion'
-                    }}
+                    {{ categoria.descripcion_categoria || 'Sin descripción' }}
 
                   </p>
 
@@ -375,13 +288,9 @@
                       (categoria.productos_count ?? 0) > 0
                     ">
 
-                    <mat-icon>
-                      inventory_2
-                    </mat-icon>
+                    <mat-icon>inventory_2</mat-icon>
 
-                    {{
-                      obtenerTextoProductos(categoria)
-                    }}
+                    {{ obtenerTextoProductos(categoria) }}
 
                   </span>
 
@@ -394,11 +303,7 @@
                     [class.activa]="categoria.estado"
                     [class.inactiva]="!categoria.estado">
 
-                    {{
-                      categoria.estado
-                      ? 'Activa'
-                      : 'Inactiva'
-                    }}
+                    {{ categoria.estado ? 'Activa' : 'Inactiva' }}
 
                   </span>
 
@@ -407,100 +312,31 @@
                 <td>
 
                   <span class="fecha">
-
-                    {{
-                      formatearFecha(
-                        categoria.updated_at
-                      )
-                    }}
-
+                    {{ formatearFecha(categoria.updated_at) }}
                   </span>
 
                 </td>
 
                 <td class="acciones">
 
-                  <div class="grupo-acciones">
+                  <button
+                    type="button"
+                    class="btn-informacion"
+                    title="Ver información"
+                    [attr.aria-label]="
+                      'Ver información de ' + categoria.nombre_categoria
+                    "
+                    (click)="verInformacion(categoria)">
 
-                    <button
-                      type="button"
-                      class="accion editar"
-                      title="Editar categoria"
-                      (click)="
-                        abrirEditarCategoria(categoria)
-                      ">
+                    <mat-icon>visibility</mat-icon>
 
-                      <mat-icon>
-                        edit
-                      </mat-icon>
+                    Información
 
-                    </button>
-
-                    <button
-                      type="button"
-                      class="accion estado-accion"
-                      [class.activar]="!categoria.estado"
-                      [title]="
-                        categoria.estado
-                        ? 'Desactivar categoria'
-                        : 'Activar categoria'
-                      "
-                      [disabled]="
-                        cambiandoEstadoId
-                        === categoria.id_categoria
-                      "
-                      (click)="cambiarEstado(categoria)">
-
-                      @if (
-                        cambiandoEstadoId
-                        === categoria.id_categoria
-                      ) {
-
-                        <mat-spinner
-                          diameter="17">
-                        </mat-spinner>
-
-                      } @else {
-
-                        <mat-icon>
-
-                          {{
-                            categoria.estado
-                            ? 'toggle_on'
-                            : 'toggle_off'
-                          }}
-
-                        </mat-icon>
-
-                      }
-
-                    </button>
-
-                    <button
-                      type="button"
-                      class="accion eliminar"
-                      [class.bloqueada]="
-                        (categoria.productos_count ?? 0) > 0
-                      "
-                      [title]="
-                        (categoria.productos_count ?? 0) > 0
-                        ? 'No se puede eliminar porque tiene productos'
-                        : 'Eliminar categoria'
-                      "
-                      (click)="solicitarEliminar(categoria)">
-
-                      <mat-icon>
-                        delete
-                      </mat-icon>
-
-                    </button>
-
-                  </div>
+                  </button>
 
                 </td>
 
               </tr>
-
             }
 
           </tbody>
@@ -523,23 +359,12 @@
               <div class="categoria-identidad">
 
                 <span class="categoria-icono">
-
-                  <mat-icon>
-                    sell
-                  </mat-icon>
-
+                  <mat-icon>category</mat-icon>
                 </span>
 
                 <div>
-
-                  <strong>
-                    {{ categoria.nombre_categoria }}
-                  </strong>
-
-                  <small>
-                    ID {{ categoria.id_categoria }}
-                  </small>
-
+                  <strong>{{ categoria.nombre_categoria }}</strong>
+                  <small>ID {{ categoria.id_categoria }}</small>
                 </div>
 
               </div>
@@ -549,55 +374,26 @@
                 [class.activa]="categoria.estado"
                 [class.inactiva]="!categoria.estado">
 
-                {{
-                  categoria.estado
-                  ? 'Activa'
-                  : 'Inactiva'
-                }}
+                {{ categoria.estado ? 'Activa' : 'Inactiva' }}
 
               </span>
 
             </header>
 
             <p class="descripcion">
-
-              {{
-                categoria.descripcion_categoria
-                || 'Sin descripcion'
-              }}
-
+              {{ categoria.descripcion_categoria || 'Sin descripción' }}
             </p>
 
             <div class="datos-movil">
 
               <span>
-
-                <small>
-                  Productos
-                </small>
-
-                <strong>
-                  {{
-                    obtenerTextoProductos(categoria)
-                  }}
-                </strong>
-
+                <small>Productos</small>
+                <strong>{{ obtenerTextoProductos(categoria) }}</strong>
               </span>
 
               <span>
-
-                <small>
-                  Actualizacion
-                </small>
-
-                <strong>
-                  {{
-                    formatearFecha(
-                      categoria.updated_at
-                    )
-                  }}
-                </strong>
-
+                <small>Actualización</small>
+                <strong>{{ formatearFecha(categoria.updated_at) }}</strong>
               </span>
 
             </div>
@@ -606,122 +402,92 @@
 
               <button
                 type="button"
-                class="editar"
-                (click)="
-                  abrirEditarCategoria(categoria)
-                ">
+                class="btn-informacion"
+                (click)="verInformacion(categoria)">
 
-                <mat-icon>
-                  edit
-                </mat-icon>
+                <mat-icon>visibility</mat-icon>
 
-                Editar
-
-              </button>
-
-              <button
-                type="button"
-                (click)="cambiarEstado(categoria)">
-
-                <mat-icon>
-
-                  {{
-                    categoria.estado
-                    ? 'toggle_on'
-                    : 'toggle_off'
-                  }}
-
-                </mat-icon>
-
-                {{
-                  categoria.estado
-                  ? 'Desactivar'
-                  : 'Activar'
-                }}
-
-              </button>
-
-              <button
-                type="button"
-                class="eliminar"
-                [class.bloqueada]="
-                  (categoria.productos_count ?? 0) > 0
-                "
-                (click)="solicitarEliminar(categoria)">
-
-                <mat-icon>
-                  delete
-                </mat-icon>
-
-                Eliminar
-
+                Información
               </button>
 
             </footer>
 
           </article>
-
         }
 
       </div>
-
     }
 
   </section>
 
 </main>
 
-@if (formularioAbierto) {
+@if (drawerAbierto) {
 
   <div
-    class="drawer-fondo"
-    (click)="cerrarFormulario()">
+    class="drawer-fondo drawer-fondo-categorias"
+    (click)="solicitarSalida('cerrar')">
 
     <aside
       class="drawer-categoria"
       role="dialog"
       aria-modal="true"
-      aria-label="Formulario de categoria"
-      (click)="$event.stopPropagation()">
+      aria-labelledby="titulo-drawer-categoria"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+      (click)="$event.stopPropagation()"
+      (keydown.escape)="
+        $event.stopPropagation();
+        solicitarSalida('cerrar')
+      ">
 
       <header class="drawer-header">
 
         <div class="titulo-header">
 
+          @if (vistaDrawer === 'editar') {
+
+            <button
+              type="button"
+              mat-icon-button class="boton-volver-drawer"
+              aria-label="Volver a información"
+              title="Volver a información"
+              [disabled]="ocupado"
+              (click)="solicitarSalida('volver')">
+
+              <mat-icon>arrow_back</mat-icon>
+
+            </button>
+          }
+
           <span class="icono-header">
 
             <mat-icon>
-
-              {{
-                categoriaEditando
-                ? 'edit'
-                : 'category'
-              }}
-
+              {{ vistaDrawer === 'editar' ? 'edit' : 'category' }}
             </mat-icon>
 
           </span>
 
           <div>
 
-            <h2>
+            <h2 id="titulo-drawer-categoria">
 
               {{
-                categoriaEditando
-                ? 'Editar categoria'
-                : 'Nueva categoria'
+                vistaDrawer === 'detalle'
+                  ? 'Información de categoría'
+                  : vistaDrawer === 'editar'
+                    ? 'Editar categoría'
+                    : 'Nueva categoría'
               }}
 
             </h2>
 
             <p>
-
               {{
-                categoriaEditando
-                ? 'Modifica la informacion registrada.'
-                : 'Registra una categoria para organizar los productos.'
+                vistaDrawer === 'detalle'
+                  ? 'Consulta y gestión de la categoría.'
+                  : 'Completa los datos de la categoría.'
               }}
-
             </p>
 
           </div>
@@ -730,294 +496,452 @@
 
         <button
           type="button"
-          class="btn-cerrar-drawer"
-          aria-label="Cerrar formulario"
-          [disabled]="guardando"
-          (click)="cerrarFormulario()">
+          mat-icon-button
+          aria-label="Cerrar panel"
+          title="Cerrar panel"
+          [disabled]="ocupado"
+          (click)="solicitarSalida('cerrar')">
 
-          <mat-icon>
-            close
-          </mat-icon>
+          <mat-icon>close</mat-icon>
 
         </button>
 
       </header>
 
-      <form
-        class="formulario-drawer"
-        [formGroup]="categoriaForm"
-        (ngSubmit)="guardarCategoria()">
+      @if (errorOperacion) {
 
-        <section class="seccion-formulario">
+        <div class="error-operacion" role="alert">
 
-          <div class="seccion-titulo">
+          <mat-icon>error_outline</mat-icon>
 
-            <mat-icon>
-              description
-            </mat-icon>
-
-            <div>
-
-              <h3>
-                Informacion principal
-              </h3>
-
-              <p>
-                Datos utilizados para identificar
-                y describir la categoria.
-              </p>
-
-            </div>
-
+          <div>
+            <strong>No se pudo completar la operación</strong>
+            <p>{{ errorOperacion }}</p>
           </div>
 
-          <mat-form-field appearance="outline">
+        </div>
+      }
 
-            <mat-label>
-              Nombre de la categoria
-            </mat-label>
+      @if (vistaDrawer === 'detalle') {
 
-            <input
-              #nombreCategoriaInput
-              matInput
-              type="text"
-              maxlength="100"
-              autocomplete="off"
-              placeholder="Ejemplo: Jugueteria"
-              formControlName="nombre_categoria"
-              (keydown.enter)="
-                manejarEnterNombre($event)
-              ">
+        @if (categoriaSeleccionada; as categoria) {
 
-            <mat-icon matSuffix>
-              category
-            </mat-icon>
+          <div class="detalle-contenido">
 
-            <mat-hint align="end">
+            <section class="seccion-formulario identidad-detalle">
 
-              {{
-                categoriaForm.controls
-                  .nombre_categoria
-                  .value.length
-              }}/100
+              <span class="categoria-icono icono-grande">
+                <mat-icon>category</mat-icon>
+              </span>
 
-            </mat-hint>
+              <div>
 
-            @if (
-              categoriaForm.controls
-                .nombre_categoria.touched
-              && categoriaForm.controls
-                .nombre_categoria
-                .hasError('required')
-            ) {
+                <h3>{{ categoria.nombre_categoria }}</h3>
 
-              <mat-error>
-                El nombre es obligatorio.
-              </mat-error>
+                <p>ID de categoría: {{ categoria.id_categoria }}</p>
 
-            }
+                <span
+                  class="estado"
+                  [class.activa]="categoria.estado"
+                  [class.inactiva]="!categoria.estado">
 
-            @if (
-              categoriaForm.controls
-                .nombre_categoria.touched
-              && categoriaForm.controls
-                .nombre_categoria
-                .hasError('maxlength')
-            ) {
+                  {{ categoria.estado ? 'Activa' : 'Inactiva' }}
 
-              <mat-error>
-                El nombre no puede superar
-                los 100 caracteres.
-              </mat-error>
+                </span>
 
-            }
+              </div>
 
-          </mat-form-field>
+            </section>
 
-          <mat-form-field appearance="outline">
+            <section class="seccion-formulario">
 
-            <mat-label>
-              Descripcion
-            </mat-label>
+              <div class="seccion-titulo">
 
-            <textarea
-              matInput
-              rows="5"
-              maxlength="255"
-              placeholder="Describe brevemente los productos de esta categoria."
-              formControlName="descripcion_categoria">
-            </textarea>
+                <mat-icon>description</mat-icon>
 
-            <mat-icon matSuffix>
-              notes
-            </mat-icon>
+                <div>
+                  <h3>Información principal</h3>
+                  <p>Datos registrados de la categoría.</p>
+                </div>
 
-            <mat-hint align="end">
+              </div>
 
-              {{
-                categoriaForm.controls
-                  .descripcion_categoria
-                  .value.length
-              }}/255
+              <div class="dato-detalle">
 
-            </mat-hint>
+                <span>Descripción</span>
 
-            @if (
-              categoriaForm.controls
-                .descripcion_categoria.touched
-              && categoriaForm.controls
-                .descripcion_categoria
-                .hasError('maxlength')
-            ) {
+                <strong class="descripcion-completa">
+                  {{ categoria.descripcion_categoria || 'Sin descripción registrada' }}
+                </strong>
 
-              <mat-error>
-                La descripcion no puede superar
-                los 255 caracteres.
-              </mat-error>
+              </div>
 
-            }
+            </section>
 
-          </mat-form-field>
+            <section class="seccion-formulario">
 
-        </section>
+              <div class="seccion-titulo">
 
-        <section class="seccion-formulario">
+                <mat-icon>inventory_2</mat-icon>
 
-          <div class="seccion-titulo">
+                <div>
+                  <h3>Productos asociados</h3>
+                  <p>Productos que pertenecen a esta categoría.</p>
+                </div>
 
-            <mat-icon>
-              settings
-            </mat-icon>
+              </div>
 
-            <div>
+              <div class="dato-detalle cantidad-detalle">
 
-              <h3>
-                Configuracion
-              </h3>
+                <span>Total de productos</span>
 
-              <p>
-                Define si la categoria puede utilizarse
-                al registrar productos.
-              </p>
+                <strong>
+                  {{ cantidadProductosSeleccionados ?? 'No disponible' }}
+                </strong>
 
-            </div>
+              </div>
 
-          </div>
+              @if (cantidadProductosSeleccionados === null) {
 
-          <mat-form-field appearance="outline">
+                <div class="aviso-detalle">
 
-            <mat-label>
-              Estado
-            </mat-label>
+                  <mat-icon>info_outline</mat-icon>
 
-            <mat-select
-              formControlName="estado">
+                  <p>
+                    No se pudo determinar la cantidad de productos.
+                    La eliminación no está disponible.
+                  </p>
 
-              <mat-option [value]="true">
-                Activa
-              </mat-option>
+                </div>
 
-              <mat-option [value]="false">
-                Inactiva
-              </mat-option>
+              } @else if (cantidadProductosSeleccionados > 0) {
 
-            </mat-select>
+                <div class="aviso-detalle">
 
-            <mat-icon matSuffix>
-              toggle_on
-            </mat-icon>
+                  <mat-icon>info_outline</mat-icon>
 
-          </mat-form-field>
+                  <p>
+                    Esta categoría tiene productos asociados.
+                    No puede eliminarse mientras conserve esos productos.
+                  </p>
 
-          <div
-            class="aviso-estado"
-            [class.inactivo]="
-              !categoriaForm.controls
-                .estado.value
-            ">
-
-            <mat-icon>
-
-              {{
-                categoriaForm.controls
-                  .estado.value
-                ? 'check_circle'
-                : 'info'
-              }}
-
-            </mat-icon>
-
-            <p>
-
-              @if (
-                categoriaForm.controls
-                  .estado.value
-              ) {
-
-                La categoria estará disponible
-                para organizar productos.
+                </div>
 
               } @else {
 
-                La categoria permanecerá registrada,
-                pero no debería utilizarse en productos nuevos.
+                <div class="aviso-detalle correcto">
 
+                  <mat-icon>check_circle_outline</mat-icon>
+
+                  <p>
+                    Esta categoría no tiene productos asociados.
+                    Puede eliminarse previa confirmación.
+                  </p>
+
+                </div>
               }
 
-            </p>
+            </section>
+
+            <section class="seccion-formulario">
+
+              <div class="seccion-titulo">
+
+                <mat-icon>history</mat-icon>
+
+                <div>
+                  <h3>Registro y actualización</h3>
+                  <p>Fechas de la categoría.</p>
+                </div>
+
+              </div>
+
+              <div class="datos-detalle-grid">
+
+                <div class="dato-detalle">
+                  <span>Fecha de registro</span>
+                  <strong>{{ formatearFecha(categoria.created_at) }}</strong>
+                </div>
+
+                <div class="dato-detalle">
+                  <span>Última actualización</span>
+                  <strong>{{ formatearFecha(categoria.updated_at) }}</strong>
+                </div>
+
+              </div>
+
+            </section>
 
           </div>
 
-        </section>
+          <footer class="acciones-detalle">
 
-        <footer class="acciones-drawer">
+            <button
+              type="button"
+              class="btn-detalle peligro"
+              [disabled]="!puedeEliminar"
+              [title]="
+                puedeEliminar
+                  ? 'Eliminar categoría'
+                  : 'Eliminación no disponible'
+              "
+              (click)="solicitarEliminar()">
 
-          <button
-            type="button"
-            class="btn-cancelar"
-            [disabled]="guardando"
-            (click)="cerrarFormulario()">
+              @if (eliminando) {
+                <mat-spinner diameter="17"></mat-spinner>
+              } @else {
+                <mat-icon>delete_outline</mat-icon>
+              }
 
-            Cancelar
+              {{ eliminando ? 'Eliminando...' : 'Eliminar' }}
 
-          </button>
+            </button>
 
-          <button
-            type="submit"
-            class="btn-guardar"
-            [disabled]="guardando">
+            <button
+              type="button"
+              class="btn-detalle"
+              [class.advertencia]="categoria.estado"
+              [class.activar]="!categoria.estado"
+              [disabled]="ocupado || cargando || errorCarga"
+              (click)="cambiarEstado()">
 
-            @if (guardando) {
+              @if (cambiandoEstado) {
 
-              <mat-spinner
-                diameter="18">
-              </mat-spinner>
+                <mat-spinner diameter="17"></mat-spinner>
 
-              Guardando...
+              } @else {
+
+                <mat-icon>
+                  {{ categoria.estado ? 'block' : 'check_circle_outline' }}
+                </mat-icon>
+              }
+
+              {{
+                cambiandoEstado
+                  ? 'Actualizando...'
+                  : categoria.estado
+                    ? 'Desactivar'
+                    : 'Activar'
+              }}
+
+            </button>
+
+            <button
+              type="button"
+              class="btn-detalle principal"
+              [disabled]="ocupado || cargando || errorCarga"
+              (click)="abrirEditarCategoria()">
+
+              <mat-icon>edit</mat-icon>
+
+              Editar categoría
+
+            </button>
+
+          </footer>
+        }
+
+      } @else {
+
+        <form
+          class="formulario-categoria"
+          [formGroup]="categoriaForm"
+          (ngSubmit)="guardarCategoria()">
+
+          <div class="detalle-contenido">
+
+            <section class="seccion-formulario">
+
+              <div class="seccion-titulo">
+
+                <mat-icon>description</mat-icon>
+
+                <div>
+                  <h3>Información principal</h3>
+                  <p>Identifica y describe la categoría.</p>
+                </div>
+
+              </div>
+
+              <mat-form-field appearance="outline">
+
+                <mat-label>Nombre de la categoría</mat-label>
+
+                <input
+                  #nombreCategoriaInput
+                  matInput
+                  type="text"
+                  maxlength="100"
+                  autocomplete="off"
+                  placeholder="Ejemplo: Juguetería"
+                  formControlName="nombre_categoria"
+                  [readonly]="ocupado"
+                  (keydown.enter)="manejarEnterNombre($event)">
+
+                <mat-icon matSuffix>category</mat-icon>
+
+                <mat-hint align="end">
+                  {{ categoriaForm.controls.nombre_categoria.value.length }}/100
+                </mat-hint>
+
+                @if (
+                  categoriaForm.controls.nombre_categoria.hasError('required')
+                ) {
+
+                  <mat-error>
+                    El nombre de la categoría es obligatorio.
+                  </mat-error>
+                }
+
+                @if (
+                  categoriaForm.controls.nombre_categoria.hasError('maxlength')
+                ) {
+
+                  <mat-error>
+                    El nombre no puede superar los 100 caracteres.
+                  </mat-error>
+                }
+
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+
+                <mat-label>Descripción</mat-label>
+
+                <textarea
+                  matInput
+                  rows="5"
+                  maxlength="255"
+                  formControlName="descripcion_categoria"
+                  [readonly]="ocupado"
+                  placeholder="Describe brevemente esta categoría.">
+                </textarea>
+
+                <mat-hint align="end">
+                  {{ categoriaForm.controls.descripcion_categoria.value.length }}/255
+                </mat-hint>
+
+                @if (
+                  categoriaForm.controls.descripcion_categoria.hasError('maxlength')
+                ) {
+
+                  <mat-error>
+                    La descripción no puede superar los 255 caracteres.
+                  </mat-error>
+                }
+
+              </mat-form-field>
+
+            </section>
+
+            @if (vistaDrawer === 'nuevo') {
+
+              <section class="seccion-formulario">
+
+                <div class="seccion-titulo">
+
+                  <mat-icon>settings</mat-icon>
+
+                  <div>
+                    <h3>Configuración</h3>
+                    <p>Selecciona el estado inicial.</p>
+                  </div>
+
+                </div>
+
+                <label class="campo-estado">
+
+                  <span>Estado de la categoría</span>
+
+                  <select
+                    formControlName="estado"
+                    [attr.aria-disabled]="ocupado"
+                    [style.pointer-events]="ocupado ? 'none' : null"
+                    [attr.tabindex]="ocupado ? -1 : null">
+
+                    <option [ngValue]="true">Activa</option>
+                    <option [ngValue]="false">Inactiva</option>
+
+                  </select>
+
+                </label>
+
+                <div class="aviso-detalle">
+
+                  <mat-icon>info_outline</mat-icon>
+
+                  <p>
+                    Las categorías activas se pueden utilizar
+                    para clasificar productos nuevos.
+                  </p>
+
+                </div>
+
+              </section>
 
             } @else {
 
-              <mat-icon>
-                save
-              </mat-icon>
+              <div class="aviso-detalle">
 
-              {{
-                categoriaEditando
-                ? 'Guardar cambios'
-                : 'Guardar categoria'
-              }}
+                <mat-icon>info_outline</mat-icon>
 
+                <p>
+                  Para activar o desactivar la categoría,
+                  regresa al panel de información.
+                </p>
+
+              </div>
             }
 
-          </button>
+          </div>
 
-        </footer>
+          <footer class="acciones-detalle acciones-formulario">
 
-      </form>
+            <button
+              type="button"
+              class="btn-cancelar"
+              [disabled]="ocupado"
+              (click)="
+                solicitarSalida(
+                  vistaDrawer === 'editar' ? 'volver' : 'cerrar'
+                )
+              ">
+
+              Cancelar
+
+            </button>
+
+            <button
+              type="submit"
+              class="btn-guardar"
+              [disabled]="ocupado">
+
+              @if (guardando) {
+
+                <mat-spinner diameter="18"></mat-spinner>
+
+                Guardando...
+
+              } @else {
+
+                <mat-icon>save</mat-icon>
+
+                {{
+                  vistaDrawer === 'editar'
+                    ? 'Guardar cambios'
+                    : 'Crear categoría'
+                }}
+
+              }
+
+            </button>
+
+          </footer>
+
+        </form>
+      }
 
     </aside>
 
   </div>
-
 }
-

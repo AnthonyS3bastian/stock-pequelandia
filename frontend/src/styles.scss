@@ -656,3 +656,10 @@ section.dialogo-pequelandia :is(
 .cdk-overlay-container:has(.confirmacion-pequelandia) {
   z-index: 3000;
 }
+
+
+/* Confirmaciones y notificaciones sobre Categorias. */
+
+body:has(.drawer-fondo-categorias) .cdk-overlay-container {
+  z-index: 3000;
+}
