@@ -14,10 +14,23 @@
 
   @if (cargando()) {
 
-    <div class="estado-carga">
-      <mat-icon>hourglass_top</mat-icon>
-      <span>Cargando perfil...</span>
-    </div>
+    <app-estado-vista
+      tipo="carga"
+      titulo="Cargando perfil..."
+      descripcion="Consultando los datos de tu cuenta."
+      [panel]="true">
+    </app-estado-vista>
+
+  } @else if (errorCargaPerfil()) {
+
+    <app-estado-vista
+      tipo="error"
+      titulo="No se pudo cargar tu perfil"
+      [descripcion]="errorCargaPerfil()"
+      accion="Reintentar"
+      [panel]="true"
+      (accionSolicitada)="cargarPerfil()">
+    </app-estado-vista>
 
   } @else if (perfil()) {
 
@@ -221,6 +234,17 @@
       </article>
 
     </div>
+
+  } @else {
+
+    <app-estado-vista
+      tipo="error"
+      titulo="Perfil no disponible"
+      descripcion="No se encontró la información de tu cuenta."
+      accion="Reintentar"
+      [panel]="true"
+      (accionSolicitada)="cargarPerfil()">
+    </app-estado-vista>
 
   }
 

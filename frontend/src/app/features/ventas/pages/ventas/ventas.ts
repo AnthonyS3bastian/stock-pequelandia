@@ -1,3 +1,5 @@
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
 import { CopiaNotaComponent } from '../../../../shared/components/copia-nota/copia-nota';
 
 import { ConexionImpresoraComponent } from '../../../../shared/components/conexion-impresora/conexion-impresora';
@@ -115,6 +117,7 @@ type TipoNotificacion =
   selector: 'app-ventas',
   standalone: true,
   imports: [
+    EstadoVistaComponent,
     CopiaNotaComponent,
     ConexionImpresoraComponent,
     CommonModule,
@@ -200,6 +203,8 @@ implements OnInit, OnDestroy {
   buscandoProducto = false;
 
   buscandoSugerencias = false;
+
+  errorBusquedaProductos = '';
 
   mostrarSugerencias = false;
 
@@ -596,6 +601,8 @@ implements OnInit, OnDestroy {
   }
 
   buscarSugerenciasProducto(): void {
+
+    this.errorBusquedaProductos = '';
     const termino =
       this.codigoBarras.trim();
 
@@ -2032,6 +2039,8 @@ implements OnInit, OnDestroy {
 
     this.cancelarBusquedaSugerencias();
 
+    this.errorBusquedaProductos = '';
+
     this.buscandoSugerencias = true;
     this.mostrarSugerencias = true;
     this.actualizarVista();
@@ -2086,6 +2095,12 @@ implements OnInit, OnDestroy {
             }
 
             this.resultadosBusqueda = [];
+
+            this.errorBusquedaProductos =
+              obtenerMensajeErrorComun(
+                error,
+                ''
+              );
 
             this.buscandoSugerencias =
               false;

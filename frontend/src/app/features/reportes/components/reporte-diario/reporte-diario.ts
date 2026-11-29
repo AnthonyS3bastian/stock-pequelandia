@@ -1,3 +1,7 @@
+import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
+
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
 import { NotificacionService } from '../../../../core/services/notificacion.service';
 
 import {
@@ -75,6 +79,7 @@ import {
     selector: 'app-reporte-diario',
     standalone: true,
     imports: [
+    EstadoVistaComponent,
         CommonModule,
         FormsModule,
         MatButtonModule,
@@ -143,6 +148,8 @@ implements OnInit {
 
     cargando = false;
 
+    errorCargaReporte = '';
+
     reporteExportable: ReporteExportable | null = null;
 
     columnasVentas: string[] = [
@@ -199,6 +206,8 @@ implements OnInit {
         ) {
             return;
         }
+
+        this.errorCargaReporte = '';
 
         this.reporteExportable = null;
 
@@ -286,13 +295,11 @@ implements OnInit {
                 error: error => {
                     this.limpiarReporte();
 
-                    const mensaje =
-                        error?.error?.mensaje
-                        ?? 'No se pudo cargar el reporte diario.';
-
-                    this.mostrarMensaje(
-                        mensaje
-                    );
+                    this.errorCargaReporte =
+                        obtenerMensajeErrorComun(
+                            error,
+                            ''
+                        );
 
                     this.changeDetectorRef
                         .detectChanges();

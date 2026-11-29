@@ -1,3 +1,5 @@
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
 import { ValorizacionComponent } from '../../components/valorizacion/valorizacion';
 
 import { ActivatedRoute } from '@angular/router';
@@ -112,6 +114,7 @@ type ContenidoDrawer =
   selector: 'app-inventario',
   standalone: true,
   imports: [
+    EstadoVistaComponent,
     CommonModule,
     FormsModule,
     MatSidenavModule,
@@ -167,6 +170,8 @@ implements OnInit {
     number | null = null;
 
   errorCarga = false;
+
+  mensajeErrorCarga = '';
 
   textoBusqueda = '';
 
@@ -318,6 +323,12 @@ implements OnInit {
           this.cargando = false;
 
           this.errorCarga = true;
+
+          this.mensajeErrorCarga =
+            obtenerMensajeErrorComun(
+              error,
+              ''
+            );
 
           this.cdr.detectChanges();
 

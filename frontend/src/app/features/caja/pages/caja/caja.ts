@@ -1,3 +1,7 @@
+import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
+
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
 import { CopiaNotaComponent } from '../../../../shared/components/copia-nota/copia-nota';
 
 import { NotificacionService } from '../../../../core/services/notificacion.service';
@@ -44,6 +48,7 @@ type TipoMovimiento = 'INGRESO' | 'EGRESO';
   selector: 'app-caja',
   standalone: true,
   imports: [
+    EstadoVistaComponent,
     CopiaNotaComponent,
     CommonModule,
     FormsModule,
@@ -67,6 +72,12 @@ export class CajaComponent implements OnInit {
   cargando = true;
   procesando = false;
   errorCarga = false;
+
+  mensajeErrorCarga = '';
+
+  cargandoHistorial = false;
+
+  errorHistorial = '';
 
   turnoOcupado = false;
   jornadaPendiente = false;
@@ -189,6 +200,12 @@ export class CajaComponent implements OnInit {
         error: error => {
 
           this.errorCarga = true;
+
+          this.mensajeErrorCarga =
+            obtenerMensajeErrorComun(
+              error,
+              ''
+            );
 
           this.caja = null;
           this.resumen = null;
@@ -512,8 +529,24 @@ export class CajaComponent implements OnInit {
       return;
     }
 
+    if (this.cargandoHistorial) {
+      return;
+    }
+
+    this.cargandoHistorial = true;
+
+    this.errorHistorial = '';
+
+    this.actualizarVista();
+
     this.cajaService.obtenerHistorial(20)
-      .pipe(timeout(10000))
+      .pipe(
+        timeout(10000),
+        finalize(() => {
+          this.cargandoHistorial = false;
+          this.actualizarVista();
+        })
+      )
       .subscribe({
 
         next: response => {
@@ -524,9 +557,15 @@ export class CajaComponent implements OnInit {
           this.actualizarVista();
         },
 
-        error: () => {
+        error: error => {
 
           this.historial = [];
+
+          this.errorHistorial =
+            obtenerMensajeErrorComun(
+              error,
+              ''
+            );
 
           this.actualizarVista();
         }

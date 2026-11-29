@@ -1,3 +1,5 @@
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
 import {
   ConfirmacionService
 } from '../../../../core/services/confirmacion.service';
@@ -54,6 +56,7 @@ import {
   selector: 'app-usuarios',
   standalone: true,
   imports: [
+    EstadoVistaComponent,
     CommonModule,
     ReactiveFormsModule,
     MatButtonModule,
@@ -416,7 +419,11 @@ export class UsuariosComponent {
 
   }
 
-  private cargarUsuarios(): void {
+  readonly errorCargaUsuarios = signal('');
+
+  cargarUsuarios(): void {
+
+    this.errorCargaUsuarios.set('');
 
     this.cargando.set(true);
 
@@ -437,13 +444,12 @@ export class UsuariosComponent {
 
           this.cargando.set(false);
 
-          this.mostrarMensaje(
-            this.obtenerMensajeError(
-              error
-            ),
-            true
+          this.errorCargaUsuarios.set(
+            obtenerMensajeErrorComun(
+              error,
+              'No se pudieron consultar los usuarios.'
+            )
           );
-
         }
       });
 

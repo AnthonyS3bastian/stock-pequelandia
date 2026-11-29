@@ -44,46 +44,23 @@
 
   @if (cargando) {
 
-    <section class="estado-cargando">
-
-      <mat-spinner diameter="42"></mat-spinner>
-
-      <strong>Cargando Caja</strong>
-
-      <span>Consultando el estado del turno.</span>
-
-    </section>
+    <app-estado-vista
+      tipo="carga"
+      titulo="Cargando Caja..."
+      descripcion="Consultando el estado del turno."
+      [panel]="true">
+    </app-estado-vista>
 
   } @else if (errorCarga) {
 
-    <section class="apertura">
-
-      <div class="apertura-icono">
-        <mat-icon>error_outline</mat-icon>
-      </div>
-
-      <div class="apertura-contenido">
-
-        <h2>No se pudo consultar Caja</h2>
-
-        <p>
-          Verifica la conexión antes de iniciar
-          o finalizar un turno.
-        </p>
-
-        <button
-          mat-flat-button
-          class="boton-principal"
-          (click)="cargarCaja()">
-
-          <mat-icon>refresh</mat-icon>
-          Reintentar
-
-        </button>
-
-      </div>
-
-    </section>
+    <app-estado-vista
+      tipo="error"
+      titulo="No se pudo consultar Caja"
+      [descripcion]="mensajeErrorCarga"
+      accion="Reintentar"
+      [panel]="true"
+      (accionSolicitada)="cargarCaja()">
+    </app-estado-vista>
 
   } @else {
 
@@ -456,17 +433,13 @@
 
           @if (ventas.length === 0) {
 
-            <div class="vacio">
-
-              <mat-icon>receipt_long</mat-icon>
-
-              <strong>Todavía no hay ventas</strong>
-
-              <span>
-                Las ventas del turno aparecerán aquí.
-              </span>
-
-            </div>
+            <app-estado-vista
+              tipo="vacio"
+              icono="receipt_long"
+              titulo="Todavía no hay ventas"
+              descripcion="Las ventas del turno aparecerán aquí."
+              [compacto]="true">
+            </app-estado-vista>
 
           } @else {
 
@@ -619,17 +592,13 @@
 
           @if (movimientos.length === 0) {
 
-            <div class="vacio">
-
-              <mat-icon>swap_vert</mat-icon>
-
-              <strong>Sin otros movimientos</strong>
-
-              <span>
-                Los movimientos de efectivo aparecerán aquí.
-              </span>
-
-            </div>
+            <app-estado-vista
+              tipo="vacio"
+              icono="swap_vert"
+              titulo="Sin otros movimientos"
+              descripcion="Los movimientos de efectivo aparecerán aquí."
+              [compacto]="true">
+            </app-estado-vista>
 
           } @else {
 
@@ -754,15 +723,34 @@
 
         </header>
 
-        @if (historial.length === 0) {
+        @if (cargandoHistorial) {
 
-          <div class="vacio compacto">
+          <app-estado-vista
+            tipo="carga"
+            titulo="Cargando historial..."
+            [compacto]="true">
+          </app-estado-vista>
 
-            <mat-icon>history</mat-icon>
+        } @else if (errorHistorial) {
 
-            <strong>Sin historial</strong>
+          <app-estado-vista
+            tipo="error"
+            titulo="No se pudo consultar el historial"
+            [descripcion]="errorHistorial"
+            accion="Reintentar"
+            [compacto]="true"
+            (accionSolicitada)="cargarHistorial()">
+          </app-estado-vista>
 
-          </div>
+        } @else if (historial.length === 0) {
+
+          <app-estado-vista
+            tipo="vacio"
+            icono="history"
+            titulo="Sin historial"
+            descripcion="Aquí aparecerán los turnos registrados."
+            [compacto]="true">
+          </app-estado-vista>
 
         } @else {
 

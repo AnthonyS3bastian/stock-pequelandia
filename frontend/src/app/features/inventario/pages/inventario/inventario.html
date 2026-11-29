@@ -692,95 +692,41 @@
           cargando
         ) {
 
-          <div class="estado-central">
-
-            <mat-spinner
-              diameter="38">
-            </mat-spinner>
-
-            <strong>
-              Cargando alertas
-            </strong>
-
-            <p>
-              Estamos revisando el inventario.
-            </p>
-
-          </div>
+          <app-estado-vista
+            tipo="carga"
+            titulo="Cargando alertas..."
+            descripcion="Revisando stock y fechas de caducidad.">
+          </app-estado-vista>
 
         } @else if (
           errorCarga
         ) {
 
-          <div class="estado-central error">
-
-            <span class="estado-icono">
-
-              <mat-icon>
-                cloud_off
-              </mat-icon>
-
-            </span>
-
-            <strong>
-              No se pudieron cargar las alertas
-            </strong>
-
-            <p>
-              Verifica que Laravel esté encendido.
-            </p>
-
-            <button
-              type="button"
-              (click)="
-                actualizarInventario()
-              ">
-
-              <mat-icon>
-                refresh
-              </mat-icon>
-
-              Reintentar
-
-            </button>
-
-          </div>
+          <app-estado-vista
+            tipo="error"
+            titulo="No se pudieron cargar las alertas"
+            [descripcion]="mensajeErrorCarga"
+            accion="Reintentar"
+            (accionSolicitada)="actualizarInventario()">
+          </app-estado-vista>
 
         } @else if (
           productosFiltrados.length
           === 0
         ) {
 
-          <div class="estado-central sin-alertas">
-
-            <span class="estado-icono">
-
-              <mat-icon>
-                verified
-              </mat-icon>
-
-            </span>
-
-            <strong>
-              No existen alertas pendientes
-            </strong>
-
-            <p>
-              El stock y las fechas de caducidad
-              se encuentran controlados.
-            </p>
-
-            <button
-              type="button"
-              (click)="
-                limpiarFiltros()
-              ">
-
-              Ver todas las alertas
-
-            </button>
-
-          </div>
+          <app-estado-vista
+            [tipo]="totalAlertas === 0 ? 'correcto' : 'vacio'"
+            [titulo]="totalAlertas === 0
+              ? 'No hay alertas pendientes'
+              : 'No hay alertas para este filtro'"
+            [descripcion]="totalAlertas === 0
+              ? 'No se detectaron alertas de stock ni caducidad.'
+              : 'Prueba con otros filtros para consultar las alertas.'"
+            [accion]="totalAlertas === 0 ? '' : 'Ver todas las alertas'"
+            iconoAccion="filter_alt_off"
+            (accionSolicitada)="limpiarFiltros()">
+          </app-estado-vista>
 
         } @else {
 
@@ -1059,97 +1005,37 @@
           cargando
         ) {
 
-          <div class="estado-central">
-
-            <mat-spinner
-              diameter="38">
-            </mat-spinner>
-
-            <strong>
-              Cargando productos
-            </strong>
-
-            <p>
-              Estamos consultando la información
-              del inventario.
-            </p>
-
-          </div>
+          <app-estado-vista
+            tipo="carga"
+            titulo="Cargando productos..."
+            descripcion="Consultando las existencias del inventario.">
+          </app-estado-vista>
 
         } @else if (
           errorCarga
         ) {
 
-          <div class="estado-central error">
-
-            <span class="estado-icono">
-
-              <mat-icon>
-                cloud_off
-              </mat-icon>
-
-            </span>
-
-            <strong>
-              No se pudieron cargar los productos
-            </strong>
-
-            <p>
-              Verifica que Laravel esté encendido
-              e inténtalo nuevamente.
-            </p>
-
-            <button
-              type="button"
-              (click)="
-                actualizarInventario()
-              ">
-
-              <mat-icon>
-                refresh
-              </mat-icon>
-
-              Reintentar
-
-            </button>
-
-          </div>
+          <app-estado-vista
+            tipo="error"
+            titulo="No se pudieron cargar los productos"
+            [descripcion]="mensajeErrorCarga"
+            accion="Reintentar"
+            (accionSolicitada)="actualizarInventario()">
+          </app-estado-vista>
 
         } @else if (
           productosFiltrados.length
           === 0
         ) {
 
-          <div class="estado-central">
-
-            <span class="estado-icono">
-
-              <mat-icon>
-                search_off
-              </mat-icon>
-
-            </span>
-
-            <strong>
-              No se encontraron productos
-            </strong>
-
-            <p>
-              Cambia la búsqueda o limpia
-              los filtros aplicados.
-            </p>
-
-            <button
-              type="button"
-              (click)="
-                limpiarFiltros()
-              ">
-
-              Limpiar filtros
-
-            </button>
-
-          </div>
+          <app-estado-vista
+            tipo="vacio"
+            titulo="No se encontraron productos"
+            descripcion="Cambia la búsqueda o limpia los filtros aplicados."
+            accion="Limpiar filtros"
+            iconoAccion="filter_alt_off"
+            (accionSolicitada)="limpiarFiltros()">
+          </app-estado-vista>
 
         } @else {
 

@@ -1,3 +1,5 @@
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
 import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
 
 import { NotificacionService } from '../../../../core/services/notificacion.service';
@@ -47,6 +49,7 @@ import {
   selector: 'app-perfil',
   standalone: true,
   imports: [
+    EstadoVistaComponent,
     CommonModule,
     ReactiveFormsModule,
     MatButtonModule,
@@ -266,7 +269,11 @@ export class PerfilComponent {
 
   }
 
-  private cargarPerfil(): void {
+  readonly errorCargaPerfil = signal('');
+
+  cargarPerfil(): void {
+
+    this.errorCargaPerfil.set('');
 
     this.cargando.set(true);
 
@@ -286,13 +293,12 @@ export class PerfilComponent {
 
           this.cargando.set(false);
 
-          this.mostrarMensaje(
-            this.obtenerMensajeError(
-              error
-            ),
-            true
+          this.errorCargaPerfil.set(
+            obtenerMensajeErrorComun(
+              error,
+              ''
+            )
           );
-
         }
       });
 

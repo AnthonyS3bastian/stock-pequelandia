@@ -29,7 +29,7 @@
 
   </header>
 
-  @if (error()) {
+  @if (error() && dashboard()) {
 
     <div class="aviso-error" role="alert">
 
@@ -365,11 +365,12 @@
 
       } @else {
 
-        <div class="estado-vacio">
-          <mat-icon>check_circle_outline</mat-icon>
-          <strong>No hay productos con alertas</strong>
-          <span>Las existencias y fechas se encuentran dentro de los límites.</span>
-        </div>
+        <app-estado-vista
+          tipo="correcto"
+          titulo="No hay productos con alertas"
+          descripcion="No se detectaron alertas de stock ni caducidad."
+          [compacto]="true">
+        </app-estado-vista>
 
       }
 
@@ -551,17 +552,13 @@
 
       } @else {
 
-        <div class="estado-vacio">
-
-          <mat-icon>receipt_long</mat-icon>
-
-          <strong>Todavía no hay ventas</strong>
-
-          <span>
-            Aquí aparecerán las ventas registradas hoy.
-          </span>
-
-        </div>
+        <app-estado-vista
+          tipo="vacio"
+          icono="receipt_long"
+          titulo="Todavía no hay ventas"
+          descripcion="Aquí aparecerán las ventas registradas hoy."
+          [compacto]="true">
+        </app-estado-vista>
 
       }
 
@@ -569,33 +566,23 @@
 
   } @else if (actualizando()) {
 
-    <section class="panel estado-carga">
-
-      <mat-spinner diameter="36"></mat-spinner>
-
-      <strong>Cargando información de Inicio...</strong>
-
-      <span>Consultando ventas, Caja y alertas.</span>
-
-    </section>
+    <app-estado-vista
+      tipo="carga"
+      titulo="Cargando Inicio..."
+      descripcion="Consultando ventas, Caja y alertas."
+      [panel]="true">
+    </app-estado-vista>
 
   } @else {
 
-    <section class="panel estado-vacio">
-
-      <mat-icon>cloud_off</mat-icon>
-
-      <strong>Información no disponible</strong>
-
-      <button
-        class="boton-secundario"
-        (click)="cargar(true)">
-
-        Reintentar
-
-      </button>
-
-    </section>
+    <app-estado-vista
+      tipo="error"
+      titulo="Información no disponible"
+      [descripcion]="error()"
+      accion="Reintentar"
+      [panel]="true"
+      (accionSolicitada)="cargar(true)">
+    </app-estado-vista>
 
   }
 
@@ -752,11 +739,12 @@
 
       } @empty {
 
-        <div class="estado-vacio">
-          <mat-icon>search_off</mat-icon>
-          <strong>No hay alertas para este filtro</strong>
-          <span>Prueba con otro nombre o categoría de alerta.</span>
-        </div>
+        <app-estado-vista
+          tipo="vacio"
+          titulo="No hay alertas para este filtro"
+          descripcion="Prueba con otro nombre o categoría."
+          [compacto]="true">
+        </app-estado-vista>
 
       }
 

@@ -1,3 +1,5 @@
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
 import {
   Component,
   Input,
@@ -25,6 +27,7 @@ interface FilaRanking extends ProductoRankingReporte {
   selector: 'app-ranking-productos',
   standalone: true,
   imports: [
+    EstadoVistaComponent,
     CommonModule,
     FormsModule,
     MatCardModule,
@@ -217,24 +220,24 @@ interface FilaRanking extends ProductoRankingReporte {
 
         } @else {
 
-          <div class="ranking-vacio">
-            <mat-icon>search_off</mat-icon>
-            <strong>No se encontraron coincidencias</strong>
-            <span>Prueba con otro nombre de producto.</span>
-          </div>
+          <app-estado-vista
+            tipo="vacio"
+            titulo="No se encontraron coincidencias"
+            descripcion="Prueba con otro nombre de producto."
+            [compacto]="true">
+          </app-estado-vista>
 
         }
 
       } @else {
 
-        <div class="ranking-vacio">
-          <mat-icon>inventory_2</mat-icon>
-          <strong>No hay productos vendidos</strong>
-          <span>
-            Los productos apareceran cuando existan
-            ventas registradas en este periodo.
-          </span>
-        </div>
+        <app-estado-vista
+          tipo="vacio"
+          icono="inventory_2"
+          titulo="No hay productos vendidos"
+          descripcion="Aquí aparecerán los productos vendidos en este período."
+          [compacto]="true">
+        </app-estado-vista>
 
       }
 

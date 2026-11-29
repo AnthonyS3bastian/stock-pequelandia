@@ -1,3 +1,5 @@
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
 import {
   ConfirmacionService
 } from '../../../../core/services/confirmacion.service';
@@ -71,6 +73,7 @@ type FiltroEstado =
   selector: 'app-categorias',
   standalone: true,
   imports: [
+    EstadoVistaComponent,
     CommonModule,
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -118,6 +121,8 @@ implements OnInit {
   cargando = false;
 
   errorCarga = false;
+
+  mensajeErrorCarga = '';
 
   guardando = false;
 
@@ -298,6 +303,12 @@ implements OnInit {
           this.categorias = [];
 
           this.errorCarga = true;
+
+          this.mensajeErrorCarga =
+            obtenerMensajeErrorComun(
+              error,
+              ''
+            );
 
           this.mostrarMensaje(
             this.obtenerMensajeError(

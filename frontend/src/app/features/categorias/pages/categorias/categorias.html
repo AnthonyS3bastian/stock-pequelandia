@@ -263,91 +263,35 @@
 
     @if (cargando) {
 
-      <div class="estado-central">
-
-        <mat-spinner
-          diameter="42">
-        </mat-spinner>
-
-        <strong>
-          Cargando categorias
-        </strong>
-
-        <p>
-          Estamos consultando la informacion registrada.
-        </p>
-
-      </div>
+      <app-estado-vista
+        tipo="carga"
+        titulo="Cargando categorías..."
+        descripcion="Consultando las categorías registradas.">
+      </app-estado-vista>
 
     } @else if (errorCarga) {
 
-      <div class="estado-central error">
-
-        <span class="estado-icono">
-
-          <mat-icon>
-            cloud_off
-          </mat-icon>
-
-        </span>
-
-        <strong>
-          No se pudieron cargar las categorias
-        </strong>
-
-        <p>
-          Verifica que Laravel este encendido e intenta nuevamente.
-        </p>
-
-        <button
-          type="button"
-          (click)="obtenerCategorias()">
-
-          <mat-icon>
-            refresh
-          </mat-icon>
-
-          Reintentar
-
-        </button>
-
-      </div>
+      <app-estado-vista
+        tipo="error"
+        titulo="No se pudieron cargar las categorías"
+        [descripcion]="mensajeErrorCarga"
+        accion="Reintentar"
+        (accionSolicitada)="obtenerCategorias()">
+      </app-estado-vista>
 
     } @else if (
       categoriasFiltradas.length === 0
     ) {
 
-      <div class="estado-central">
-
-        <span class="estado-icono">
-
-          <mat-icon>
-            category
-          </mat-icon>
-
-        </span>
-
-        <strong>
-          No se encontraron categorias
-        </strong>
-
-        <p>
-          Registra una categoria nueva o cambia los filtros.
-        </p>
-
-        <button
-          type="button"
-          (click)="abrirNuevaCategoria()">
-
-          <mat-icon>
-            add
-          </mat-icon>
-
-          Nueva categoria
-
-        </button>
-
-      </div>
+      <app-estado-vista
+        tipo="vacio"
+        icono="category"
+        titulo="No se encontraron categorías"
+        descripcion="Registra una categoría o modifica los filtros."
+        accion="Nueva categoría"
+        iconoAccion="add"
+        (accionSolicitada)="abrirNuevaCategoria()">
+      </app-estado-vista>
 
     } @else {
 

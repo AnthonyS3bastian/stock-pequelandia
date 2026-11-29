@@ -50,22 +50,27 @@
 
     @if (cargando) {
 
-        <div class="cargando-reporte">
+        <app-estado-vista
+          tipo="carga"
+          titulo="Cargando reporte mensual..."
+          descripcion="Consultando las ventas del período."
+          [panel]="true">
+        </app-estado-vista>
 
-            <mat-spinner diameter="42">
-            </mat-spinner>
+    } @else if (errorCargaReporte) {
 
-            <span>
-                Cargando reporte mensual...
-            </span>
+        <app-estado-vista
+            tipo="error"
+            titulo="No se pudo cargar el reporte mensual"
+            [descripcion]="errorCargaReporte"
+            accion="Reintentar"
+            [panel]="true"
+            (accionSolicitada)="cargarReporteMensual()">
+        </app-estado-vista>
 
-        </div>
+    } @else {
 
-    }
-
-    <div
-        class="contenido-mensual"
-        [class.contenido-cargando]="cargando">
+    <div class="contenido-mensual">
 
         <app-acciones-reporte
             [reporte]="reporteExportable"
@@ -335,13 +340,13 @@
 
                     } @else {
 
-                        <div class="contenido-sin-datos">
-                            <mat-icon>event_busy</mat-icon>
-                            <span>
-                                No hay ventas registradas
-                                durante este mes.
-                            </span>
-                        </div>
+                        <app-estado-vista
+                          tipo="vacio"
+                          icono="event_busy"
+                          titulo="Sin ventas registradas"
+                          descripcion="No hay ventas registradas durante este mes."
+                          [compacto]="true">
+                        </app-estado-vista>
 
                     }
 
@@ -597,13 +602,13 @@
 
                 } @else {
 
-                    <div class="contenido-sin-datos">
-                        <mat-icon>group_off</mat-icon>
-                        <span>
-                            No hay ventas registradas
-                            por usuarios en este mes.
-                        </span>
-                    </div>
+                    <app-estado-vista
+                      tipo="vacio"
+                      icono="group_off"
+                      titulo="Sin ventas registradas"
+                      descripcion="No hay ventas registradas por usuarios en este mes."
+                      [compacto]="true">
+                    </app-estado-vista>
 
                 }
 
@@ -789,13 +794,13 @@
 
                 } @else {
 
-                    <div class="contenido-sin-datos">
-                        <mat-icon>receipt_long</mat-icon>
-                        <span>
-                            No existen ventas registradas
-                            durante este mes.
-                        </span>
-                    </div>
+                    <app-estado-vista
+                      tipo="vacio"
+                      icono="receipt_long"
+                      titulo="Sin ventas registradas"
+                      descripcion="No existen ventas registradas durante este mes."
+                      [compacto]="true">
+                    </app-estado-vista>
 
                 }
 
@@ -804,6 +809,8 @@
         </mat-card>
 
     </div>
+
+    }
 
 </div>
 

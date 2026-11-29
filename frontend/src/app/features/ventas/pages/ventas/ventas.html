@@ -170,19 +170,12 @@
                 && codigoBarras.trim().length >= 2
               ">
 
-              <div
-                class="estado-resultados"
-                *ngIf="buscandoSugerencias">
-
-                <mat-icon>
-                  hourglass_top
-                </mat-icon>
-
-                <span>
-                  Buscando productos...
-                </span>
-
-              </div>
+              <app-estado-vista
+                *ngIf="buscandoSugerencias"
+                tipo="carga"
+                titulo="Buscando productos..."
+                [compacto]="true">
+              </app-estado-vista>
 
               <ng-container
                 *ngIf="
@@ -275,31 +268,21 @@
 
               </ng-container>
 
-              <div
-                class="estado-resultados sin-resultados"
+              <app-estado-vista
                 *ngIf="
                   !buscandoSugerencias
                   && resultadosBusqueda.length === 0
-                ">
-
-                <mat-icon>
-                  search_off
-                </mat-icon>
-
-                <div>
-
-                  <strong>
-                    Sin coincidencias
-                  </strong>
-
-                  <span>
-                    Pruebe con otro nombre,
-                    categoría o código.
-                  </span>
-
-                </div>
-
-              </div>
+                "
+                [tipo]="errorBusquedaProductos ? 'error' : 'vacio'"
+                [titulo]="errorBusquedaProductos
+                  ? 'No se pudo buscar'
+                  : 'Sin coincidencias'"
+                [descripcion]="errorBusquedaProductos
+                  || 'Prueba con otro nombre, categoría o código.'"
+                [accion]="errorBusquedaProductos ? 'Reintentar' : ''"
+                [compacto]="true"
+                (accionSolicitada)="buscarSugerenciasProducto()">
+              </app-estado-vista>
 
             </section>
 

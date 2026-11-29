@@ -1,3 +1,5 @@
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
 import {
   Component,
   DestroyRef,
@@ -57,6 +59,7 @@ type FiltroProducto =
   standalone: true,
 
   imports: [
+    EstadoVistaComponent,
     CommonModule,
     FormsModule,
     MatIconModule,

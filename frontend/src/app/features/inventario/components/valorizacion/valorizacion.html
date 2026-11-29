@@ -38,7 +38,7 @@
 
   </header>
 
-  @if (error()) {
+  @if (error() && datos()) {
 
     <div class="aviso error" role="alert">
 
@@ -558,17 +558,12 @@
 
       } @else {
 
-        <div class="estado-vacio">
-
-          <mat-icon>inventory_2</mat-icon>
-
-          <strong>No se encontraron productos</strong>
-
-          <span>
-            Revisa las existencias o modifica los filtros.
-          </span>
-
-        </div>
+        <app-estado-vista
+          tipo="vacio"
+          icono="inventory_2"
+          titulo="No se encontraron productos"
+          descripcion="Revisa las existencias o modifica los filtros.">
+        </app-estado-vista>
 
       }
 
@@ -597,35 +592,23 @@
 
   } @else if (cargando()) {
 
-    <div class="panel estado-vacio">
-
-      <mat-spinner diameter="36"></mat-spinner>
-
-      <strong>Calculando valorización...</strong>
-
-      <span>
-        Consultando existencias y costos por lote.
-      </span>
-
-    </div>
+    <app-estado-vista
+      tipo="carga"
+      titulo="Calculando valorización..."
+      descripcion="Consultando existencias y costos por lote."
+      [panel]="true">
+    </app-estado-vista>
 
   } @else {
 
-    <div class="panel estado-vacio">
-
-      <mat-icon>cloud_off</mat-icon>
-
-      <strong>Valorización no disponible</strong>
-
-      <button
-        class="boton-secundario"
-        (click)="cargar()">
-
-        Reintentar
-
-      </button>
-
-    </div>
+    <app-estado-vista
+      tipo="error"
+      titulo="Valorización no disponible"
+      [descripcion]="error()"
+      accion="Reintentar"
+      [panel]="true"
+      (accionSolicitada)="cargar()">
+    </app-estado-vista>
 
   }
 

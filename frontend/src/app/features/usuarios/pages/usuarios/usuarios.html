@@ -250,31 +250,30 @@
 
     @if (cargando()) {
 
-      <div class="estado-vacio">
+      <app-estado-vista
+        tipo="carga"
+        titulo="Cargando usuarios..."
+        descripcion="Consultando las cuentas registradas.">
+      </app-estado-vista>
 
-        <mat-icon>
-          hourglass_top
-        </mat-icon>
+    } @else if (errorCargaUsuarios()) {
 
-        <p>
-          Cargando usuarios...
-        </p>
-
-      </div>
+      <app-estado-vista
+        tipo="error"
+        titulo="No se pudieron cargar los usuarios"
+        [descripcion]="errorCargaUsuarios()"
+        accion="Reintentar"
+        (accionSolicitada)="cargarUsuarios()">
+      </app-estado-vista>
 
     } @else if (usuarios().length === 0) {
 
-      <div class="estado-vacio">
-
-        <mat-icon>
-          group_off
-        </mat-icon>
-
-        <p>
-          No hay usuarios registrados.
-        </p>
-
-      </div>
+      <app-estado-vista
+        tipo="vacio"
+        icono="group_off"
+        titulo="No hay usuarios registrados"
+        descripcion="Aquí aparecerán las cuentas del sistema.">
+      </app-estado-vista>
 
     } @else {
 

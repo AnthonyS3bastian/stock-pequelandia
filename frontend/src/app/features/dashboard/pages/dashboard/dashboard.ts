@@ -1,3 +1,5 @@
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
 import {
   Component,
   DestroyRef,
@@ -69,6 +71,7 @@ type FiltroAlerta = TipoAlerta | 'todos';
   standalone: true,
 
   imports: [
+    EstadoVistaComponent,
     CommonModule,
     FormsModule,
     MatIconModule,

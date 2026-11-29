@@ -35,22 +35,27 @@
 
     @if (cargando) {
 
-        <div class="cargando-reporte">
+        <app-estado-vista
+          tipo="carga"
+          titulo="Cargando reporte diario..."
+          descripcion="Consultando las ventas del período."
+          [panel]="true">
+        </app-estado-vista>
 
-            <mat-spinner diameter="42">
-            </mat-spinner>
+    } @else if (errorCargaReporte) {
 
-            <span>
-                Cargando reporte diario...
-            </span>
+        <app-estado-vista
+            tipo="error"
+            titulo="No se pudo cargar el reporte diario"
+            [descripcion]="errorCargaReporte"
+            accion="Reintentar"
+            [panel]="true"
+            (accionSolicitada)="cargarReporteDiario()">
+        </app-estado-vista>
 
-        </div>
+    } @else {
 
-    }
-
-    <div
-        class="contenido-diario"
-        [class.contenido-cargando]="cargando">
+    <div class="contenido-diario">
 
         <app-acciones-reporte
             [reporte]="reporteExportable"
@@ -366,18 +371,13 @@
 
                 } @else {
 
-                    <div class="contenido-sin-datos">
-
-                        <mat-icon>
-                            group_off
-                        </mat-icon>
-
-                        <span>
-                            No hay ventas registradas
-                            por usuarios en esta fecha.
-                        </span>
-
-                    </div>
+                    <app-estado-vista
+                      tipo="vacio"
+                      icono="group_off"
+                      titulo="Sin ventas registradas"
+                      descripcion="No hay ventas registradas por usuarios en esta fecha."
+                      [compacto]="true">
+                    </app-estado-vista>
 
                 }
 
@@ -594,18 +594,13 @@
 
                 } @else {
 
-                    <div class="contenido-sin-datos">
-
-                        <mat-icon>
-                            receipt_long
-                        </mat-icon>
-
-                        <span>
-                            No existen ventas registradas
-                            en esta fecha.
-                        </span>
-
-                    </div>
+                    <app-estado-vista
+                      tipo="vacio"
+                      icono="receipt_long"
+                      titulo="Sin ventas registradas"
+                      descripcion="No existen ventas registradas en esta fecha."
+                      [compacto]="true">
+                    </app-estado-vista>
 
                 }
 
@@ -614,6 +609,8 @@
         </mat-card>
 
     </div>
+
+    }
 
 </div>
 
