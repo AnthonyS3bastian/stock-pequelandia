@@ -94,8 +94,8 @@ class VentaService
             }
 
             /*
-             * Bloquear Caja antes de modificar
-             * productos, lotes o comprobantes.
+             * Validar y bloquear la caja
+             * correspondiente al turno.
              */
 
             $this->cajaVentaService
@@ -221,6 +221,11 @@ class VentaService
                     ]);
                 }
 
+                /*
+                 * Preparar el consumo mediante
+                 * FEFO y FIFO.
+                 */
+
                 $planConsumo =
                     $this->prepararConsumoLotes(
                         $producto,
@@ -274,22 +279,26 @@ class VentaService
             }
 
             $venta = Venta::create([
-                'fecha_venta' => now(self::ZONA_HORARIA),
+                'fecha_venta' =>
+                    now(self::ZONA_HORARIA),
 
                 'numero_comprobante' =>
                     $numeroComprobante,
 
-                'total_venta' => $totalVenta,
+                'total_venta' =>
+                    $totalVenta,
 
                 'estado_venta' =>
                     self::ESTADO_REGISTRADA,
 
-                'id_usuario' => $idUsuario,
+                'id_usuario' =>
+                    $idUsuario,
 
                 'id_serie_comprobante' =>
                     $serie->id_serie_comprobante,
 
-                'id_cliente' => $cliente->id_cliente,
+                'id_cliente' =>
+                    $cliente->id_cliente,
             ]);
 
             foreach ($productosVenta as $productoVenta) {
@@ -332,6 +341,11 @@ class VentaService
 
                     $lote->save();
 
+                    /*
+                     * Conservar la trazabilidad
+                     * y el costo real del lote.
+                     */
+
                     DetalleVentaLote::create([
                         'id_detalle_venta' =>
                             $detalle->id_detalle_venta,
@@ -351,6 +365,15 @@ class VentaService
                     (int) $producto->stock_producto
                     - $cantidad;
 
+                /*
+                 * Actualizar la proxima caducidad
+                 * despues de consumir los lotes.
+                 */
+
+                $this->actualizarCaducidadProducto(
+                    $producto
+                );
+
                 $producto->save();
             }
 
@@ -366,11 +389,24 @@ class VentaService
         }, 3);
 
         return [
-            'mensaje' => 'Venta registrada correctamente.',
+            'mensaje' =>
+                'Venta registrada correctamente.',
+
             'venta' => $venta,
         ];
     }
 
+    /**
+     * Preparar consumo mediante FEFO y FIFO.
+     *
+     * Prioridades:
+     *
+     * 1. Lotes vigentes con fecha de caducidad.
+     * 2. Fecha de caducidad mas cercana.
+     * 3. Fecha de ingreso mas antigua.
+     * 4. Identificador del lote mas antiguo.
+     * 5. Lotes sin caducidad mediante FIFO.
+     */
     private function prepararConsumoLotes(
         Producto $producto,
         int $cantidad
@@ -381,9 +417,24 @@ class VentaService
         )->toDateString();
 
         $lotes = LoteProducto::query()
-            ->where('id_producto', $producto->id_producto)
+
+            ->where(
+                'id_producto',
+                $producto->id_producto
+            )
+
             ->where('estado', true)
-            ->where('cantidad_disponible', '>', 0)
+
+            ->where(
+                'cantidad_disponible',
+                '>',
+                0
+            )
+
+            /*
+             * Excluir lotes vencidos.
+             */
+
             ->where(function ($consulta) use ($hoy): void {
 
                 $consulta
@@ -394,9 +445,33 @@ class VentaService
                         $hoy
                     );
             })
-            ->orderBy('fecha_ingreso')
-            ->orderBy('id_lote_producto')
+
+            /*
+             * Los lotes con caducidad
+             * tienen prioridad.
+             */
+
+            ->orderByRaw(
+                'CASE WHEN fecha_caducidad IS NULL
+                    THEN 1 ELSE 0 END ASC'
+            )
+
+            /*
+             * FEFO: primero en vencer.
+             */
+
+            ->orderBy('fecha_caducidad', 'asc')
+
+            /*
+             * FIFO: primero en ingresar.
+             */
+
+            ->orderBy('fecha_ingreso', 'asc')
+
+            ->orderBy('id_lote_producto', 'asc')
+
             ->lockForUpdate()
+
             ->get();
 
         $stockVendible =
@@ -404,7 +479,10 @@ class VentaService
 
         if ($stockVendible < $cantidad) {
 
-            if ((int) $producto->stock_producto >= $cantidad) {
+            if (
+                (int) $producto->stock_producto
+                >= $cantidad
+            ) {
 
                 throw ValidationException::withMessages([
                     'stock' => [
@@ -425,7 +503,9 @@ class VentaService
         }
 
         $cantidadPendiente = $cantidad;
+
         $consumos = [];
+
         $costoTotal = 0.0;
 
         foreach ($lotes as $lote) {
@@ -471,10 +551,41 @@ class VentaService
         return [
             'consumos' => $consumos,
 
-            'costo_promedio' => $cantidad > 0
-                ? round($costoTotal / $cantidad, 2)
-                : 0.0,
+            'costo_promedio' =>
+                $cantidad > 0
+                    ? round(
+                        $costoTotal / $cantidad,
+                        2
+                    )
+                    : 0.0,
         ];
+    }
+
+    /**
+     * Actualizar la caducidad mas cercana
+     * de los lotes con stock disponible.
+     *
+     * Incluye los lotes vencidos para que
+     * puedan seguir generando alertas.
+     */
+    private function actualizarCaducidadProducto(
+        Producto $producto
+    ): void {
+
+        $producto->fecha_caducidad =
+            LoteProducto::query()
+                ->where(
+                    'id_producto',
+                    $producto->id_producto
+                )
+                ->where('estado', true)
+                ->where(
+                    'cantidad_disponible',
+                    '>',
+                    0
+                )
+                ->whereNotNull('fecha_caducidad')
+                ->min('fecha_caducidad');
     }
 
     public function buscarPorNumeroComprobante(
@@ -548,11 +659,6 @@ class VentaService
                 ]);
             }
 
-            /*
-             * Caja desde la cual se devolverá
-             * realmente el efectivo al cliente.
-             */
-
             $cajaActual = $this->cajaVentaService
                 ->obtenerCajaParaAnulacion(
                     $usuario,
@@ -611,6 +717,11 @@ class VentaService
                 }
 
                 if ($detalle->consumosLote->isNotEmpty()) {
+
+                    /*
+                     * Restaurar exactamente los lotes
+                     * consumidos por la venta original.
+                     */
 
                     foreach ($detalle->consumosLote as $consumo) {
 
@@ -671,12 +782,21 @@ class VentaService
                     (int) $producto->stock_producto
                     + (int) $detalle->cantidad_detalle_venta;
 
+                /*
+                 * Al restaurar los lotes tambien
+                 * se actualiza la proxima caducidad.
+                 */
+
+                $this->actualizarCaducidadProducto(
+                    $producto
+                );
+
                 $producto->save();
             }
 
             /*
-             * La Caja original permanece intacta.
-             * El dinero sale de la Caja actual.
+             * Registrar la devolucion desde
+             * la caja actualmente abierta.
              */
 
             $this->cajaVentaService->registrarReembolso(
@@ -934,6 +1054,7 @@ class VentaService
         if ($venta->estaAnulada()) {
             return [
                 'puede_anular' => false,
+
                 'motivo_bloqueo' =>
                     'La venta ya se encuentra anulada.',
             ];
@@ -942,6 +1063,7 @@ class VentaService
         if (!$venta->estaRegistrada()) {
             return [
                 'puede_anular' => false,
+
                 'motivo_bloqueo' =>
                     'La venta no tiene un estado valido para anularse.',
             ];
