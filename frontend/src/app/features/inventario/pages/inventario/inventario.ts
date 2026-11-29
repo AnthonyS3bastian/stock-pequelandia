@@ -1,3 +1,7 @@
+import {
+  ConfirmacionService
+} from '../../../../core/services/confirmacion.service';
+
 import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
 
 import { NotificacionService } from '../../../../core/services/notificacion.service';
@@ -127,6 +131,9 @@ implements OnInit {
 
   private readonly authService =
     inject(AuthService);
+
+  private readonly confirmacion =
+    inject(ConfirmacionService);
 
   private readonly snackBar =
     inject(NotificacionService);
@@ -915,9 +922,9 @@ implements OnInit {
 
   }
 
-  cambiarEstadoProducto(
+  async cambiarEstadoProducto(
     producto: Producto
-  ): void {
+  ): Promise<void> {
 
     if (!this.esAdministrador) {
 
@@ -936,6 +943,44 @@ implements OnInit {
       !idProducto
       || this.cambiandoEstadoId
         !== null
+    ) {
+      return;
+    }
+
+    const desactivar = producto.estado;
+
+    const confirmado =
+      await this.confirmacion.confirmar({
+
+        titulo: desactivar
+          ? 'Desactivar producto'
+          : 'Activar producto',
+
+        descripcion:
+          `¿Deseas ${desactivar ? 'desactivar' : 'activar'} `
+          + `${producto.nombre_producto}?`,
+
+        aviso: desactivar
+          ? 'El producto dejará de estar disponible para nuevas ventas. Se conservarán sus existencias y su historial.'
+          : 'El producto volverá a estar habilitado para la venta, sujeto a su stock y caducidad.',
+
+        textoConfirmar: desactivar
+          ? 'Desactivar'
+          : 'Activar',
+
+        tipo: desactivar
+          ? 'advertencia'
+          : 'normal',
+
+        icono: desactivar
+          ? 'block'
+          : 'inventory_2'
+      });
+
+    if (
+      !confirmado
+      || !this.esAdministrador
+      || this.cambiandoEstadoId !== null
     ) {
       return;
     }

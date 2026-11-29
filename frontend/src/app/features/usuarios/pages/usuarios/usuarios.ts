@@ -1,3 +1,7 @@
+import {
+  ConfirmacionService
+} from '../../../../core/services/confirmacion.service';
+
 import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
 
 import { NotificacionService } from '../../../../core/services/notificacion.service';
@@ -66,6 +70,9 @@ export class UsuariosComponent {
 
   private readonly usuarioService =
     inject(UsuarioService);
+
+  private readonly confirmacion =
+    inject(ConfirmacionService);
 
   private readonly snackBar =
     inject(NotificacionService);
@@ -224,9 +231,13 @@ export class UsuariosComponent {
 
   }
 
-  cambiarEstado(
+  async cambiarEstado(
     usuario: Usuario
-  ): void {
+  ): Promise<void> {
+
+    if (this.procesandoId() !== null) {
+      return;
+    }
 
     if (
       usuario.rol_usuario !==
@@ -240,12 +251,40 @@ export class UsuariosComponent {
         ? 'desactivar'
         : 'activar';
 
-    const confirmado =
-      window.confirm(
-        `¿Deseas ${accion} la cuenta de ${this.nombreCompleto(usuario)}?`
-      );
+    const desactivar = usuario.estado_usuario;
 
-    if (!confirmado) {
+    const confirmado =
+      await this.confirmacion.confirmar({
+
+        titulo: desactivar
+          ? 'Desactivar usuario'
+          : 'Activar usuario',
+
+        descripcion:
+          `¿Deseas ${accion} la cuenta de `
+          + `${this.nombreCompleto(usuario)}?`,
+
+        aviso: desactivar
+          ? 'El usuario perderá el acceso al sistema. Su historial se conservará.'
+          : 'El usuario podrá volver a iniciar sesión.',
+
+        textoConfirmar: desactivar
+          ? 'Desactivar'
+          : 'Activar',
+
+        tipo: desactivar
+          ? 'advertencia'
+          : 'normal',
+
+        icono: desactivar
+          ? 'person_off'
+          : 'person'
+      });
+
+    if (
+      !confirmado
+      || this.procesandoId() !== null
+    ) {
       return;
     }
 
@@ -288,9 +327,13 @@ export class UsuariosComponent {
 
   }
 
-  restablecerPassword(
+  async restablecerPassword(
     usuario: Usuario
-  ): void {
+  ): Promise<void> {
+
+    if (this.procesandoId() !== null) {
+      return;
+    }
 
     if (
       usuario.rol_usuario !==
@@ -300,11 +343,29 @@ export class UsuariosComponent {
     }
 
     const confirmado =
-      window.confirm(
-        `La contraseña volverá a ser el DNI de ${this.nombreCompleto(usuario)}. ¿Continuar?`
-      );
+      await this.confirmacion.confirmar({
 
-    if (!confirmado) {
+        titulo: 'Restablecer contraseña',
+
+        descripcion:
+          '¿Deseas restablecer la contraseña de '
+          + `${this.nombreCompleto(usuario)}?`,
+
+        aviso:
+          'La contraseña volverá a ser el DNI del usuario. '
+          + 'Se recomienda cambiarla después de iniciar sesión.',
+
+        textoConfirmar: 'Restablecer',
+
+        tipo: 'advertencia',
+
+        icono: 'lock_reset'
+      });
+
+    if (
+      !confirmado
+      || this.procesandoId() !== null
+    ) {
       return;
     }
 

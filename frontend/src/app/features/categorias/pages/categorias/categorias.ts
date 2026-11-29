@@ -1,3 +1,7 @@
+import {
+  ConfirmacionService
+} from '../../../../core/services/confirmacion.service';
+
 import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
 
 import { NotificacionService } from '../../../../core/services/notificacion.service';
@@ -93,6 +97,9 @@ implements OnInit {
 
   private readonly categoriaService =
     inject(CategoriaService);
+
+  private readonly confirmacion =
+    inject(ConfirmacionService);
 
   private readonly snackBar =
     inject(NotificacionService);
@@ -552,9 +559,9 @@ implements OnInit {
 
   }
 
-  cambiarEstado(
+  async cambiarEstado(
     categoria: Categoria
-  ): void {
+  ): Promise<void> {
 
     if (
       this.cambiandoEstadoId
@@ -563,6 +570,46 @@ implements OnInit {
 
       return;
 
+    }
+
+    if (this.eliminandoId !== null) {
+      return;
+    }
+
+    const desactivar = categoria.estado;
+
+    const confirmado =
+      await this.confirmacion.confirmar({
+
+        titulo: desactivar
+          ? 'Desactivar categoría'
+          : 'Activar categoría',
+
+        descripcion:
+          `¿Deseas ${desactivar ? 'desactivar' : 'activar'} `
+          + `la categoría ${categoria.nombre_categoria}?`,
+
+        aviso:
+          'Esta operación cambia el estado de la categoría '
+          + 'sin eliminar sus productos asociados.',
+
+        textoConfirmar: desactivar
+          ? 'Desactivar'
+          : 'Activar',
+
+        tipo: desactivar
+          ? 'advertencia'
+          : 'normal',
+
+        icono: 'category'
+      });
+
+    if (
+      !confirmado
+      || this.cambiandoEstadoId !== null
+      || this.eliminandoId !== null
+    ) {
+      return;
     }
 
     this.cambiandoEstadoId =
@@ -633,9 +680,16 @@ implements OnInit {
 
   }
 
-  solicitarEliminar(
+  async solicitarEliminar(
     categoria: Categoria
-  ): void {
+  ): Promise<void> {
+
+    if (
+      this.eliminandoId !== null
+      || this.cambiandoEstadoId !== null
+    ) {
+      return;
+    }
 
     const cantidadProductos =
       Number(
@@ -647,8 +701,8 @@ implements OnInit {
       cantidadProductos > 0
     ) {
 
-      this.mostrarMensaje(
-        'No se puede eliminar porque tiene '
+      this.snackBar.advertencia(
+        'No se puede eliminar la categoría porque tiene '
         + cantidadProductos
         + ' producto(s) asociado(s).'
       );
@@ -657,24 +711,38 @@ implements OnInit {
 
     }
 
-    this.categoriaAEliminar =
-      categoria;
+    const confirmado =
+      await this.confirmacion.confirmar({
 
-  }
+        titulo: 'Eliminar categoría',
 
-  cancelarEliminacion(): void {
+        descripcion:
+          `¿Deseas eliminar la categoría `
+          + `${categoria.nombre_categoria}?`,
+
+        aviso:
+          'Esta acción es permanente y no se puede deshacer. '
+          + 'Solo se permite eliminar categorías sin productos asociados.',
+
+        textoConfirmar: 'Eliminar',
+
+        tipo: 'peligro',
+
+        icono: 'delete_forever'
+      });
 
     if (
-      this.eliminandoId
-        !== null
+      !confirmado
+      || this.eliminandoId !== null
+      || this.cambiandoEstadoId !== null
     ) {
-
       return;
-
     }
 
     this.categoriaAEliminar =
-      null;
+      categoria;
+
+    this.confirmarEliminacion();
 
   }
 

@@ -1,3 +1,6 @@
+import { importProvidersFrom } from '@angular/core';
+import { MatDialogModule } from '@angular/material/dialog';
+
 import {
   ApplicationConfig,
   provideBrowserGlobalErrorListeners
@@ -25,6 +28,8 @@ import {
 export const appConfig: ApplicationConfig = {
 
   providers: [
+
+    importProvidersFrom(MatDialogModule),
 
     provideBrowserGlobalErrorListeners(),
 
