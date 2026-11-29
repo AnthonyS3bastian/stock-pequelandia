@@ -110,6 +110,31 @@
 
         </div>
 
+        <div class="resumen-venta-movil">
+
+          <div class="importe-movil">
+            <span>Total a cobrar</span>
+
+            <strong>
+              S/ {{ total | number:'1.2-2' }}
+            </strong>
+          </div>
+
+          <button
+            type="button"
+            mat-flat-button
+            class="boton-ir-cobro"
+            [disabled]="ventas.length === 0 || operacionEnCurso"
+            (click)="panelCobroMovil.scrollIntoView({ block: 'start' })">
+
+            Ir al cobro
+
+            <mat-icon>arrow_downward</mat-icon>
+
+          </button>
+
+        </div>
+
         <div class="barra-codigo">
 
           <div
@@ -323,6 +348,112 @@
             ventas.length > 0;
             else ventaVacia
           ">
+
+          <div class="carrito-movil">
+
+            <article
+              class="producto-carrito-movil"
+              *ngFor="let elemento of ventas">
+
+              <div class="cabecera-producto-movil">
+
+                <div class="icono-producto">
+                  <mat-icon>inventory_2</mat-icon>
+                </div>
+
+                <div class="identidad-producto-movil">
+
+                  <strong>
+                    {{ elemento.producto }}
+                  </strong>
+
+                  <span>
+                    {{ elemento.codigo }}
+                  </span>
+
+                  <small
+                    [class.stock-bajo]="elemento.stockDisponible <= 5">
+
+                    Stock: {{ elemento.stockDisponible }}
+
+                  </small>
+
+                </div>
+
+                <button
+                  type="button"
+                  mat-icon-button
+                  class="boton-eliminar"
+                  aria-label="Eliminar producto"
+                  [disabled]="operacionEnCurso"
+                  (click)="eliminarProducto(elemento)">
+
+                  <mat-icon>delete_outline</mat-icon>
+
+                </button>
+
+              </div>
+
+              <div class="precio-unitario-movil">
+
+                Precio unitario:
+
+                <strong>
+                  S/ {{ elemento.precio | number:'1.2-2' }}
+                </strong>
+
+              </div>
+
+              <div class="pie-producto-movil">
+
+                <div class="control-cantidad">
+
+                  <button
+                    type="button"
+                    mat-icon-button
+                    aria-label="Disminuir cantidad"
+                    [disabled]="operacionEnCurso"
+                    (click)="disminuirCantidad(elemento)">
+
+                    <mat-icon>remove</mat-icon>
+
+                  </button>
+
+                  <span>
+                    {{ elemento.cantidad }}
+                  </span>
+
+                  <button
+                    type="button"
+                    mat-icon-button
+                    aria-label="Aumentar cantidad"
+                    [disabled]="
+                      operacionEnCurso
+                      || elemento.cantidad >= elemento.stockDisponible
+                    "
+                    (click)="aumentarCantidad(elemento)">
+
+                    <mat-icon>add</mat-icon>
+
+                  </button>
+
+                </div>
+
+                <div class="subtotal-movil">
+
+                  <span>Importe</span>
+
+                  <strong>
+                    S/ {{ elemento.subtotal | number:'1.2-2' }}
+                  </strong>
+
+                </div>
+
+              </div>
+
+            </article>
+
+          </div>
 
           <table
             mat-table
@@ -559,7 +690,7 @@
 
       <mat-card class="panel panel-cobro">
 
-        <div class="total-cobro">
+        <div class="total-cobro" #panelCobroMovil>
 
           <div>
 
@@ -1382,7 +1513,7 @@
         <input
           type="checkbox"
           [(ngModel)]="imprimirComprobante"
-          [disabled]="operacionEnCurso">
+          [disabled]="operacionEnCurso || !impresoraCompatible">
 
         <span class="check-visual">
           <mat-icon>check</mat-icon>
@@ -1399,6 +1530,15 @@
         </span>
 
       </label>
+
+      @if (!impresoraCompatible) {
+
+        <p class="aviso-impresora-cobro">
+          Este navegador no admite la conexion con la impresora.
+          Puedes registrar la venta sin imprimir.
+        </p>
+
+      }
 
       @if (imprimirComprobante) {
 

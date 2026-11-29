@@ -1229,6 +1229,10 @@ implements OnInit, OnDestroy {
 
     this.actualizarEstadoImpresora();
 
+    if (!this.impresoraCompatible) {
+      this.imprimirComprobante = false;
+    }
+
     this.confirmacionVentaVisible = true;
   }
 
