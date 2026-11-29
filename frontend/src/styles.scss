@@ -683,3 +683,102 @@ body:has(.drawer-fondo-categorias) .cdk-overlay-container {
 body:has(.dialogo-cobro) .cdk-overlay-container {
   z-index: 3000;
 }
+
+// RESPONSIVE MOVIL - BASE GENERAL
+
+@media (max-width: 768px) {
+
+  :root {
+    --altura-control-movil: 44px;
+    --espacio-movil: 12px;
+  }
+
+  body {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body :is(input, textarea, select) {
+    max-width: 100%;
+  }
+
+  body :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+    textarea,
+    select
+  ) {
+    font-size: 16px;
+  }
+
+  .mat-mdc-form-field {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  section.dialogo-pequelandia {
+    min-width: 0;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  section.dialogo-pequelandia :is(
+    .acciones-modal,
+    .modal-acciones
+  ) button {
+    min-height: var(--altura-control-movil);
+    white-space: normal;
+  }
+
+  .boton-volver-drawer {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .error-campo-compartido {
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .mat-mdc-snack-bar-container
+  .notificacion-sistema {
+    margin: 8px !important;
+  }
+
+  .mat-mdc-snack-bar-container
+  .mat-mdc-snack-bar-label {
+    overflow-wrap: anywhere;
+    font-size: 13px;
+  }
+
+  .confirmacion-pequelandia
+  .mat-mdc-dialog-surface {
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+
+}
+
+@media (max-width: 480px) {
+
+  section.dialogo-pequelandia {
+    padding: 16px;
+  }
+
+  section.dialogo-pequelandia :is(
+    .encabezado-modal,
+    .modal-header
+  ) h2 {
+    font-size: 19px;
+    overflow-wrap: anywhere;
+  }
+
+  section.dialogo-pequelandia :is(
+    .encabezado-modal,
+    .modal-header
+  ) p {
+    font-size: 13px;
+  }
+
+}

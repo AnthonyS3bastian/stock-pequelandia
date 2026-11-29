@@ -1865,3 +1865,98 @@ body {
     }
   }
 }
+
+// RESPONSIVE MOVIL - NORMALIZACION DE MODULOS
+
+@media (max-width: 768px) {
+
+  body {
+
+    :is(
+      .dashboard-container,
+      .pagina-inventario,
+      .ventas-container,
+      .pagina-categorias,
+      .contenedor-reportes,
+      .usuarios-pagina
+    ) {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      padding: 12px 12px 24px;
+    }
+
+    :is(
+      .pagina-inventario,
+      .pagina-categorias
+    ) .btn-informacion {
+      min-height: 44px;
+      height: 44px;
+    }
+
+    .usuarios-pagina .campo input {
+      min-height: 44px;
+      font-size: 16px;
+    }
+
+    .usuarios-pagina .accion {
+      width: 44px;
+      height: 44px;
+    }
+
+    .usuarios-pagina .boton-principal {
+      min-height: 44px;
+    }
+
+    .drawer-fondo-categorias :is(
+      .btn-detalle,
+      .btn-cancelar,
+      .btn-guardar
+    ) {
+      min-height: 44px;
+      white-space: normal;
+    }
+
+  }
+
+}
+
+@media (max-width: 480px) {
+
+  body {
+
+    :is(
+      .dashboard-container,
+      .pagina-inventario,
+      .ventas-container,
+      .pagina-categorias,
+      .contenedor-reportes,
+      .usuarios-pagina
+    ) {
+      padding: 10px 10px 24px;
+    }
+
+    .usuarios-pagina .panel-formulario {
+      padding: 14px;
+    }
+
+    .usuarios-pagina .cabecera-listado {
+      padding: 14px;
+    }
+
+    .usuarios-pagina tbody {
+      padding: 8px;
+    }
+
+    .usuarios-pagina tbody tr {
+      padding: 12px;
+    }
+
+    .usuarios-pagina td {
+      padding: 10px 0;
+      overflow-wrap: anywhere;
+    }
+
+  }
+
+}
