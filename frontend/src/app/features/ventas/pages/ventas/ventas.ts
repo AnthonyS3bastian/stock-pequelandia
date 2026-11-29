@@ -1,3 +1,7 @@
+import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
+
+import { NotificacionService } from '../../../../core/services/notificacion.service';
+
 import {
   ChangeDetectorRef,
   Component,
@@ -42,7 +46,6 @@ import {
 } from '@angular/material/table';
 
 import {
-  MatSnackBar,
   MatSnackBarModule
 } from '@angular/material/snack-bar';
 
@@ -142,7 +145,7 @@ implements OnInit, OnDestroy {
     inject(ComprobanteTermicoService);
 
   private readonly snackBar =
-    inject(MatSnackBar);
+    inject(NotificacionService);
 
   private readonly cdr =
     inject(ChangeDetectorRef);
@@ -2353,54 +2356,9 @@ implements OnInit, OnDestroy {
     error: any,
     mensajePredeterminado: string
   ): string {
-    if (
-      error instanceof Error
-    ) {
-      return error.message
-        || mensajePredeterminado;
-    }
 
-    if (
-      error?.error?.mensaje
-    ) {
-      return error.error.mensaje;
-    }
+    return obtenerMensajeErrorComun(error, mensajePredeterminado);
 
-    if (
-      error?.error?.message
-    ) {
-      return error.error.message;
-    }
-
-    if (
-      error?.error?.errors
-    ) {
-      const errores =
-        Object.values(
-          error.error.errors
-        );
-
-      const primerError =
-        errores[0];
-
-      if (
-        Array.isArray(
-          primerError
-        )
-      ) {
-        return String(
-          primerError[0]
-        );
-      }
-
-      if (primerError) {
-        return String(
-          primerError
-        );
-      }
-    }
-
-    return mensajePredeterminado;
   }
 
   private mostrarMensaje(

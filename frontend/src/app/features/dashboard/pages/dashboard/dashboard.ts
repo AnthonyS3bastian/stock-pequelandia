@@ -1,3 +1,5 @@
+import { NotificacionService } from '../../../../core/services/notificacion.service';
+
 import {
   ChangeDetectorRef,
   Component,
@@ -35,7 +37,6 @@ import {
 } from '@angular/material/progress-spinner';
 
 import {
-  MatSnackBar,
   MatSnackBarModule
 } from '@angular/material/snack-bar';
 
@@ -90,7 +91,7 @@ implements OnInit, OnDestroy {
     inject(Router);
 
   private readonly snackBar =
-    inject(MatSnackBar);
+    inject(NotificacionService);
 
   private readonly changeDetectorRef =
     inject(ChangeDetectorRef);

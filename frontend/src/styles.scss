@@ -14,7 +14,7 @@ html {
         primary: mat.$magenta-palette,
         tertiary: mat.$violet-palette,
       ),
-      typography: Roboto,
+      typography: 'Inter Variable',
       density: 0,
     )
   );
@@ -104,7 +104,7 @@ html {
 
   --color-texto: #172033;
   --color-texto-secundario: #64748b;
-  --color-texto-suave: #8a94a6;
+  --color-texto-suave: #64748b;
 
   /* Bordes */
 
@@ -246,12 +246,12 @@ body {
     var(--fondo-aplicacion);
 
   font-family:
-    Roboto,
+    'Inter Variable',
     Arial,
     sans-serif;
 
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 15px;
+  line-height: 1.5;
 
   -webkit-font-smoothing:
     antialiased;
@@ -422,4 +422,58 @@ mat-icon {
 .notificacion-error {
   border-left-color:
     var(--color-peligro) !important;
+}
+
+/* ESTANDAR VISUAL PEQUELANDIA */
+
+:root {
+  --fuente-sistema: 'Inter Variable', Arial, sans-serif;
+
+  --texto-principal: 15px;
+  --texto-secundario: 13px;
+  --texto-pequeno: 11px;
+
+  --color-urgente: #ea580c;
+  --color-urgente-suave: #fff7ed;
+
+  --color-por-vencer: #a16207;
+  --color-por-vencer-suave: #fefce8;
+
+  --color-neutral: #64748b;
+  --color-neutral-suave: #e2e8f0;
+}
+
+input,
+textarea,
+select,
+button {
+  font-family: var(--fuente-sistema);
+}
+
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 3px;
+}
+
+.mat-mdc-snack-bar-container.notificacion-pequelandia {
+
+  --mdc-snackbar-container-color: transparent;
+
+  --mdc-snackbar-supporting-text-color:
+    var(--color-texto);
+
+  .mdc-snackbar__surface {
+    padding: 0;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  .mat-mdc-snack-bar-label {
+    padding: 0;
+  }
 }

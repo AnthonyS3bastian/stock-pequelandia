@@ -1,3 +1,7 @@
+import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
+
+import { NotificacionService } from '../../../../core/services/notificacion.service';
+
 import {
   ChangeDetectorRef,
   Component,
@@ -26,7 +30,6 @@ import {
 } from '@angular/material/progress-spinner';
 
 import {
-  MatSnackBar,
   MatSnackBarModule
 } from '@angular/material/snack-bar';
 
@@ -126,7 +129,7 @@ implements OnInit {
     inject(AuthService);
 
   private readonly snackBar =
-    inject(MatSnackBar);
+    inject(NotificacionService);
 
   private readonly cdr =
     inject(ChangeDetectorRef);
@@ -1377,40 +1380,7 @@ implements OnInit {
     mensajeDefecto: string
   ): string {
 
-    const errores =
-      error?.error?.errors;
-
-    if (
-      errores
-      && typeof errores
-        === 'object'
-    ) {
-
-      const primerError =
-        Object.values(
-          errores
-        )[0];
-
-      if (
-        Array.isArray(
-          primerError
-        )
-        && primerError.length > 0
-      ) {
-
-        return String(
-          primerError[0]
-        );
-
-      }
-
-    }
-
-    return (
-      error?.error?.mensaje
-      ?? error?.error?.message
-      ?? mensajeDefecto
-    );
+    return obtenerMensajeErrorComun(error, mensajeDefecto);
 
   }
 

@@ -1,3 +1,7 @@
+import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
+
+import { NotificacionService } from '../../../../core/services/notificacion.service';
+
 import {
   Component,
   DestroyRef,
@@ -47,7 +51,6 @@ import {
 } from '@angular/material/slide-toggle';
 
 import {
-  MatSnackBar,
   MatSnackBarModule
 } from '@angular/material/snack-bar';
 
@@ -145,7 +148,7 @@ implements OnInit, OnChanges {
     inject(ProductoService);
 
   private readonly snackBar =
-    inject(MatSnackBar);
+    inject(NotificacionService);
 
   private readonly destroyRef =
     inject(DestroyRef);
@@ -1382,39 +1385,7 @@ implements OnInit, OnChanges {
     defecto: string
   ): string {
 
-    const errores =
-      error?.error?.errors;
-
-    if (
-      errores
-      && typeof errores
-        === 'object'
-    ) {
-
-      const primero =
-        Object.values(
-          errores
-        )[0];
-
-      if (
-        Array.isArray(
-          primero
-        )
-      ) {
-
-        return String(
-          primero[0]
-        );
-
-      }
-
-    }
-
-    return (
-      error?.error?.mensaje
-      ?? error?.error?.message
-      ?? defecto
-    );
+    return obtenerMensajeErrorComun(error, defecto);
 
   }
 

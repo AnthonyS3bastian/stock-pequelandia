@@ -18,6 +18,10 @@ import {
   authInterceptor
 } from './core/interceptors/auth.interceptor';
 
+import {
+  erroresInterceptor
+} from './core/interceptors/errores.interceptor';
+
 export const appConfig: ApplicationConfig = {
 
   providers: [
@@ -28,7 +32,8 @@ export const appConfig: ApplicationConfig = {
 
     provideHttpClient(
       withInterceptors([
-        authInterceptor
+        authInterceptor,
+        erroresInterceptor
       ])
     )
 

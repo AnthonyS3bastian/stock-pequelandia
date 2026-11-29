@@ -118,6 +118,24 @@
              BOTÓN LOGIN
         =========================== -->
 
+        @if (errorLogin()) {
+
+          <div
+            class="error-login"
+            role="alert">
+
+            <strong>
+              No se pudo iniciar sesión
+            </strong>
+
+            <span>
+              {{ errorLogin() }}
+            </span>
+
+          </div>
+
+        }
+
         <button
           type="submit"
           class="btn-login"

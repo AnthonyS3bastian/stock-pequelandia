@@ -1,3 +1,5 @@
+import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
+
 import {
   ChangeDetectorRef,
   Component,
@@ -298,37 +300,7 @@ export class ReportesComponent {
     error: HttpErrorResponse
   ): string {
 
-    const mensajeBackend =
-      error.error?.mensaje;
-
-    if (
-      typeof mensajeBackend === 'string'
-      && mensajeBackend.trim() !== ''
-    ) {
-
-      return mensajeBackend;
-
-    }
-
-    if (error.status === 0) {
-
-      return 'No se pudo conectar con Laravel. Verifica que el servidor esté encendido.';
-
-    }
-
-    if (error.status === 401) {
-
-      return 'La sesión ha vencido. Vuelve a iniciar sesión.';
-
-    }
-
-    if (error.status === 403) {
-
-      return 'No tienes permiso para consultar esta información.';
-
-    }
-
-    return 'Ocurrió un error al cargar la valorización del inventario.';
+    return obtenerMensajeErrorComun(error, 'No se pudo cargar la valorización.');
 
   }
 

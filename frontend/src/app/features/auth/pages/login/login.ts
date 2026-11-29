@@ -24,6 +24,8 @@ export class Login {
   ocultarPassword = signal(true);
   cargando = signal(false);
 
+  errorLogin = signal('');
+
   loginForm = this.fb.nonNullable.group({
 
     nombre_usuario: [
@@ -54,6 +56,12 @@ export class Login {
 
   iniciarSesion(): void {
 
+    if (this.cargando()) {
+      return;
+    }
+
+    this.errorLogin.set('');
+
     if (this.loginForm.invalid) {
 
       this.loginForm.markAllAsTouched();
@@ -66,9 +74,9 @@ export class Login {
 
     this.authService.login(this.loginForm.getRawValue()).subscribe({
 
-      next: (response) => {
+      next: () => {
 
-        console.log(response);
+
 
         this.cargando.set(false);
 
@@ -80,11 +88,9 @@ export class Login {
 
         this.cargando.set(false);
 
-        console.error(error);
-
-        alert(
-          error.error?.mensaje ??
-          'Usuario o contraseña incorrectos.'
+        this.errorLogin.set(
+          error.error?.mensaje
+          ?? 'No se pudo iniciar sesión. Inténtalo nuevamente.'
         );
 
       }

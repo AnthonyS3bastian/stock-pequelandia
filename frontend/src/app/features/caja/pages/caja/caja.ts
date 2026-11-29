@@ -1,3 +1,5 @@
+import { NotificacionService } from '../../../../core/services/notificacion.service';
+
 import {
   ChangeDetectorRef,
   Component,
@@ -16,7 +18,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 import {
-  MatSnackBar,
   MatSnackBarModule
 } from '@angular/material/snack-bar';
 
@@ -57,7 +58,7 @@ export class CajaComponent implements OnInit {
 
   private readonly cajaService = inject(CajaService);
   private readonly authService = inject(AuthService);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly snackBar = inject(NotificacionService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   cargando = true;

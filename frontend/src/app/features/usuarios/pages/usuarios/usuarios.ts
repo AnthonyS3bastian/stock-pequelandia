@@ -1,3 +1,7 @@
+import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
+
+import { NotificacionService } from '../../../../core/services/notificacion.service';
+
 import {
   CommonModule
 } from '@angular/common';
@@ -27,7 +31,6 @@ import {
 } from '@angular/material/icon';
 
 import {
-  MatSnackBar,
   MatSnackBarModule
 } from '@angular/material/snack-bar';
 
@@ -65,7 +68,7 @@ export class UsuariosComponent {
     inject(UsuarioService);
 
   private readonly snackBar =
-    inject(MatSnackBar);
+    inject(NotificacionService);
 
   readonly usuarios =
     signal<Usuario[]>([]);
@@ -427,29 +430,7 @@ export class UsuariosComponent {
     error: HttpErrorResponse
   ): string {
 
-    const errores =
-      error.error?.errors as
-        Record<string, string[]> |
-        undefined;
-
-    if (errores) {
-
-      const primerError =
-        Object.values(
-          errores
-        )[0]?.[0];
-
-      if (primerError) {
-        return primerError;
-      }
-
-    }
-
-    return (
-      error.error?.mensaje ??
-      error.error?.message ??
-      'No se pudo completar la operacion.'
-    );
+    return obtenerMensajeErrorComun(error, 'No se pudo completar la operación.');
 
   }
 
