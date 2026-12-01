@@ -100,6 +100,14 @@ class StoreVentaRequest extends FormRequest
                 },
             ],
 
+            'monto_recibido' => [
+                'required',
+                'numeric',
+                'decimal:0,2',
+                'min:0.01',
+                'max:9999999999.99',
+            ],
+
             'detalles' => [
                 'required',
                 'array',
@@ -131,6 +139,21 @@ class StoreVentaRequest extends FormRequest
 
             'numero_documento.required' =>
                 'El documento del cliente es obligatorio.',
+
+            'monto_recibido.required' =>
+                'Ingrese el monto recibido del cliente.',
+
+            'monto_recibido.numeric' =>
+                'El monto recibido debe ser numerico.',
+
+            'monto_recibido.decimal' =>
+                'El monto recibido debe tener como maximo dos decimales.',
+
+            'monto_recibido.min' =>
+                'El monto recibido debe ser mayor que cero.',
+
+            'monto_recibido.max' =>
+                'El monto recibido supera el limite permitido.',
 
             'detalles.required' =>
                 'La venta debe contener al menos un producto.',

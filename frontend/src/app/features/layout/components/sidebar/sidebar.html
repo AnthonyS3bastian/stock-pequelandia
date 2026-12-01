@@ -1,98 +1,72 @@
 <aside class="sidebar">
 
-    <div class="logo">
+  <div class="logo">
 
-        <a
-            class="logo-enlace"
-            routerLink="/dashboard"
-            aria-label="Ir al Dashboard">
+    <a
+      class="logo-enlace"
+      routerLink="/dashboard"
+      aria-label="Ir a Inicio"
+      (click)="navegar()">
 
-            <img
-                class="logo-imagen"
-                src="/logo/LogoPequelandia.png"
-                alt="Pequelandia A&A">
+      <img
+        class="logo-imagen"
+        src="/logo/LogoPequelandia.png"
+        alt="Pequelandia A&A">
 
-        </a>
+    </a>
 
-    </div>
+  </div>
 
-    <mat-divider></mat-divider>
+  <div class="separador-logo"></div>
 
-    <nav
-        class="navegacion"
-        aria-label="Navegacion principal">
+  <nav
+    class="navegacion"
+    aria-label="Navegación principal">
 
-        <section class="grupo-menu">
+    @for (
+      grupo of gruposVisibles();
+      track grupo.titulo
+    ) {
 
-            <h2>
-                PRINCIPAL
-            </h2>
+      <section class="grupo-menu">
 
-            <mat-nav-list>
+        <h2>{{ grupo.titulo }}</h2>
 
-                @for (
-                    item of principal;
-                    track item.ruta
-                ) {
+        <div class="enlaces">
 
-                    <a
-                        mat-list-item
-                        [routerLink]="item.ruta"
-                        routerLinkActive="activo"
-                        [routerLinkActiveOptions]="{
-                            exact: true
-                        }">
+          @for (
+            item of grupo.items;
+            track item.ruta
+          ) {
 
-                        <mat-icon matListItemIcon>
-                            {{ item.icono }}
-                        </mat-icon>
+            <a
+              class="enlace-menu"
+              [routerLink]="item.ruta"
+              routerLinkActive="activo"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="coincidenciaRuta"
+              [attr.aria-label]="item.titulo"
+              [title]="item.titulo"
+              (click)="navegar()">
 
-                        <span matListItemTitle>
-                            {{ item.titulo }}
-                        </span>
+              <mat-icon>
+                {{ item.icono }}
+              </mat-icon>
 
-                    </a>
+              <span class="texto-menu">
+                {{ item.titulo }}
+              </span>
 
-                }
+            </a>
 
-            </mat-nav-list>
+          }
 
-        </section>
+        </div>
 
-        <section class="grupo-menu">
+      </section>
 
-            <h2>
-                GESTION
-            </h2>
+    }
 
-            <mat-nav-list>
-
-                @for (
-                    item of gestion();
-                    track item.ruta
-                ) {
-
-                    <a
-                        mat-list-item
-                        [routerLink]="item.ruta"
-                        routerLinkActive="activo">
-
-                        <mat-icon matListItemIcon>
-                            {{ item.icono }}
-                        </mat-icon>
-
-                        <span matListItemTitle>
-                            {{ item.titulo }}
-                        </span>
-
-                    </a>
-
-                }
-
-            </mat-nav-list>
-
-        </section>
-
-    </nav>
+  </nav>
 
 </aside>

@@ -1,3 +1,9 @@
+import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
+
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
+import { NotificacionService } from '../../../../core/services/notificacion.service';
+
 import {
     CommonModule
 } from '@angular/common';
@@ -30,7 +36,6 @@ import {
 } from '@angular/material/progress-spinner';
 
 import {
-    MatSnackBar,
     MatSnackBarModule
 } from '@angular/material/snack-bar';
 
@@ -43,13 +48,25 @@ import {
 } from '../detalle-venta-reporte/detalle-venta-reporte';
 
 import {
+    RankingProductosComponent
+} from '../ranking-productos/ranking-productos';
+
+import {
+    AccionesReporteComponent
+} from '../acciones-reporte/acciones-reporte';
+
+import {
+    ReporteExportable
+} from '../../services/reporte-exportacion.service';
+
+import {
     GraficoVentasComponent,
     PuntoGraficoVentas
 } from '../grafico-ventas/grafico-ventas';
 
 import {
     MejorDiaReporte,
-    ProductoMasVendidoReporte,
+    ProductoRankingReporte,
     ReporteService,
     UltimaVentaReporte,
     VentaPorDiaReporte,
@@ -60,6 +77,7 @@ import {
     selector: 'app-reporte-semanal',
     standalone: true,
     imports: [
+    EstadoVistaComponent,
         CommonModule,
         FormsModule,
         MatCardModule,
@@ -68,7 +86,9 @@ import {
         MatSnackBarModule,
         MatTableModule,
         GraficoVentasComponent,
-        DetalleVentaReporteComponent
+        DetalleVentaReporteComponent,
+        RankingProductosComponent,
+        AccionesReporteComponent
     ],
     templateUrl: './reporte-semanal.html',
     styleUrl: './reporte-semanal.scss'
@@ -80,7 +100,7 @@ implements OnInit {
         inject(ReporteService);
 
     private readonly snackBar =
-        inject(MatSnackBar);
+        inject(NotificacionService);
 
     private readonly changeDetectorRef =
         inject(ChangeDetectorRef);
@@ -107,9 +127,8 @@ implements OnInit {
         MejorDiaReporte | null =
             null;
 
-    productoMasVendido:
-        ProductoMasVendidoReporte | null =
-            null;
+    rankingProductos:
+        ProductoRankingReporte[] = [];
 
     ventasPorUsuario:
         VentaPorUsuarioReporte[] = [];
@@ -128,6 +147,10 @@ implements OnInit {
             null;
 
     cargando = false;
+
+    errorCargaReporte = '';
+
+    reporteExportable: ReporteExportable | null = null;
 
     columnasDias: string[] = [
         'dia',
@@ -194,6 +217,10 @@ implements OnInit {
             return;
         }
 
+        this.errorCargaReporte = '';
+
+        this.reporteExportable = null;
+
         this.cargando = true;
 
         this.changeDetectorRef
@@ -258,8 +285,8 @@ implements OnInit {
                     this.mejorDia =
                         reporte.mejor_dia;
 
-                    this.productoMasVendido =
-                        reporte.producto_mas_vendido;
+                    this.rankingProductos =
+                        reporte.ranking_productos ?? [];
 
                     this.ventasPorUsuario =
                         reporte.ventas_por_usuario;
@@ -290,6 +317,8 @@ implements OnInit {
                     this.ventaSeleccionada =
                         null;
 
+                    this.reporteExportable = reporte;
+
                     this.changeDetectorRef
                         .detectChanges();
                 },
@@ -297,13 +326,11 @@ implements OnInit {
                 error: error => {
                     this.limpiarReporte();
 
-                    const mensaje =
-                        error?.error?.mensaje
-                        ?? 'No se pudo cargar el reporte semanal.';
-
-                    this.mostrarMensaje(
-                        mensaje
-                    );
+                    this.errorCargaReporte =
+                        obtenerMensajeErrorComun(
+                            error,
+                            ''
+                        );
 
                     this.changeDetectorRef
                         .detectChanges();
@@ -324,6 +351,8 @@ implements OnInit {
     }
 
     private limpiarReporte(): void {
+
+        this.reporteExportable = null;
         this.inicioSemana = '';
         this.finSemana = '';
         this.totalVendido = 0;
@@ -336,7 +365,7 @@ implements OnInit {
         this.metaCumplida = false;
         this.diasMetaCumplida = 0;
         this.mejorDia = null;
-        this.productoMasVendido = null;
+        this.rankingProductos = [];
         this.ventasPorUsuario = [];
         this.ventasPorDia = [];
         this.ultimasVentas = [];

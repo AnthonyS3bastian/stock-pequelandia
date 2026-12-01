@@ -1,0 +1,1360 @@
+<div class="caja-pagina">
+
+  <header class="cabecera">
+
+    <div>
+      <h1>{{ esAdministrador ? 'Caja' : 'Mi caja' }}</h1>
+      <p>Control del efectivo durante cada turno de atención.</p>
+    </div>
+
+    @if (!cargando && !errorCarga) {
+
+      @if (jornadaPendiente) {
+
+        <div class="estado-caja cerrada">
+          <mat-icon>warning</mat-icon>
+          Cierre pendiente
+        </div>
+
+      } @else if (turnoOcupado) {
+
+        <div class="estado-caja cerrada">
+          <mat-icon>lock</mat-icon>
+          Turno ocupado
+        </div>
+
+      } @else if (cajaAbierta) {
+
+        <div class="estado-caja abierta">
+          <span class="punto"></span>
+          Caja abierta
+        </div>
+
+      } @else {
+
+        <div class="estado-caja cerrada">
+          <span class="punto"></span>
+          Sin caja abierta
+        </div>
+
+      }
+    }
+
+  </header>
+
+  @if (cargando) {
+
+    <app-estado-vista
+      tipo="carga"
+      titulo="Cargando Caja..."
+      descripcion="Consultando el estado del turno."
+      [panel]="true">
+    </app-estado-vista>
+
+  } @else if (errorCarga) {
+
+    <app-estado-vista
+      tipo="error"
+      titulo="No se pudo consultar Caja"
+      [descripcion]="mensajeErrorCarga"
+      accion="Reintentar"
+      [panel]="true"
+      (accionSolicitada)="cargarCaja()">
+    </app-estado-vista>
+
+  } @else {
+
+    @if (turnoOcupado) {
+
+      <section class="apertura">
+
+        <div class="apertura-icono">
+          <mat-icon>lock</mat-icon>
+        </div>
+
+        <div class="apertura-contenido">
+
+          <span class="etiqueta">TURNO OCUPADO</span>
+
+          <h2>Existe un turno activo</h2>
+
+          <p>
+            Responsable:
+            <strong>{{ responsableTurno }}</strong>
+          </p>
+
+          @if (jornadaPendiente) {
+
+            <p>
+              La caja pertenece a una jornada anterior.
+              Solicita al responsable o al administrador
+              que realice su cierre.
+            </p>
+
+          } @else {
+
+            <p>
+              Debes esperar a que finalice el turno
+              actual para abrir tu propia caja.
+            </p>
+
+          }
+
+          <button
+            type="button"
+            mat-stroked-button
+            (click)="cargarCaja()">
+
+            <mat-icon>refresh</mat-icon>
+            Actualizar estado
+
+          </button>
+
+        </div>
+
+      </section>
+
+    } @else if (!cajaAbierta) {
+
+      <section class="apertura">
+
+        <div class="apertura-icono">
+          <mat-icon>point_of_sale</mat-icon>
+        </div>
+
+        <div class="apertura-contenido">
+
+          <span class="etiqueta">INICIO DE TURNO</span>
+
+          <h2>Abrir caja</h2>
+
+          <p>
+            Cuenta el dinero disponible antes
+            de comenzar a atender.
+            Serás responsable del efectivo
+            durante este turno.
+          </p>
+
+          <mat-form-field
+            appearance="outline"
+            class="campo-monto">
+
+            <mat-label>Monto inicial</mat-label>
+
+            <span matTextPrefix>S/&nbsp;</span>
+
+            <input
+              matInput
+              type="number"
+              min="0"
+              step="0.01"
+              inputmode="decimal"
+              [(ngModel)]="montoInicial"
+              [disabled]="procesando"
+              (keyup.enter)="abrirCaja()">
+
+          </mat-form-field>
+            @if (mensajeMontoCaja(montoInicial, 0)) {
+
+              <p class="error-campo-compartido" role="alert">
+                {{ mensajeMontoCaja(montoInicial, 0) }}
+              </p>
+
+            }
+
+          <button
+            type="button"
+            mat-flat-button
+            class="boton-principal"
+            [disabled]="
+              procesando ||
+              !puedeAbrir ||
+              montoInicial === null ||
+              montoInicial < 0
+            "
+            (click)="abrirCaja()">
+
+            <mat-icon>lock_open</mat-icon>
+
+            {{ procesando ? 'Abriendo...' : 'Abrir caja' }}
+
+          </button>
+
+        </div>
+
+      </section>
+
+    } @else {
+
+      @if (jornadaPendiente) {
+
+        <section class="panel" style="margin-bottom: 15px">
+
+          <header class="panel-header">
+
+            <mat-icon style="color: #b45309">
+              warning
+            </mat-icon>
+
+            <div style="flex: 1">
+
+              <h2>Jornada anterior pendiente</h2>
+
+              <p>
+                Debes finalizar esta caja antes de
+                continuar registrando operaciones.
+              </p>
+
+            </div>
+
+          </header>
+
+        </section>
+
+      }
+
+      @if (!esResponsable && esAdministrador) {
+
+        <section class="panel" style="margin-bottom: 15px">
+
+          <header class="panel-header">
+
+            <mat-icon>visibility</mat-icon>
+
+            <div style="flex: 1">
+
+              <h2>Supervisión administrativa</h2>
+
+              <p>
+                Este turno pertenece a otro trabajador.
+                Puedes supervisar la caja y registrar
+                devoluciones, pero no realizar ventas.
+              </p>
+
+            </div>
+
+          </header>
+
+        </section>
+
+      }
+
+      <section class="informacion-apertura">
+
+        <div>
+          <span>Caja actual</span>
+          <strong>#{{ caja?.id_caja }}</strong>
+        </div>
+
+        <div>
+          <span>Apertura</span>
+          <strong>
+            {{ formatearFechaHora(caja?.fecha_apertura) }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Responsable del turno</span>
+          <strong>
+            {{ caja ? nombreUsuarioCaja(caja) : '-' }}
+          </strong>
+        </div>
+
+      </section>
+
+      @if (resumen) {
+
+        <section class="tarjetas-resumen">
+
+          <article>
+
+            <span class="icono inicial">
+              <mat-icon>savings</mat-icon>
+            </span>
+
+            <div>
+              <small>Monto inicial</small>
+
+              <strong>
+                {{ formatearMoneda(resumen.monto_inicial) }}
+              </strong>
+            </div>
+
+          </article>
+
+          <article>
+
+            <span class="icono ventas">
+              <mat-icon>shopping_cart</mat-icon>
+            </span>
+
+            <div>
+              <small>Ventas cobradas</small>
+
+              <strong>
+                {{ formatearMoneda(resumen.total_ventas) }}
+              </strong>
+            </div>
+
+          </article>
+
+          <article>
+
+            <span class="icono ingresos">
+              <mat-icon>add_circle</mat-icon>
+            </span>
+
+            <div>
+              <small>Otros ingresos</small>
+
+              <strong>
+                {{ formatearMoneda(resumen.otros_ingresos) }}
+              </strong>
+            </div>
+
+          </article>
+
+          <article>
+
+            <span class="icono egresos">
+              <mat-icon>remove_circle</mat-icon>
+            </span>
+
+            <div>
+              <small>Egresos y devoluciones</small>
+
+              <strong>
+                {{ formatearMoneda(resumen.total_egresos) }}
+              </strong>
+            </div>
+
+          </article>
+
+        </section>
+
+        <section class="efectivo-esperado">
+
+          <div>
+
+            <span>Efectivo esperado</span>
+
+            <p>
+              Monto inicial + ventas cobradas + ingresos
+              − egresos y devoluciones
+            </p>
+
+          </div>
+
+          <strong>
+            {{ formatearMoneda(resumen.efectivo_esperado) }}
+          </strong>
+
+        </section>
+
+      }
+
+      <section class="acciones-caja">
+
+        <button
+          type="button"
+          mat-stroked-button
+          [disabled]="procesando"
+          (click)="cargarCaja()">
+
+          <mat-icon>refresh</mat-icon>
+          Actualizar
+
+        </button>
+
+        @if (puedeRegistrarMovimiento) {
+
+          <button
+            type="button"
+            mat-stroked-button
+            class="boton-ingreso"
+            [disabled]="procesando"
+            (click)="abrirMovimiento('INGRESO')">
+
+            <mat-icon>add</mat-icon>
+            Registrar ingreso
+
+          </button>
+
+          <button
+            type="button"
+            mat-stroked-button
+            class="boton-egreso"
+            [disabled]="procesando"
+            (click)="abrirMovimiento('EGRESO')">
+
+            <mat-icon>remove</mat-icon>
+            Registrar egreso
+
+          </button>
+
+        }
+
+        @if (puedeCerrar) {
+
+          <button
+            type="button"
+            mat-flat-button
+            class="boton-cerrar"
+            [disabled]="procesando"
+            (click)="abrirCierre()">
+
+            <mat-icon>lock</mat-icon>
+
+            {{
+              cierreExcepcional
+                ? 'Cierre excepcional'
+                : 'Finalizar turno'
+            }}
+
+          </button>
+
+        }
+
+      </section>
+
+      <div class="columnas">
+
+        <section class="panel">
+
+          <header class="panel-header">
+
+            <div>
+              <h2>Ventas del turno</h2>
+
+              <p>
+                Operaciones registradas y anuladas
+                de esta caja.
+              </p>
+            </div>
+
+            <span class="contador">
+              {{ ventas.length }}
+            </span>
+
+          </header>
+
+          @if (ventas.length === 0) {
+
+            <app-estado-vista
+              tipo="vacio"
+              icono="receipt_long"
+              titulo="Todavía no hay ventas"
+              descripcion="Las ventas del turno aparecerán aquí."
+              [compacto]="true">
+            </app-estado-vista>
+
+          } @else {
+
+            <div class="lista">
+
+              @for (venta of ventas; track venta.id_venta) {
+
+                <article class="fila-movimiento">
+
+                  <span
+                    class="circulo venta"
+                    [style.background]="
+                      venta.estado_venta === 'ANULADA'
+                        ? '#e2e8f0'
+                        : null
+                    "
+                    [style.color]="
+                      venta.estado_venta === 'ANULADA'
+                        ? '#64748b'
+                        : null
+                    ">
+
+                    <mat-icon>
+                      {{
+                        venta.estado_venta === 'ANULADA'
+                          ? 'receipt_long'
+                          : 'shopping_bag'
+                      }}
+                    </mat-icon>
+
+                  </span>
+
+                  <div class="datos">
+
+                    <strong>
+                      {{ venta.numero_comprobante }}
+                    </strong>
+
+                    <small>
+                      {{ formatearFechaHora(venta.fecha_venta) }}
+                      · {{ venta.usuario }}
+                    </small>
+
+                    <span
+                      class="insignia"
+                      [class.abierta]="
+                        venta.estado_venta === 'REGISTRADA'
+                      "
+                      style="margin-top: 5px">
+
+                      {{ venta.estado_venta }}
+
+                    </span>
+
+                    <div style="margin-top: 8px">
+
+                      <app-copia-nota
+                        texto="Copia"
+                        [numero]="venta.numero_comprobante"
+                        [deshabilitada]="
+                          venta.estado_venta !== 'REGISTRADA'
+                          || procesando
+                        ">
+                      </app-copia-nota>
+
+                    </div>
+
+                    @if (venta.estado_venta === 'ANULADA') {
+
+                      <small
+                        style="white-space: normal; margin-top: 5px">
+
+                        Anulada por:
+                        {{ venta.usuario_anulacion || 'Usuario' }}
+
+                        @if (venta.fecha_anulacion) {
+
+                          ·
+                          {{
+                            formatearFechaHora(
+                              venta.fecha_anulacion
+                            )
+                          }}
+
+                        }
+
+                      </small>
+
+                      @if (venta.id_caja_reembolso) {
+
+                        <small>
+                          Reembolso en caja
+                          #{{ venta.id_caja_reembolso }}
+                        </small>
+
+                      }
+
+                    }
+
+                  </div>
+
+                  @if (venta.estado_venta === 'ANULADA') {
+
+                    <strong
+                      class="monto"
+                      style="
+                        color: #94a3b8;
+                        text-decoration: line-through;
+                      ">
+
+                      {{ formatearMoneda(venta.total_venta) }}
+
+                    </strong>
+
+                  } @else {
+
+                    <strong class="monto positivo">
+                      + {{ formatearMoneda(venta.total_venta) }}
+                    </strong>
+
+                  }
+
+                </article>
+
+              }
+
+            </div>
+
+          }
+
+        </section>
+
+        <section class="panel">
+
+          <header class="panel-header">
+
+            <div>
+              <h2>Otros movimientos</h2>
+
+              <p>
+                Ingresos, egresos y devoluciones del turno.
+              </p>
+            </div>
+
+            <span class="contador">
+              {{ movimientos.length }}
+            </span>
+
+          </header>
+
+          @if (movimientos.length === 0) {
+
+            <app-estado-vista
+              tipo="vacio"
+              icono="swap_vert"
+              titulo="Sin otros movimientos"
+              descripcion="Los movimientos de efectivo aparecerán aquí."
+              [compacto]="true">
+            </app-estado-vista>
+
+          } @else {
+
+            <div class="lista">
+
+              @for (
+                movimiento of movimientos;
+                track movimiento.id_movimiento_caja
+              ) {
+
+                <article class="fila-movimiento">
+
+                  <span
+                    class="circulo"
+                    [class.ingreso]="
+                      movimiento.tipo_movimiento === 'INGRESO'
+                    "
+                    [class.egreso]="
+                      movimiento.tipo_movimiento === 'EGRESO'
+                    ">
+
+                    <mat-icon>
+                      {{
+                        movimiento.origen_movimiento === 'ANULACION'
+                          ? 'assignment_return'
+                          : movimiento.tipo_movimiento === 'INGRESO'
+                            ? 'south_west'
+                            : 'north_east'
+                      }}
+                    </mat-icon>
+
+                  </span>
+
+                  <div class="datos">
+
+                    <strong>
+                      {{ movimiento.concepto_movimiento }}
+                    </strong>
+
+                    <small>
+
+                      {{
+                        formatearFechaHora(
+                          movimiento.fecha_movimiento
+                        )
+                      }}
+
+                      ·
+                      {{ movimiento.usuario?.nombre_usuario || 'Usuario' }}
+
+                    </small>
+
+                    @if (
+                      movimiento.origen_movimiento === 'ANULACION'
+                    ) {
+
+                      <span
+                        class="insignia"
+                        style="margin-top: 5px">
+
+                        DEVOLUCIÓN
+
+                      </span>
+
+                    }
+
+                    @if (movimiento.observacion_movimiento) {
+
+                      <small style="white-space: normal">
+
+                        {{ movimiento.observacion_movimiento }}
+
+                      </small>
+
+                    }
+
+                  </div>
+
+                  <strong
+                    class="monto"
+                    [class.positivo]="
+                      movimiento.tipo_movimiento === 'INGRESO'
+                    "
+                    [class.negativo]="
+                      movimiento.tipo_movimiento === 'EGRESO'
+                    ">
+
+                    {{
+                      movimiento.tipo_movimiento === 'INGRESO'
+                        ? '+'
+                        : '-'
+                    }}
+
+                    {{ formatearMoneda(movimiento.monto_movimiento) }}
+
+                  </strong>
+
+                </article>
+
+              }
+
+            </div>
+
+          }
+
+        </section>
+
+      </div>
+
+    }
+
+    @if (esAdministrador) {
+
+      <section class="historial">
+
+        <header class="panel-header">
+
+          <div>
+            <h2>Historial de cajas</h2>
+            <p>Turnos y resultados de cierre.</p>
+          </div>
+
+        </header>
+
+        @if (cargandoHistorial) {
+
+          <app-estado-vista
+            tipo="carga"
+            titulo="Cargando historial..."
+            [compacto]="true">
+          </app-estado-vista>
+
+        } @else if (errorHistorial) {
+
+          <app-estado-vista
+            tipo="error"
+            titulo="No se pudo consultar el historial"
+            [descripcion]="errorHistorial"
+            accion="Reintentar"
+            [compacto]="true"
+            (accionSolicitada)="cargarHistorial()">
+          </app-estado-vista>
+
+        } @else if (historial.length === 0) {
+
+          <app-estado-vista
+            tipo="vacio"
+            icono="history"
+            titulo="Sin historial"
+            descripcion="Aquí aparecerán los turnos registrados."
+            [compacto]="true">
+          </app-estado-vista>
+
+        } @else {
+
+          <div class="historial-movil">
+
+            @for (
+              item of historial;
+              track item.caja.id_caja
+            ) {
+
+              <article class="caja-card-movil">
+
+                <header class="caja-card-header">
+
+                  <div>
+                    <span>Turno de caja</span>
+                    <strong>#{{ item.caja.id_caja }}</strong>
+                  </div>
+
+                  <span
+                    class="insignia"
+                    [class.abierta]="item.caja.estado_caja === 'ABIERTA'">
+
+                    {{ item.caja.estado_caja }}
+
+                  </span>
+
+                </header>
+
+                <div class="caja-responsable-movil">
+
+                  <strong>
+                    {{ nombreUsuarioCaja(item.caja) }}
+                  </strong>
+
+                  <small>
+                    {{ formatearFechaHora(item.caja.fecha_apertura) }}
+                  </small>
+
+                </div>
+
+                <div class="caja-importes-movil">
+
+                  <div>
+                    <span>Efectivo esperado</span>
+
+                    <strong class="esperado">
+                      {{ formatearMoneda(item.resumen.efectivo_esperado) }}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Efectivo contado</span>
+
+                    <strong>
+                      @if (item.caja.estado_caja === 'CERRADA') {
+                        {{ formatearMoneda(item.resumen.efectivo_contado) }}
+                      } @else {
+                        -
+                      }
+                    </strong>
+                  </div>
+
+                </div>
+
+                <div class="caja-resultado-movil">
+
+                  @if (item.caja.estado_caja === 'CERRADA') {
+
+                    <span
+                      class="resultado"
+                      [ngClass]="claseResultado(item.resumen.resultado_cierre)">
+
+                      {{ item.resumen.resultado_cierre }}
+                      ·
+                      {{ formatearMoneda(item.resumen.diferencia) }}
+
+                    </span>
+
+                  } @else {
+
+                    <span class="texto-suave">
+                      Turno en curso
+                    </span>
+
+                  }
+
+                </div>
+
+                <details class="caja-detalle-movil">
+
+                  <summary>
+
+                    Ver detalle del turno
+
+                    <mat-icon>expand_more</mat-icon>
+
+                  </summary>
+
+                  <div class="caja-datos-historial">
+
+                    <div>
+                      <span>Apertura</span>
+                      <strong>
+                        {{ formatearFechaHora(item.caja.fecha_apertura) }}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Cierre</span>
+                      <strong>
+                        {{ formatearFechaHora(item.caja.fecha_cierre) }}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Cerrado por</span>
+                      <strong>
+                        {{ item.caja.usuario_cierre?.nombre_usuario || '-' }}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Monto inicial</span>
+                      <strong>
+                        {{ formatearMoneda(item.resumen.monto_inicial) }}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Ventas</span>
+                      <strong>
+                        {{ formatearMoneda(item.resumen.total_ventas) }}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Egresos</span>
+                      <strong>
+                        {{ formatearMoneda(item.resumen.total_egresos) }}
+                      </strong>
+                    </div>
+
+                    <div class="motivo-cierre-movil">
+                      <span>Motivo excepcional</span>
+                      <strong>
+                        {{ item.caja.motivo_cierre || '-' }}
+                      </strong>
+                    </div>
+
+                  </div>
+
+                </details>
+
+              </article>
+
+            }
+
+          </div>
+
+          <div class="tabla-contenedor">
+
+            <table>
+
+              <thead>
+
+                <tr>
+                  <th>Caja</th>
+                  <th>Apertura</th>
+                  <th>Responsable</th>
+                  <th>Cierre</th>
+                  <th>Cerrado por</th>
+                  <th>Inicial</th>
+                  <th>Ventas</th>
+                  <th>Egresos</th>
+                  <th>Esperado</th>
+                  <th>Contado</th>
+                  <th>Estado</th>
+                  <th>Diferencia</th>
+                  <th>Motivo excepcional</th>
+                </tr>
+
+              </thead>
+
+              <tbody>
+
+                @for (
+                  item of historial;
+                  track item.caja.id_caja
+                ) {
+
+                  <tr>
+
+                    <td>#{{ item.caja.id_caja }}</td>
+
+                    <td>
+                      {{ formatearFechaHora(item.caja.fecha_apertura) }}
+                    </td>
+
+                    <td>
+                      {{ nombreUsuarioCaja(item.caja) }}
+                    </td>
+
+                    <td>
+                      {{ formatearFechaHora(item.caja.fecha_cierre) }}
+                    </td>
+
+                    <td>
+                      {{ item.caja.usuario_cierre?.nombre_usuario || '-' }}
+                    </td>
+
+                    <td>
+                      {{ formatearMoneda(item.resumen.monto_inicial) }}
+                    </td>
+
+                    <td>
+                      {{ formatearMoneda(item.resumen.total_ventas) }}
+                    </td>
+
+                    <td>
+                      {{ formatearMoneda(item.resumen.total_egresos) }}
+                    </td>
+
+                    <td class="esperado">
+                      {{ formatearMoneda(item.resumen.efectivo_esperado) }}
+                    </td>
+
+                    <td>
+
+                      @if (item.caja.estado_caja === 'CERRADA') {
+
+                        {{ formatearMoneda(item.resumen.efectivo_contado) }}
+
+                      } @else {
+
+                        -
+
+                      }
+
+                    </td>
+
+                    <td>
+
+                      <span
+                        class="insignia"
+                        [class.abierta]="
+                          item.caja.estado_caja === 'ABIERTA'
+                        ">
+
+                        {{ item.caja.estado_caja }}
+
+                      </span>
+
+                    </td>
+
+                    <td>
+
+                      @if (item.caja.estado_caja === 'CERRADA') {
+
+                        <span
+                          class="resultado"
+                          [ngClass]="
+                            claseResultado(
+                              item.resumen.resultado_cierre
+                            )
+                          ">
+
+                          {{ item.resumen.resultado_cierre }}
+
+                          ·
+
+                          {{ formatearMoneda(item.resumen.diferencia) }}
+
+                        </span>
+
+                      } @else {
+
+                        <span class="texto-suave">
+                          En curso
+                        </span>
+
+                      }
+
+                    </td>
+
+                    <td>
+                      {{ item.caja.motivo_cierre || '-' }}
+                    </td>
+
+                  </tr>
+
+                }
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        }
+
+      </section>
+
+    }
+
+  }
+
+</div>
+
+<!-- REGISTRO DE MOVIMIENTOS -->
+
+@if (
+  mostrarFormularioMovimiento
+  && puedeRegistrarMovimiento
+) {
+
+  <div class="modal-fondo">
+
+    <section class="dialogo-pequelandia modal">
+
+      <header class="modal-header">
+
+        <span
+          class="modal-icono"
+          [class.ingreso]="tipoMovimiento === 'INGRESO'"
+          [class.egreso]="tipoMovimiento === 'EGRESO'">
+
+          <mat-icon>
+            {{ tipoMovimiento === 'INGRESO' ? 'add' : 'remove' }}
+          </mat-icon>
+
+        </span>
+
+        <div>
+
+          <h2>
+            {{
+              tipoMovimiento === 'INGRESO'
+                ? 'Registrar ingreso'
+                : 'Registrar egreso'
+            }}
+          </h2>
+
+          <p>Registra un movimiento adicional de efectivo.</p>
+
+        </div>
+
+      </header>
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>Concepto</mat-label>
+
+        <input
+          matInput
+          maxlength="150"
+          autocomplete="off"
+          [(ngModel)]="conceptoMovimiento">
+
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>Monto</mat-label>
+
+        <span matTextPrefix>S/&nbsp;</span>
+
+        <input
+          matInput
+          type="number"
+          min="0.01"
+          step="0.01"
+          inputmode="decimal"
+          [(ngModel)]="montoMovimiento">
+
+      </mat-form-field>
+            @if (mensajeMontoCaja(montoMovimiento, 0.01)) {
+
+              <p class="error-campo-compartido" role="alert">
+                {{ mensajeMontoCaja(montoMovimiento, 0.01) }}
+              </p>
+
+            }
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>Observación opcional</mat-label>
+
+        <textarea
+          matInput
+          rows="3"
+          maxlength="255"
+          [(ngModel)]="observacionMovimiento">
+        </textarea>
+
+      </mat-form-field>
+
+      <div class="modal-acciones">
+
+        <button
+          mat-stroked-button
+          [disabled]="procesando"
+          (click)="cerrarFormularioMovimiento()">
+
+          Cancelar
+
+        </button>
+
+        <button
+          mat-flat-button
+          class="boton-principal"
+          [disabled]="procesando"
+          (click)="registrarMovimiento()">
+
+          <mat-icon>save</mat-icon>
+          Guardar movimiento
+
+        </button>
+
+      </div>
+
+    </section>
+
+  </div>
+
+}
+
+<!-- CIERRE DE TURNO -->
+
+@if (mostrarCierre && puedeCerrar && resumen) {
+
+  <div class="modal-fondo">
+
+    <section class="dialogo-pequelandia modal">
+
+      <header class="modal-header">
+
+        <span class="modal-icono cierre">
+          <mat-icon>lock</mat-icon>
+        </span>
+
+        <div>
+
+          <h2>
+            {{
+              cierreExcepcional
+                ? 'Cierre excepcional'
+                : 'Finalizar turno'
+            }}
+          </h2>
+
+          <p>
+            Cuenta el efectivo físico antes de confirmar.
+          </p>
+
+        </div>
+
+      </header>
+
+      <div class="resumen-cierre">
+
+        <div>
+          <span>Monto inicial</span>
+          <strong>
+            {{ formatearMoneda(resumen.monto_inicial) }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Ventas cobradas</span>
+          <strong>
+            {{ formatearMoneda(resumen.total_ventas) }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Ingresos</span>
+          <strong>
+            {{ formatearMoneda(resumen.otros_ingresos) }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Egresos y devoluciones</span>
+          <strong>
+            {{ formatearMoneda(resumen.total_egresos) }}
+          </strong>
+        </div>
+
+      </div>
+
+      <div class="esperado-cierre">
+
+        <span>Efectivo esperado</span>
+
+        <strong>
+          {{ formatearMoneda(resumen.efectivo_esperado) }}
+        </strong>
+
+      </div>
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>Efectivo contado</mat-label>
+
+        <span matTextPrefix>S/&nbsp;</span>
+
+        <input
+          matInput
+          type="number"
+          min="0"
+          step="0.01"
+          inputmode="decimal"
+          [(ngModel)]="efectivoContado">
+
+      </mat-form-field>
+            @if (mensajeMontoCaja(efectivoContado, 0)) {
+
+              <p class="error-campo-compartido" role="alert">
+                {{ mensajeMontoCaja(efectivoContado, 0) }}
+              </p>
+
+            }
+
+      @if (cierreExcepcional) {
+
+        <mat-form-field appearance="outline">
+
+          <mat-label>Motivo del cierre excepcional</mat-label>
+
+          <textarea
+            matInput
+            rows="3"
+            required
+            maxlength="255"
+            [(ngModel)]="motivoCierre"
+            placeholder="Indique por qué finaliza el turno de otro usuario">
+          </textarea>
+
+        </mat-form-field>
+
+      }
+
+      <div
+        class="diferencia-previa"
+        [class.cuadrada]="
+          efectivoContado !== null &&
+          calcularDiferenciaPrevia() === 0
+        "
+        [class.sobrante]="
+          efectivoContado !== null &&
+          calcularDiferenciaPrevia() > 0
+        "
+        [class.faltante]="
+          efectivoContado !== null &&
+          calcularDiferenciaPrevia() < 0
+        ">
+
+        <span>Resultado previsto</span>
+
+        <strong>
+          {{ textoDiferenciaPrevia() }}
+        </strong>
+
+      </div>
+
+      <div class="modal-acciones">
+
+        <button
+          mat-stroked-button
+          [disabled]="procesando"
+          (click)="cancelarCierre()">
+
+          Cancelar
+
+        </button>
+
+        <button
+          mat-flat-button
+          class="boton-cerrar-confirmar"
+          [disabled]="
+            procesando ||
+            efectivoContado === null ||
+            efectivoContado < 0 ||
+            (cierreExcepcional && !motivoCierre.trim())
+          "
+          (click)="cerrarCaja()">
+
+          <mat-icon>lock</mat-icon>
+          Confirmar cierre
+
+        </button>
+
+      </div>
+
+    </section>
+
+  </div>
+
+}

@@ -35,22 +35,32 @@
 
     @if (cargando) {
 
-        <div class="cargando-reporte">
+        <app-estado-vista
+          tipo="carga"
+          titulo="Cargando reporte diario..."
+          descripcion="Consultando las ventas del período."
+          [panel]="true">
+        </app-estado-vista>
 
-            <mat-spinner diameter="42">
-            </mat-spinner>
+    } @else if (errorCargaReporte) {
 
-            <span>
-                Cargando reporte diario...
-            </span>
+        <app-estado-vista
+            tipo="error"
+            titulo="No se pudo cargar el reporte diario"
+            [descripcion]="errorCargaReporte"
+            accion="Reintentar"
+            [panel]="true"
+            (accionSolicitada)="cargarReporteDiario()">
+        </app-estado-vista>
 
-        </div>
+    } @else {
 
-    }
+    <div class="contenido-diario">
 
-    <div
-        class="contenido-diario"
-        [class.contenido-cargando]="cargando">
+        <app-acciones-reporte
+            [reporte]="reporteExportable"
+            [cargando]="cargando">
+        </app-acciones-reporte>
 
         <div class="grid-resumen">
 
@@ -82,33 +92,7 @@
 
             </mat-card>
 
-            <mat-card class="tarjeta-resumen">
-
-                <mat-card-content>
-
-                    <div class="icono-resumen">
-                        <mat-icon>shopping_bag</mat-icon>
-                    </div>
-
-                    <div>
-
-                        <span class="etiqueta">
-                            Costo estimado
-                        </span>
-
-                        <strong>
-                            S/
-                            {{
-                                costoEstimado
-                                    | number:'1.2-2'
-                            }}
-                        </strong>
-
-                    </div>
-
-                </mat-card-content>
-
-            </mat-card>
+            
 
             <mat-card class="tarjeta-resumen">
 
@@ -121,7 +105,7 @@
                     <div>
 
                         <span class="etiqueta">
-                            Ganancia estimada
+                            Ganancia bruta
                         </span>
 
                         <strong>
@@ -173,7 +157,7 @@
                     <div>
 
                         <span class="etiqueta">
-                            Productos vendidos
+                            Unidades vendidas
                         </span>
 
                         <strong>
@@ -186,41 +170,41 @@
 
             </mat-card>
 
-            <mat-card class="tarjeta-resumen">
-
-                <mat-card-content>
-
-                    <div class="icono-resumen">
-                        <mat-icon>calculate</mat-icon>
-                    </div>
-
-                    <div>
-
-                        <span class="etiqueta">
-                            Ticket promedio
-                        </span>
-
-                        <strong>
-                            S/
-                            {{
-                                ticketPromedio
-                                    | number:'1.2-2'
-                            }}
-                        </strong>
-
-                    </div>
-
-                </mat-card-content>
-
-            </mat-card>
+            
 
         </div>
+        <div class="resumen-costos">
+
+            <div>
+                <mat-icon>shopping_bag</mat-icon>
+
+                <span>
+                    Costo de productos vendidos:
+                </span>
+
+                <strong>
+                    S/ {{ costoEstimado | number:'1.2-2' }}
+                </strong>
+            </div>
+
+            <small>
+                La ganancia bruta es lo vendido menos
+                el costo de los productos.
+                No incluye otros gastos del negocio.
+            </small>
+
+        </div>
+
 
         <app-grafico-ventas
             titulo="Ventas por hora"
             subtitulo="Muestra los horarios con mayor movimiento durante el día."
             [datos]="datosGrafico">
         </app-grafico-ventas>
+
+        <app-ranking-productos
+            [productos]="rankingProductos">
+        </app-ranking-productos>
 
         <div class="grid-destacados">
 
@@ -312,71 +296,7 @@
 
             </mat-card>
 
-            <mat-card class="tarjeta-producto">
-
-                <mat-card-header>
-
-                    <mat-card-title>
-                        Producto más vendido
-                    </mat-card-title>
-
-                </mat-card-header>
-
-                <mat-card-content>
-
-                    @if (productoMasVendido) {
-
-                        <div class="producto-destacado">
-
-                            <div class="producto-icono">
-
-                                <mat-icon>
-                                    workspace_premium
-                                </mat-icon>
-
-                            </div>
-
-                            <div>
-
-                                <strong>
-                                    {{
-                                        productoMasVendido
-                                            .nombre_producto
-                                    }}
-                                </strong>
-
-                                <span>
-                                    {{
-                                        productoMasVendido
-                                            .cantidad
-                                    }}
-                                    unidades vendidas
-                                </span>
-
-                            </div>
-
-                        </div>
-
-                    } @else {
-
-                        <div class="contenido-sin-datos">
-
-                            <mat-icon>
-                                inventory_2
-                            </mat-icon>
-
-                            <span>
-                                No hay productos vendidos
-                                en esta fecha.
-                            </span>
-
-                        </div>
-
-                    }
-
-                </mat-card-content>
-
-            </mat-card>
+            
 
         </div>
 
@@ -451,18 +371,13 @@
 
                 } @else {
 
-                    <div class="contenido-sin-datos">
-
-                        <mat-icon>
-                            group_off
-                        </mat-icon>
-
-                        <span>
-                            No hay ventas registradas
-                            por usuarios en esta fecha.
-                        </span>
-
-                    </div>
+                    <app-estado-vista
+                      tipo="vacio"
+                      icono="group_off"
+                      titulo="Sin ventas registradas"
+                      descripcion="No hay ventas registradas por usuarios en esta fecha."
+                      [compacto]="true">
+                    </app-estado-vista>
 
                 }
 
@@ -475,12 +390,12 @@
             <mat-card-header>
 
                 <mat-card-title>
-                    Últimas ventas
+                    Ventas del día
                 </mat-card-title>
 
                 <mat-card-subtitle>
-                    Incluye movimientos anulados
-                    para conservar la secuencia.
+                    {{ ultimasVentas.length }} operaciones.
+                    Incluye ventas registradas y anuladas.
                 </mat-card-subtitle>
 
             </mat-card-header>
@@ -503,7 +418,7 @@
                                     Hora
                                 </th>
 
-                                <td
+                                <td data-label="Hora"
                                     mat-cell
                                     *matCellDef="let venta">
 
@@ -521,7 +436,7 @@
                                     Venta
                                 </th>
 
-                                <td
+                                <td data-label="Venta"
                                     mat-cell
                                     *matCellDef="let venta">
 
@@ -546,7 +461,7 @@
                                     Descripción
                                 </th>
 
-                                <td
+                                <td data-label="Descripci&#243;n"
                                     mat-cell
                                     *matCellDef="let venta">
 
@@ -556,7 +471,8 @@
                                     ) {
 
                                         <span class="descripcion-anulada">
-                                            {{ venta.descripcion }}
+                                            {{ venta.productos }}
+                                            (Anulada)
                                         </span>
 
                                     } @else {
@@ -577,7 +493,7 @@
                                     Usuario
                                 </th>
 
-                                <td
+                                <td data-label="Usuario"
                                     mat-cell
                                     *matCellDef="let venta">
 
@@ -595,7 +511,7 @@
                                     Estado
                                 </th>
 
-                                <td
+                                <td data-label="Estado"
                                     mat-cell
                                     *matCellDef="let venta">
 
@@ -622,7 +538,7 @@
                                     Total
                                 </th>
 
-                                <td
+                                <td data-label="Total"
                                     mat-cell
                                     *matCellDef="let venta">
 
@@ -632,7 +548,12 @@
                                     ) {
 
                                         <span class="total-anulado">
-                                            No contabilizada
+                                            <s>
+                                                S/ {{ venta.total | number:'1.2-2' }}
+                                            </s>
+                                            <small style="display: block">
+                                                No contabilizada
+                                            </small>
                                         </span>
 
                                     } @else {
@@ -673,18 +594,13 @@
 
                 } @else {
 
-                    <div class="contenido-sin-datos">
-
-                        <mat-icon>
-                            receipt_long
-                        </mat-icon>
-
-                        <span>
-                            No existen ventas registradas
-                            en esta fecha.
-                        </span>
-
-                    </div>
+                    <app-estado-vista
+                      tipo="vacio"
+                      icono="receipt_long"
+                      titulo="Sin ventas registradas"
+                      descripcion="No existen ventas registradas en esta fecha."
+                      [compacto]="true">
+                    </app-estado-vista>
 
                 }
 
@@ -693,6 +609,8 @@
         </mat-card>
 
     </div>
+
+    }
 
 </div>
 

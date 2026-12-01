@@ -6,7 +6,7 @@
             mat-icon-button
             type="button"
             class="boton-menu"
-            aria-label="Abrir menu de navegacion"
+            aria-label="Alternar menú de navegación"
             (click)="solicitarMenu()">
 
             <mat-icon>
@@ -46,6 +46,40 @@
                 {{ horaActual() }}
 
             </time>
+
+        </div>
+
+        <div
+            class="indicador-impresora"
+            [class]="estadoImpresora().clase"
+            [title]="estadoImpresora().detalle"
+            role="status"
+            aria-live="polite">
+
+            <mat-icon
+                [class.girando]="
+                    estadoImpresora().clase === 'conectando'
+                ">
+
+                {{ estadoImpresora().icono }}
+
+            </mat-icon>
+
+            <div class="datos-impresora">
+
+                <small>Impresora</small>
+
+                <strong>
+                    {{ estadoImpresora().texto }}
+                </strong>
+
+            </div>
+
+            <span class="solo-lectores">
+
+                Impresora: {{ estadoImpresora().texto }}
+
+            </span>
 
         </div>
 
@@ -142,11 +176,11 @@
 
                         @if (cerrandoSesion()) {
 
-                            Cerrando sesion...
+                            Cerrando sesión...
 
                         } @else {
 
-                            Cerrar sesion
+                            Cerrar sesión
 
                         }
 

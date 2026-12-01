@@ -358,7 +358,7 @@ input {
 
 .resultado-precio small {
   color: var(--correcto);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -528,12 +528,12 @@ input {
 
 .datos-producto span {
   color: var(--texto-secundario);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .datos-producto small {
   color: var(--correcto);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 850;
 }
 
@@ -651,14 +651,14 @@ input {
 
 .total-cobro span {
   color: var(--texto-secundario);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 850;
   text-transform: uppercase;
 }
 
 .total-cobro small {
   color: var(--texto-secundario);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .total-cobro strong {
@@ -751,7 +751,7 @@ input {
 
 .cliente-publico span {
   color: var(--texto-secundario);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .cliente-publico strong {
@@ -804,7 +804,7 @@ input {
 }
 
 .resultado-contenido span {
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .resultado-contenido strong {
@@ -815,7 +815,7 @@ input {
 .resultado-contenido p {
   margin: 1px 0 0;
   color: #405065;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -923,7 +923,7 @@ input:checked
 
 .texto-impresion small {
   color: var(--texto-secundario);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.4;
 }
 
@@ -985,7 +985,7 @@ input:checked
 .estado-impresora-info span {
   overflow: hidden;
   color: var(--texto-secundario);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.4;
   text-overflow: ellipsis;
 }
@@ -1092,13 +1092,13 @@ input:checked
   border-radius: 999px;
   color: var(--correcto);
   background: var(--correcto-suave);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
 }
 
 .estado-venta.anulada {
-  color: var(--error);
-  background: var(--error-suave);
+  color: #64748b;
+  background: #e2e8f0;
 }
 
 .datos-venta-encontrada {
@@ -1120,7 +1120,7 @@ input:checked
 
 .datos-venta-encontrada span {
   color: var(--texto-secundario);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .datos-venta-encontrada strong {
@@ -1269,7 +1269,7 @@ input:checked
 
 .resumen-confirmacion span {
   color: var(--texto-secundario);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .resumen-confirmacion strong {
@@ -1666,4 +1666,662 @@ input:checked
   .encabezado-modal {
     flex-direction: column;
   }
+}
+
+.boton-anular:disabled,
+.boton-confirmar:disabled,
+.boton-registrar:disabled {
+
+  color: #94a3b8 !important;
+  background: #e2e8f0 !important;
+
+  box-shadow: none !important;
+  cursor: not-allowed;
+}
+
+
+/* Navegacion de operaciones de venta. */
+
+.pestanas-ventas {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+@media (max-width: 480px) {
+
+  .pestanas-ventas {
+    display: flex;
+  }
+
+  .pestanas-ventas button {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 8px 12px;
+  }
+}
+
+
+/* ==========================================================
+   COBRO DE VENTA
+========================================================== */
+
+.dialogo-cobro {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+
+.cobro-efectivo {
+  display: grid;
+  gap: 9px;
+  margin: 15px 0;
+}
+
+.cobro-efectivo mat-form-field {
+  width: 100%;
+}
+
+.cobro-efectivo input {
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.montos-rapidos {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.monto-rapido {
+  min-height: 39px;
+  padding: 7px 3px;
+  border: 1px solid #ddd6fe;
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  color: var(--color-primario);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.monto-rapido:hover:not(:disabled),
+.monto-rapido.seleccionado {
+  background: var(--color-primario-suave);
+  border-color: #a78bfa;
+}
+
+.monto-rapido:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.resultado-cobro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: var(--radio-control);
+}
+
+.resultado-cobro.suficiente {
+  color: var(--color-correcto);
+  background: var(--color-correcto-suave);
+}
+
+.resultado-cobro.insuficiente {
+  color: var(--color-advertencia);
+  background: var(--color-advertencia-suave);
+}
+
+.resultado-cobro > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.resultado-cobro span {
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.resultado-cobro strong {
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.impresion-cobro {
+  margin: 12px 0 16px;
+}
+
+.configuracion-impresora {
+  margin-top: 10px;
+}
+
+.configuracion-impresora summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--superficie-alternativa);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-control);
+  color: var(--color-inactivo);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.configuracion-impresora summary::-webkit-details-marker {
+  display: none;
+}
+
+.configuracion-impresora summary.conectada {
+  color: var(--color-correcto);
+  background: var(--color-correcto-suave);
+}
+
+.flecha-impresora {
+  margin-left: auto;
+}
+
+.configuracion-impresora[open] .flecha-impresora {
+  transform: rotate(180deg);
+}
+
+.configuracion-impresora app-conexion-impresora {
+  display: block;
+  margin-top: 8px;
+}
+
+.aviso-impresora-cobro {
+  color: var(--color-advertencia);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 8px 0;
+}
+
+@media (max-width: 600px) {
+
+  .montos-rapidos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dialogo-cobro {
+    padding: 16px;
+  }
+}
+
+
+// Mantener visible el total durante la preparacion de la venta.
+:host .panel.panel-cobro > .total-cobro {
+  display: flex !important;
+  visibility: visible !important;
+  align-items: center;
+  justify-content: space-between;
+}
+
+
+// =====================================================
+// RESPONSIVE MOVIL - VENTAS
+// =====================================================
+
+.resumen-venta-movil,
+.carrito-movil {
+  display: none;
+}
+
+@media (max-width: 768px) {
+
+  .contenido-ventas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .ventas-container .panel-productos {
+    min-height: 0;
+    padding: 12px;
+    min-width: 0;
+  }
+
+  .ventas-container .panel-cobro {
+    position: static;
+    min-width: 0;
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .pestanas-ventas {
+    display: flex;
+    width: 100%;
+    margin: 10px 0 12px;
+    gap: 4px;
+  }
+
+  .pestanas-ventas button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 8px 9px;
+    justify-content: center;
+    font-size: 12px;
+    white-space: normal;
+  }
+
+  .cabecera-panel {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .cabecera-panel h2 {
+    font-size: 18px;
+  }
+
+  .boton-limpiar-superior {
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+
+  // Resumen del total durante la preparacion.
+
+  .resumen-venta-movil {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border: 1px solid #ddd6fe;
+    border-radius: 12px;
+    background: #f3efff;
+  }
+
+  .importe-movil {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .importe-movil span {
+    color: var(--color-texto-secundario);
+    font-size: 12px;
+    font-weight: 650;
+  }
+
+  .importe-movil strong {
+    color: var(--color-primario-oscuro);
+    font-size: 23px;
+    font-weight: 850;
+    overflow-wrap: anywhere;
+  }
+
+  .boton-ir-cobro {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 750;
+  }
+
+  .boton-ir-cobro mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  .barra-codigo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .boton-agregar {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .resultado-datos strong,
+  .resultado-datos small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .resultado-producto {
+    min-height: 76px;
+  }
+
+  // La tabla de escritorio se conserva.
+
+  .panel-productos .tabla-contenedor {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+
+  .panel-productos .tabla-contenedor > table {
+    display: none;
+  }
+
+  .carrito-movil {
+    display: grid;
+    gap: 9px;
+  }
+
+  .producto-carrito-movil {
+    min-width: 0;
+    display: grid;
+    gap: 9px;
+    padding: 12px;
+    border: 1px solid var(--color-borde);
+    border-radius: 12px;
+    background: var(--superficie);
+  }
+
+  .cabecera-producto-movil {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .cabecera-producto-movil .icono-producto {
+    width: 36px;
+    height: 36px;
+  }
+
+  .identidad-producto-movil {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .identidad-producto-movil strong {
+    color: var(--color-texto);
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .identidad-producto-movil span {
+    color: var(--color-texto-secundario);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .identidad-producto-movil small {
+    color: var(--color-correcto);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .identidad-producto-movil .stock-bajo {
+    color: var(--color-advertencia);
+  }
+
+  .cabecera-producto-movil .boton-eliminar {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .precio-unitario-movil {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    color: var(--color-texto-secundario);
+    font-size: 12px;
+  }
+
+  .precio-unitario-movil strong {
+    color: var(--color-texto);
+  }
+
+  .pie-producto-movil {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .carrito-movil .control-cantidad {
+    flex-shrink: 0;
+    padding: 2px;
+  }
+
+  .carrito-movil .control-cantidad button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .carrito-movil .control-cantidad span {
+    min-width: 28px;
+    font-size: 15px;
+  }
+
+  .subtotal-movil {
+    min-width: 0;
+    margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    gap: 2px;
+  }
+
+  .subtotal-movil span {
+    font-size: 11px;
+    color: var(--color-texto-secundario);
+  }
+
+  .subtotal-movil strong {
+    color: var(--color-primario-oscuro);
+    font-size: 17px;
+    font-weight: 850;
+    overflow-wrap: anywhere;
+  }
+
+  .venta-vacia {
+    min-height: 150px;
+    padding: 20px 8px;
+  }
+
+  // Datos del cliente y total.
+
+  .total-cobro {
+    scroll-margin-top: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 13px;
+  }
+
+  .total-cobro strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .tipos-comprobante {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .opcion-comprobante {
+    min-height: 48px;
+    padding: 7px 4px;
+    justify-content: center;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .opcion-comprobante span {
+    font-size: 12px;
+    text-align: center;
+  }
+
+  .resultado-contenido {
+    overflow-wrap: anywhere;
+  }
+
+  .boton-registrar {
+    min-height: 48px;
+    font-size: 14px;
+  }
+
+  // Confirmacion de venta.
+
+  .modal-fondo {
+    padding: 8px;
+  }
+
+  .dialogo-cobro {
+    width: 100%;
+    min-width: 0;
+    max-height: calc(100dvh - 16px);
+    padding: 14px;
+    overflow-y: auto;
+  }
+
+  .dialogo-cobro .encabezado-modal {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 9px;
+    margin-bottom: 12px;
+  }
+
+  .dialogo-cobro .encabezado-modal h2 {
+    font-size: 19px;
+  }
+
+  .dialogo-cobro .resumen-confirmacion {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .dialogo-cobro .resumen-confirmacion > div {
+    padding: 9px;
+    min-height: 52px;
+  }
+
+  .dialogo-cobro .resumen-confirmacion strong {
+    font-size: 13px;
+  }
+
+  .lista-productos-confirmacion {
+    max-height: 160px;
+  }
+
+  .producto-confirmacion {
+    gap: 8px;
+    min-height: 52px;
+    padding: 9px 10px;
+  }
+
+  .producto-confirmacion > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .producto-confirmacion > strong {
+    flex-shrink: 0;
+  }
+
+  .total-confirmacion {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .cobro-efectivo input {
+    font-size: 21px;
+  }
+
+  .montos-rapidos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .monto-rapido {
+    min-height: 44px;
+    font-size: 13px;
+  }
+
+  .dialogo-cobro .acciones-modal {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .dialogo-cobro .acciones-modal button {
+    min-height: 46px;
+  }
+
+  // Anulacion y copia de comprobantes.
+
+  .ventas-container .panel-anulacion {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  .busqueda-anulacion {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .resultado-venta-anulacion {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  .cabecera-resultado-venta {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .datos-venta-encontrada {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-wrap: anywhere;
+  }
+
+  .boton-anular {
+    width: 100%;
+    min-height: 46px;
+  }
+
+}
+
+@media (max-width: 360px) {
+
+  .producto-carrito-movil {
+    padding: 9px;
+  }
+
+  .cabecera-producto-movil {
+    gap: 7px;
+  }
+
+  .pestanas-ventas button {
+    font-size: 11px;
+    gap: 4px;
+  }
+
+  .pestanas-ventas mat-icon {
+    width: 17px;
+    height: 17px;
+    font-size: 17px;
+  }
+
+  .importe-movil strong {
+    font-size: 20px;
+  }
+
+  .opcion-comprobante span {
+    font-size: 11px;
+  }
+
 }

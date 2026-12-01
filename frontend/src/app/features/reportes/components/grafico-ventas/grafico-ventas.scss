@@ -160,3 +160,69 @@ svg {
         font-size: 10px;
     }
 }
+
+// RESPONSIVE MOVIL - GRAFICOS
+
+@media (max-width: 768px) {
+
+  :host,
+  .grafico-ventas {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .cabecera-grafico {
+    gap: 8px;
+    padding: 14px 12px 8px;
+  }
+
+  .resumen-mayor {
+    overflow-wrap: anywhere;
+  }
+
+  .contenedor-svg {
+    width: 100%;
+    min-width: 0;
+    min-height: 260px;
+    height: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0 8px 8px;
+  }
+
+  .contenedor-svg > svg {
+    width: 100%;
+    min-width: 1000px;
+    max-width: none;
+    height: 280px;
+  }
+
+  .texto-guia,
+  .texto-eje-x {
+    font-size: 12px;
+  }
+
+  .grafico-ventas:not(:has(.grafico-sin-datos))::after {
+    content: "Desliza horizontalmente para ver el grafico completo.";
+    display: block;
+    padding: 8px 12px 12px;
+    color: var(--color-texto-secundario);
+    font-size: 12px;
+  }
+
+  .contenedor-svg:has(.grafico-sin-datos) {
+    min-height: 175px;
+  }
+
+  .contenedor-svg:has(.grafico-sin-datos) > svg {
+    min-width: 0;
+    min-height: 175px;
+    height: 175px;
+  }
+
+  .grafico-sin-datos {
+    inset: 10px;
+    padding: 12px;
+  }
+
+}

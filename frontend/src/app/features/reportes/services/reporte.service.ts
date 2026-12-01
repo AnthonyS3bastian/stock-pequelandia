@@ -34,7 +34,25 @@ export interface VentaPorUsuarioReporte {
   total_vendido: number;
 }
 
+export interface ProductoRankingReporte {
+  id_producto: number;
+  nombre_producto: string;
+  cantidad: number;
+  total_vendido: number;
+}
+
+export interface DetalleProductoReporte {
+  id_detalle_venta: number;
+  nombre_producto: string;
+  cantidad: number;
+  precio_unitario: number;
+  subtotal: number;
+}
+
 export interface UltimaVentaReporte {
+  monto_recibido?: number | string | null;
+  vuelto?: number | string | null;
+  detalle_productos?: DetalleProductoReporte[];
   id_venta: number;
   numero_venta: string;
   numero_comprobante: string;
@@ -118,6 +136,9 @@ export interface ReporteDiario {
   meta_cumplida: boolean;
   producto_mas_vendido:
     ProductoMasVendidoReporte | null;
+
+  ranking_productos:
+    ProductoRankingReporte[];
   ventas_por_usuario:
     VentaPorUsuarioReporte[];
   ventas_por_hora:
@@ -151,6 +172,9 @@ export interface ReporteSemanal {
     MejorDiaReporte | null;
   producto_mas_vendido:
     ProductoMasVendidoReporte | null;
+
+  ranking_productos:
+    ProductoRankingReporte[];
   ventas_por_usuario:
     VentaPorUsuarioReporte[];
   ventas_por_dia:
@@ -188,6 +212,9 @@ export interface ReporteMensual {
     MejorDiaReporte | null;
   producto_mas_vendido:
     ProductoMasVendidoReporte | null;
+
+  ranking_productos:
+    ProductoRankingReporte[];
   ventas_por_usuario:
     VentaPorUsuarioReporte[];
   ventas_por_dia:
