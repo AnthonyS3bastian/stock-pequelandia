@@ -1,3 +1,6 @@
+import {
+    SelectorPeriodoComponent
+} from '../selector-periodo/selector-periodo';
 import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
 
 import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
@@ -83,6 +86,7 @@ import {
         CommonModule,
         FormsModule,
         MatButtonModule,
+        SelectorPeriodoComponent,
         MatCardModule,
         MatIconModule,
         MatProgressSpinnerModule,

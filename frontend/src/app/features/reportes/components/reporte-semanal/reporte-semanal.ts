@@ -1,5 +1,24 @@
 import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
 
+import {
+    fechaDesdeISO,
+    sumarDiasISO,
+    inicioSemanaISO,
+    finSemanaISO
+} from './semana-fechas';
+
+interface DiaCalendarioSemanal {
+    fecha: string;
+    numero: number;
+    fueraMes: boolean;
+    futuro: boolean;
+    enSemana: boolean;
+    inicioSemana: boolean;
+    finSemana: boolean;
+    hoy: boolean;
+    etiqueta: string;
+}
+
 import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
 
 import { NotificacionService } from '../../../../core/services/notificacion.service';
@@ -15,9 +34,6 @@ import {
     inject
 } from '@angular/core';
 
-import {
-    FormsModule
-} from '@angular/forms';
 
 import {
     finalize
@@ -79,7 +95,6 @@ import {
     imports: [
     EstadoVistaComponent,
         CommonModule,
-        FormsModule,
         MatCardModule,
         MatIconModule,
         MatProgressSpinnerModule,
@@ -107,6 +122,16 @@ implements OnInit {
 
     fechaSeleccionada = '';
     fechaMaxima = '';
+
+    calendarioAbierto = false;
+    mesCalendario = '';
+    tituloMesCalendario = '';
+
+    readonly nombresDias = [
+        'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'
+    ];
+
+    semanasCalendario: DiaCalendarioSemanal[][] = [];
     inicioSemana = '';
     finSemana = '';
 
@@ -181,32 +206,215 @@ implements OnInit {
         this.fechaMaxima =
             fechaActualPeru;
 
+        this.mesCalendario = fechaActualPeru.slice(0, 7);
+        this.construirCalendario();
+
         this.cargarReporteSemanal();
     }
 
-    cambiarFecha(): void {
-        if (
-            !this.fechaSeleccionada
-            || this.cargando
-        ) {
+    get etiquetaSemana(): string {
+        if (!this.fechaSeleccionada) {
+            return 'Selecciona una semana';
+        }
+
+        const formato = new Intl.DateTimeFormat('es-PE', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            timeZone: 'UTC'
+        });
+
+        const inicio = inicioSemanaISO(this.fechaSeleccionada);
+        const fin = finSemanaISO(this.fechaSeleccionada);
+
+        return `${formato.format(fechaDesdeISO(inicio))} — ${formato.format(fechaDesdeISO(fin))}`;
+    }
+
+    get esSemanaActual(): boolean {
+        return Boolean(
+            this.fechaSeleccionada &&
+            inicioSemanaISO(this.fechaSeleccionada) ===
+            inicioSemanaISO(this.fechaMaxima)
+        );
+    }
+
+    get puedeAvanzarSemana(): boolean {
+        return Boolean(
+            this.fechaSeleccionada &&
+            sumarDiasISO(
+                inicioSemanaISO(this.fechaSeleccionada), 7
+            ) <= this.fechaMaxima
+        );
+    }
+
+    get puedeAvanzarMes(): boolean {
+        return this.mesCalendario < this.fechaMaxima.slice(0, 7);
+    }
+
+    alternarCalendario(): void {
+        if (this.cargando) {
             return;
         }
 
-        if (
-            this.fechaSeleccionada
-            > this.fechaMaxima
-        ) {
-            this.fechaSeleccionada =
-                this.fechaMaxima;
+        this.calendarioAbierto = !this.calendarioAbierto;
 
+        if (this.calendarioAbierto) {
+            this.mesCalendario = this.fechaSeleccionada.slice(0, 7);
+            this.construirCalendario();
+        }
+    }
+
+    cerrarCalendario(): void {
+        this.calendarioAbierto = false;
+    }
+
+    cambiarSemana(desplazamiento: number): void {
+        if (this.cargando || !this.fechaSeleccionada) {
+            return;
+        }
+
+        const nuevaFecha = sumarDiasISO(
+            inicioSemanaISO(this.fechaSeleccionada),
+            desplazamiento * 7
+        );
+
+        this.seleccionarFechaSemana(nuevaFecha);
+    }
+
+    seleccionarSemanaActual(): void {
+        this.seleccionarFechaSemana(this.fechaMaxima);
+    }
+
+    seleccionarDiaCalendario(fecha: string): void {
+        this.seleccionarFechaSemana(fecha);
+    }
+
+    private seleccionarFechaSemana(fecha: string): void {
+        if (!fecha || this.cargando) {
+            return;
+        }
+
+        if (fecha > this.fechaMaxima) {
             this.mostrarMensaje(
                 'No se pueden consultar fechas futuras.'
             );
-
             return;
         }
 
-        this.cargarReporteSemanal();
+        const semanaAnterior = this.fechaSeleccionada
+            ? inicioSemanaISO(this.fechaSeleccionada)
+            : '';
+
+        const semanaNueva = inicioSemanaISO(fecha);
+
+        this.fechaSeleccionada = fecha;
+        this.mesCalendario = fecha.slice(0, 7);
+        this.calendarioAbierto = false;
+
+        this.construirCalendario();
+
+        if (
+            semanaAnterior !== semanaNueva ||
+            this.errorCargaReporte
+        ) {
+            this.cargarReporteSemanal();
+        }
+    }
+
+    cambiarMesCalendario(desplazamiento: number): void {
+        if (
+            this.cargando ||
+            (desplazamiento > 0 && !this.puedeAvanzarMes)
+        ) {
+            return;
+        }
+
+        const [anio, mes] = this.mesCalendario
+            .split('-')
+            .map(Number);
+
+        const nuevoMes = new Date(
+            Date.UTC(anio, mes - 1 + desplazamiento, 1, 12)
+        );
+
+        this.mesCalendario = nuevoMes
+            .toISOString()
+            .slice(0, 7);
+
+        this.construirCalendario();
+    }
+
+    private construirCalendario(): void {
+        if (!this.mesCalendario) {
+            return;
+        }
+
+        const [anio, mes] = this.mesCalendario
+            .split('-')
+            .map(Number);
+
+        const primerDia = `${this.mesCalendario}-01`;
+
+        const ultimoDia = new Date(
+            Date.UTC(anio, mes, 0, 12)
+        ).toISOString().slice(0, 10);
+
+        const fechaMes = fechaDesdeISO(primerDia);
+
+        const nombreMes = new Intl.DateTimeFormat('es-PE', {
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'UTC'
+        }).format(fechaMes);
+
+        this.tituloMesCalendario =
+            nombreMes.charAt(0).toUpperCase() +
+            nombreMes.slice(1);
+
+        const inicioSeleccion = inicioSemanaISO(
+            this.fechaSeleccionada
+        );
+
+        const finSeleccion = finSemanaISO(
+            this.fechaSeleccionada
+        );
+
+        const formatoDia = new Intl.DateTimeFormat('es-PE', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'UTC'
+        });
+
+        this.semanasCalendario = [];
+
+        let lunes = inicioSemanaISO(primerDia);
+
+        while (lunes <= ultimoDia) {
+            const fila: DiaCalendarioSemanal[] = [];
+
+            for (let indice = 0; indice < 7; indice++) {
+                const fecha = sumarDiasISO(lunes, indice);
+
+                fila.push({
+                    fecha,
+                    numero: Number(fecha.slice(8, 10)),
+                    fueraMes: fecha.slice(0, 7) !== this.mesCalendario,
+                    futuro: fecha > this.fechaMaxima,
+                    enSemana:
+                        fecha >= inicioSeleccion &&
+                        fecha <= finSeleccion,
+                    inicioSemana: fecha === inicioSeleccion,
+                    finSemana: fecha === finSeleccion,
+                    hoy: fecha === this.fechaMaxima,
+                    etiqueta: formatoDia.format(fechaDesdeISO(fecha))
+                });
+            }
+
+            this.semanasCalendario.push(fila);
+            lunes = sumarDiasISO(lunes, 7);
+        }
     }
 
     cargarReporteSemanal(): void {

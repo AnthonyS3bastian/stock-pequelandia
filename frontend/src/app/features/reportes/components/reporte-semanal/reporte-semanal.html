@@ -1,56 +1,151 @@
 <div class="reporte-semanal">
 
-    <div class="cabecera-semanal">
+    <div class="cabecera-semanal cabecera-semanal-mejorada">
 
-        <div>
+        <div class="descripcion-semanal">
+            <h2>Reporte semanal</h2>
+            <p>Consulta las ventas de lunes a domingo.</p>
 
-            <h2>
-                Reporte semanal
-            </h2>
-
-            <p>
-                Consulta las ventas registradas
-                de lunes a domingo.
-            </p>
-
-            @if (inicioSemana && finSemana) {
-
-                <span class="rango-semana">
-
-                    <mat-icon>
-                        date_range
-                    </mat-icon>
-
-                    Del
-                    {{
-                        inicioSemana
-                            | date:'dd/MM/yyyy'
-                    }}
-                    al
-                    {{
-                        finSemana
-                            | date:'dd/MM/yyyy'
-                    }}
-
-                </span>
-
-            }
-
+            <span class="rango-semana rango-semana-visible">
+                <mat-icon>date_range</mat-icon>
+                {{ etiquetaSemana }}
+            </span>
         </div>
 
-        <div class="selector-fecha">
+        <div class="controles-semana">
 
-            <label for="fechaReporteSemanal">
-                Selecciona una fecha de la semana
-            </label>
+            <div class="navegacion-semana">
 
-            <input
-                id="fechaReporteSemanal"
-                type="date"
-                [(ngModel)]="fechaSeleccionada"
-                [max]="fechaMaxima"
-                [disabled]="cargando"
-                (change)="cambiarFecha()">
+                <button
+                    type="button"
+                    class="boton-navegacion"
+                    [disabled]="cargando"
+                    (click)="cambiarSemana(-1)">
+                    <mat-icon>chevron_left</mat-icon>
+                    Anterior
+                </button>
+
+                <button
+                    type="button"
+                    class="boton-semana-actual"
+                    [disabled]="cargando || esSemanaActual"
+                    (click)="seleccionarSemanaActual()">
+                    Esta semana
+                </button>
+
+                <button
+                    type="button"
+                    class="boton-navegacion"
+                    [disabled]="cargando || !puedeAvanzarSemana"
+                    (click)="cambiarSemana(1)">
+                    Siguiente
+                    <mat-icon>chevron_right</mat-icon>
+                </button>
+
+            </div>
+
+            <div class="selector-semana-personalizado">
+
+                <button
+                    type="button"
+                    class="boton-calendario"
+                    [disabled]="cargando"
+                    [attr.aria-expanded]="calendarioAbierto"
+                    aria-label="Abrir selector de semanas"
+                    (click)="alternarCalendario()">
+
+                    <mat-icon>calendar_month</mat-icon>
+                    <span>Elegir semana</span>
+                    <mat-icon>
+                        {{ calendarioAbierto ? 'expand_less' : 'expand_more' }}
+                    </mat-icon>
+
+                </button>
+
+                @if (calendarioAbierto) {
+
+                    <div
+                        class="panel-calendario-semanal"
+                        role="dialog"
+                        aria-label="Seleccionar semana"
+                        tabindex="-1"
+                        (keydown.escape)="cerrarCalendario()">
+
+                        <div class="cabecera-calendario">
+
+                            <button
+                                type="button"
+                                aria-label="Mes anterior"
+                                (click)="cambiarMesCalendario(-1)">
+                                <mat-icon>chevron_left</mat-icon>
+                            </button>
+
+                            <strong>{{ tituloMesCalendario }}</strong>
+
+                            <button
+                                type="button"
+                                aria-label="Mes siguiente"
+                                [disabled]="!puedeAvanzarMes"
+                                (click)="cambiarMesCalendario(1)">
+                                <mat-icon>chevron_right</mat-icon>
+                            </button>
+
+                        </div>
+
+                        <div class="nombres-dias">
+                            @for (nombre of nombresDias; track nombre) {
+                                <span>{{ nombre }}</span>
+                            }
+                        </div>
+
+                        <div class="calendario-semanas">
+
+                            @for (semana of semanasCalendario; track $index) {
+
+                                <div class="fila-semana">
+
+                                    @for (dia of semana; track dia.fecha) {
+
+                                        <button
+                                            type="button"
+                                            class="dia-calendario"
+                                            [class.fuera-mes]="dia.fueraMes"
+                                            [class.en-semana]="dia.enSemana"
+                                            [class.inicio-semana]="dia.inicioSemana"
+                                            [class.fin-semana]="dia.finSemana"
+                                            [class.dia-hoy]="dia.hoy"
+                                            [disabled]="dia.futuro || cargando"
+                                            [attr.aria-label]="dia.etiqueta"
+                                            [attr.aria-pressed]="dia.enSemana"
+                                            (click)="seleccionarDiaCalendario(dia.fecha)">
+                                            {{ dia.numero }}
+                                        </button>
+
+                                    }
+
+                                </div>
+
+                            }
+
+                        </div>
+
+                        <p class="ayuda-calendario">
+                            Selecciona cualquier día: se consultará su
+                            semana completa, de lunes a domingo.
+                        </p>
+
+                        <button
+                            type="button"
+                            class="cerrar-calendario"
+                            (click)="cerrarCalendario()">
+                            Cerrar calendario
+                        </button>
+
+                    </div>
+
+                }
+
+            </div>
 
         </div>
 

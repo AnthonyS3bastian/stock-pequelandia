@@ -1,1 +1,296 @@
 @use '../../styles/reporte-base';
+
+// SELECTOR VISUAL DE SEMANAS - PEQUELANDIA
+
+.cabecera-semanal-mejorada {
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.descripcion-semanal {
+    min-width: 240px;
+}
+
+.rango-semana-visible {
+    display: inline-flex;
+    padding: 9px 13px;
+    border: 1px solid #ddd6fe;
+    border-radius: 12px;
+    background: #f5f3ff;
+    color: #6d28d9;
+    font-size: 13px;
+}
+
+.controles-semana {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-end;
+    min-width: 0;
+}
+
+.navegacion-semana {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.navegacion-semana button,
+.boton-calendario {
+    min-height: 41px;
+    border: 1px solid #ddd6fe;
+    border-radius: 10px;
+    background: #fff;
+    color: #5b21b6;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease;
+}
+
+.navegacion-semana button:hover:not(:disabled),
+.boton-calendario:hover:not(:disabled) {
+    background: #f5f3ff;
+    border-color: #a78bfa;
+}
+
+.navegacion-semana button:disabled,
+.boton-calendario:disabled {
+    opacity: .48;
+    cursor: not-allowed;
+}
+
+.boton-navegacion {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 10px;
+
+    mat-icon {
+        width: 18px;
+        height: 18px;
+        font-size: 18px;
+    }
+}
+
+.navegacion-semana .boton-semana-actual {
+    padding: 0 14px;
+    background: #ede9fe;
+}
+
+.selector-semana-personalizado {
+    position: relative;
+    z-index: 25;
+}
+
+.boton-calendario {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 0 14px;
+
+    mat-icon {
+        width: 21px;
+        height: 21px;
+        font-size: 21px;
+    }
+}
+
+.panel-calendario-semanal {
+    position: absolute;
+    top: calc(100% + 9px);
+    right: 0;
+    z-index: 30;
+    width: 324px;
+    max-width: calc(100vw - 32px);
+    padding: 14px;
+    box-sizing: border-box;
+    border: 1px solid #e9e4fb;
+    border-radius: 17px;
+    background: #fff;
+    box-shadow: 0 14px 36px rgba(30, 27, 75, .17);
+}
+
+.cabecera-calendario {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    color: #312e81;
+
+    strong {
+        font-size: 14px;
+    }
+
+    button {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border: 0;
+        border-radius: 9px;
+        background: #f5f3ff;
+        color: #6d28d9;
+        cursor: pointer;
+    }
+
+    button:disabled {
+        opacity: .35;
+        cursor: not-allowed;
+    }
+}
+
+.nombres-dias,
+.fila-semana {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.nombres-dias {
+    margin-bottom: 5px;
+
+    span {
+        padding: 7px 0;
+        text-align: center;
+        font-size: 10px;
+        font-weight: 800;
+        color: #77738c;
+    }
+}
+
+.fila-semana {
+    margin: 3px 0;
+}
+
+.dia-calendario {
+    position: relative;
+    min-width: 0;
+    height: 35px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #302d43;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.dia-calendario.fuera-mes {
+    color: #a6a4b5;
+}
+
+.dia-calendario.en-semana {
+    background: #ddd6fe;
+    color: #5b21b6;
+    font-weight: 800;
+}
+
+.dia-calendario.inicio-semana {
+    border-radius: 999px 0 0 999px;
+}
+
+.dia-calendario.fin-semana {
+    border-radius: 0 999px 999px 0;
+}
+
+.dia-calendario.dia-hoy::after {
+    content: '';
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #db2777;
+}
+
+.dia-calendario:hover:not(:disabled) {
+    background: #c4b5fd;
+    color: #4c1d95;
+}
+
+.dia-calendario:disabled {
+    cursor: not-allowed;
+    color: #bbb9c5;
+}
+
+.dia-calendario:focus-visible,
+.navegacion-semana button:focus-visible,
+.boton-calendario:focus-visible {
+    outline: 2px solid #7c3aed;
+    outline-offset: 2px;
+}
+
+.ayuda-calendario {
+    margin: 13px 3px 10px;
+    color: #6b6880;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.cerrar-calendario {
+    width: 100%;
+    min-height: 36px;
+    border: 1px solid #ddd6fe;
+    border-radius: 9px;
+    background: #f5f3ff;
+    color: #5b21b6;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+@media (max-width: 768px) {
+    .controles-semana,
+    .selector-semana-personalizado {
+        width: 100%;
+        align-items: stretch;
+    }
+
+    .navegacion-semana {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    .boton-calendario {
+        width: 100%;
+    }
+
+    .panel-calendario-semanal {
+        position: relative;
+        top: auto;
+        right: auto;
+        margin-top: 10px;
+        width: 100%;
+        max-width: none;
+        box-shadow: 0 5px 20px rgba(30, 27, 75, .1);
+    }
+}
+
+@media (max-width: 390px) {
+    .boton-navegacion {
+        padding: 0 4px;
+        font-size: 11px;
+    }
+
+    .navegacion-semana .boton-semana-actual {
+        padding: 0 5px;
+        font-size: 11px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .navegacion-semana button,
+    .boton-calendario {
+        transition: none;
+    }
+}

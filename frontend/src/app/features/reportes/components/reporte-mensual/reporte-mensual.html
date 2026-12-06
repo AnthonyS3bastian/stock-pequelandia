@@ -3,48 +3,20 @@
     <div class="cabecera-mensual">
 
         <div>
-
-            <h2>
-                Reporte mensual
-            </h2>
-
+            <h2>Reporte mensual</h2>
             <p>
                 Consulta el rendimiento completo
                 de un mes.
             </p>
-
-            @if (nombreMes && anio) {
-
-                <span class="rango-mes">
-
-                    <mat-icon>
-                        calendar_month
-                    </mat-icon>
-
-                    {{ nombreMes | titlecase }}
-                    de {{ anio }}
-
-                </span>
-
-            }
-
         </div>
 
-        <div class="selector-mes">
-
-            <label for="mesReporteMensual">
-                Selecciona un mes
-            </label>
-
-            <input
-                id="mesReporteMensual"
-                type="month"
-                [(ngModel)]="mesSeleccionado"
-                [max]="mesMaximo"
-                [disabled]="cargando"
-                (change)="cambiarMes()">
-
-        </div>
+        <app-selector-periodo
+            modo="mes"
+            [valor]="mesSeleccionado"
+            [maximo]="mesMaximo"
+            [cargando]="cargando"
+            (cambio)="mesSeleccionado = $event; cambiarMes()">
+        </app-selector-periodo>
 
     </div>
 

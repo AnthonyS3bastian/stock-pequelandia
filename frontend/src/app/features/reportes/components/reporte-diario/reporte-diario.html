@@ -3,33 +3,20 @@
     <div class="cabecera-diario">
 
         <div>
-
-            <h2>
-                Reporte diario
-            </h2>
-
+            <h2>Reporte diario</h2>
             <p>
                 Consulta las ventas registradas
                 en una fecha específica.
             </p>
-
         </div>
 
-        <div class="selector-fecha">
-
-            <label for="fechaReporteDiario">
-                Fecha del reporte
-            </label>
-
-            <input
-                id="fechaReporteDiario"
-                type="date"
-                [(ngModel)]="fechaSeleccionada"
-                [max]="fechaMaxima"
-                [disabled]="cargando"
-                (change)="cambiarFecha()">
-
-        </div>
+        <app-selector-periodo
+            modo="dia"
+            [valor]="fechaSeleccionada"
+            [maximo]="fechaMaxima"
+            [cargando]="cargando"
+            (cambio)="fechaSeleccionada = $event; cambiarFecha()">
+        </app-selector-periodo>
 
     </div>
 
