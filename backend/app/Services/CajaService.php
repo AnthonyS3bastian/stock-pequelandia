@@ -94,13 +94,7 @@ class CajaService
 
             $this->validarUsuario($usuario);
 
-            if (!$this->esAdministrador($usuario)) {
-                throw ValidationException::withMessages([
-                    'usuario' => [
-                        'No tiene permisos para registrar movimientos manuales.',
-                    ],
-                ]);
-            }
+
 
             $caja = $this->obtenerCajaAbiertaBloqueada();
 
@@ -122,6 +116,22 @@ class CajaService
                 ]);
             }
 
+            /*
+             * El vendedor opera exclusivamente su turno.
+             * El administrador mantiene la supervision.
+             */
+            if (
+                !$this->esAdministrador($usuario)
+                && (int) $caja->id_usuario_apertura
+                    !== (int) $usuario->id_usuario
+            ) {
+                throw ValidationException::withMessages([
+                    'caja' => [
+                        'Solo puedes registrar movimientos en tu propia caja.',
+                    ],
+                ]);
+            }
+
             $monto = round(
                 (float) $datos['monto_movimiento'],
                 2
@@ -134,6 +144,36 @@ class CajaService
                         'El monto debe ser mayor a cero.',
                     ],
                 ]);
+            }
+
+            if ($tipo === self::TIPO_EGRESO) {
+
+                $resumen = $this->calcularResumenDinamico($caja);
+
+                $disponibleCentavos = (int) round(
+                    (float) $resumen['efectivo_esperado'] * 100
+                );
+
+                $egresoCentavos = (int) round(
+                    $monto * 100
+                );
+
+                if ($egresoCentavos > $disponibleCentavos) {
+
+                    $disponibleTexto = number_format(
+                        max(0, $disponibleCentavos) / 100,
+                        2,
+                        '.',
+                        ','
+                    );
+
+                    throw ValidationException::withMessages([
+                        'monto_movimiento' => [
+                            'Efectivo insuficiente. Disponible: S/ '
+                            . $disponibleTexto . '.',
+                        ],
+                    ]);
+                }
             }
 
             MovimientoCaja::create([

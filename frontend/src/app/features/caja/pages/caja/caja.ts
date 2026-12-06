@@ -163,13 +163,31 @@ export class CajaComponent implements OnInit {
     );
   }
 
-  get puedeRegistrarMovimiento(): boolean {
+  get puedeRegistrarIngreso(): boolean {
 
     return (
-      this.esAdministrador &&
       this.cajaAbierta &&
-      !this.jornadaPendiente
+      !this.turnoOcupado &&
+      !this.jornadaPendiente &&
+      (this.esAdministrador || this.esResponsable)
     );
+  }
+
+  get puedeRegistrarEgreso(): boolean {
+
+    return (
+      this.cajaAbierta &&
+      !this.turnoOcupado &&
+      !this.jornadaPendiente &&
+      (this.esAdministrador || this.esResponsable)
+    );
+  }
+
+  get puedeRegistrarMovimiento(): boolean {
+
+    return this.tipoMovimiento === 'INGRESO'
+      ? this.puedeRegistrarIngreso
+      : this.puedeRegistrarEgreso;
   }
 
   get puedeAbrir(): boolean {
@@ -302,7 +320,11 @@ export class CajaComponent implements OnInit {
 
   abrirMovimiento(tipo: TipoMovimiento): void {
 
-    if (!this.puedeRegistrarMovimiento) {
+    const permitido = tipo === 'INGRESO'
+      ? this.puedeRegistrarIngreso
+      : this.puedeRegistrarEgreso;
+
+    if (!permitido) {
       return;
     }
 
@@ -354,6 +376,26 @@ export class CajaComponent implements OnInit {
           0.01,
           MAXIMO_CAJA
         ),
+        true
+      );
+
+      return;
+    }
+
+    if (
+      this.tipoMovimiento === 'EGRESO' &&
+      this.resumen &&
+      Math.round(Number(this.montoMovimiento) * 100) >
+      Math.round(Number(this.resumen.efectivo_esperado) * 100)
+    ) {
+
+      const disponible = Math.max(
+        0,
+        Number(this.resumen.efectivo_esperado)
+      );
+
+      this.mostrarMensaje(
+        `Efectivo insuficiente. Disponible: ${this.formatearMoneda(disponible)}.`,
         true
       );
 

@@ -56,11 +56,9 @@ extends ServiceProvider
                     );
 
                     /*
-                     * Solamente ADMINISTRADOR.
-                     *
-                     * Los movimientos manuales
-                     * pueden alterar la cuadratura
-                     * de Caja.
+                     * Movimientos autenticados.
+                     * CajaService valida el tipo
+                     * y la propiedad del turno.
                      */
 
                     Route::post(
@@ -69,10 +67,7 @@ extends ServiceProvider
                             CajaController::class,
                             'registrarMovimiento',
                         ]
-                    )
-                        ->middleware(
-                            'administrador'
-                        );
+                    );
 
                     /*
                      * El historial financiero
