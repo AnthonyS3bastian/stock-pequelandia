@@ -1,8 +1,11 @@
+import { ImpresoraBluetoothService } from '../../../inventario/services/impresora-bluetooth';
+
 import {
   Component,
   DestroyRef,
   EventEmitter,
   Output,
+  computed,
   inject,
   signal
 } from '@angular/core';
@@ -44,14 +47,19 @@ import {
 @Component({
   selector: 'app-toolbar',
   standalone: true,
+
   imports: [
     MatToolbarModule,
     MatIconModule,
     MatButtonModule,
     MatMenuModule
   ],
-  templateUrl: './toolbar.html',
-  styleUrl: './toolbar.scss'
+
+  templateUrl:
+    './toolbar.html',
+
+  styleUrl:
+    './toolbar.scss'
 })
 export class ToolbarComponent {
 
@@ -68,8 +76,70 @@ export class ToolbarComponent {
   private readonly authService =
     inject(AuthService);
 
+  readonly impresora =
+    inject(ImpresoraBluetoothService);
+
+  private readonly revisionImpresora = signal(0);
+
+  readonly estadoImpresora = computed(() => {
+
+    this.revisionImpresora();
+
+    if (!this.impresora.esCompatible()) {
+
+      return {
+        texto: 'No compatible',
+        clase: 'no-compatible',
+        icono: 'print_disabled',
+        detalle:
+          'Este navegador no admite la conexión Web Serial.'
+      };
+    }
+
+    if (this.impresora.imprimiendo()) {
+
+      return {
+        texto: 'Imprimiendo...',
+        clase: 'imprimiendo',
+        icono: 'print',
+        detalle:
+          'Se están enviando datos a la impresora.'
+      };
+    }
+
+    if (this.impresora.conectando()) {
+
+      return {
+        texto: 'Conectando...',
+        clase: 'conectando',
+        icono: 'sync',
+        detalle:
+          'Estableciendo comunicación con la impresora.'
+      };
+    }
+
+    if (this.impresora.estaConectada()) {
+
+      return {
+        texto: 'Conectada',
+        clase: 'conectada',
+        icono: 'print',
+        detalle:
+          `${this.impresora.obtenerNombre()}: puerto de comunicación abierto.`
+      };
+    }
+
+    return {
+      texto: 'Desconectada',
+      clase: 'desconectada',
+      icono: 'print_disabled',
+      detalle:
+        'Conecta la impresora desde un panel de impresión.'
+    };
+  });
+
   tituloPagina =
-    signal('Dashboard');
+    signal('Inicio');
 
   fechaActual =
     signal('');
@@ -83,26 +153,25 @@ export class ToolbarComponent {
   readonly usuario =
     this.authService.usuarioActual;
 
-  readonly nombreUsuario =
-    signal(
-      this.usuario()
-        ?.nombre_usuario ??
-      'Usuario'
-    );
+  readonly nombreUsuario = computed(
+    () =>
+      this.usuario()?.nombre_usuario
+      ?? 'Usuario'
+  );
 
-  readonly rolUsuario =
-    signal(
+  readonly rolUsuario = computed(
+    () =>
       this.formatearRol(
         this.usuario()?.rol_usuario
       )
-    );
+  );
 
-  readonly iniciales =
-    signal(
+  readonly iniciales = computed(
+    () =>
       this.obtenerIniciales(
         this.nombreUsuario()
       )
-    );
+  );
 
   constructor() {
 
@@ -112,23 +181,31 @@ export class ToolbarComponent {
 
     this.router.events
       .pipe(
+
         filter(
-          (evento): evento is
+          (
+            evento
+          ): evento is
             NavigationEnd =>
             evento instanceof
               NavigationEnd
         ),
+
         takeUntilDestroyed(
           this.destroyRef
         )
+
       )
-      .subscribe(evento => {
+      .subscribe(
+        evento => {
 
-        this.actualizarTitulo(
-          evento.urlAfterRedirects
-        );
+          this.actualizarTitulo(
+            evento
+              .urlAfterRedirects
+          );
 
-      });
+        }
+      );
 
     this.actualizarFechaHora();
 
@@ -138,19 +215,24 @@ export class ToolbarComponent {
 
           this.actualizarFechaHora();
 
+          this.revisionImpresora.update(
+            revision => revision + 1
+          );
+
         },
         1000
       );
 
-    this.destroyRef.onDestroy(
-      () => {
+    this.destroyRef
+      .onDestroy(
+        () => {
 
-        window.clearInterval(
-          intervaloHora
-        );
+          window.clearInterval(
+            intervaloHora
+          );
 
-      }
-    );
+        }
+      );
 
   }
 
@@ -163,42 +245,56 @@ export class ToolbarComponent {
   irMiPerfil(): void {
 
     this.router.navigate(
-      ['/perfil']
+      [
+        '/perfil'
+      ]
     );
 
   }
 
   cerrarSesion(): void {
 
-    if (this.cerrandoSesion()) {
+    if (
+      this.cerrandoSesion()
+    ) {
 
       return;
 
     }
 
-    this.cerrandoSesion.set(true);
+    this.cerrandoSesion.set(
+      true
+    );
 
     this.authService
       .logout()
       .pipe(
-        finalize(() => {
 
-          this.cerrandoSesion.set(
-            false
+        finalize(
+          () => {
+
+            this.cerrandoSesion
+              .set(false);
+
+          }
+        )
+
+      )
+      .subscribe(
+        () => {
+
+          this.router.navigate(
+            [
+              '/login'
+            ],
+            {
+              replaceUrl:
+                true
+            }
           );
 
-        })
-      )
-      .subscribe(() => {
-
-        this.router.navigate(
-          ['/login'],
-          {
-            replaceUrl: true
-          }
-        );
-
-      });
+        }
+      );
 
   }
 
@@ -206,9 +302,10 @@ export class ToolbarComponent {
     url: string
   ): void {
 
-    const ruta = url
-      .split('?')[0]
-      .split('#')[0];
+    const ruta =
+      url
+        .split('?')[0]
+        .split('#')[0];
 
     if (
       ruta.startsWith(
@@ -231,7 +328,7 @@ export class ToolbarComponent {
     ) {
 
       this.tituloPagina.set(
-        'Categorias'
+        'Categorías'
       );
 
       return;
@@ -246,6 +343,20 @@ export class ToolbarComponent {
 
       this.tituloPagina.set(
         'Ventas'
+      );
+
+      return;
+
+    }
+
+    if (
+      ruta.startsWith(
+        '/caja'
+      )
+    ) {
+
+      this.tituloPagina.set(
+        'Caja'
       );
 
       return;
@@ -295,7 +406,7 @@ export class ToolbarComponent {
     }
 
     this.tituloPagina.set(
-      'Dashboard'
+      'Inicio'
     );
 
   }
@@ -310,31 +421,50 @@ export class ToolbarComponent {
       new Intl.DateTimeFormat(
         'es-PE',
         {
-          weekday: 'short',
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
+          weekday:
+            'short',
+
+          day:
+            '2-digit',
+
+          month:
+            'short',
+
+          year:
+            'numeric',
+
           timeZone:
             'America/Lima'
         }
       )
         .format(ahora)
-        .replace(/\./g, '');
+        .replace(
+          /\./g,
+          ''
+        );
 
     this.fechaActual.set(
       fechaFormateada
         .charAt(0)
-        .toUpperCase() +
-      fechaFormateada.slice(1)
+        .toUpperCase()
+      +
+      fechaFormateada
+        .slice(1)
     );
 
     const horaFormateada =
       new Intl.DateTimeFormat(
         'es-PE',
         {
-          hour: '2-digit',
-          minute: '2-digit',
-          hourCycle: 'h23',
+          hour:
+            '2-digit',
+
+          minute:
+            '2-digit',
+
+          hourCycle:
+            'h23',
+
           timeZone:
             'America/Lima'
         }
@@ -348,12 +478,30 @@ export class ToolbarComponent {
   }
 
   private formatearRol(
-    rol: string | undefined
+    rol:
+      string
+      | undefined
   ): string {
 
     if (!rol) {
 
       return 'Sin rol';
+
+    }
+
+    if (
+      rol === 'ADMINISTRADOR'
+    ) {
+
+      return 'Administrador';
+
+    }
+
+    if (
+      rol === 'EMPLEADO'
+    ) {
+
+      return 'Vendedor';
 
     }
 
@@ -374,22 +522,31 @@ export class ToolbarComponent {
     const partes =
       nombreUsuario
         .trim()
-        .split(/[\s._-]+/)
-        .filter(Boolean);
+        .split(
+          /[\s._-]+/
+        )
+        .filter(
+          Boolean
+        );
 
-    if (partes.length >= 2) {
+    if (
+      partes.length >= 2
+    ) {
 
       return (
-        partes[0][0] +
+        partes[0][0]
+        +
         partes[1][0]
       ).toUpperCase();
 
     }
 
     return nombreUsuario
-      .substring(0, 2)
+      .substring(
+        0,
+        2
+      )
       .toUpperCase();
 
   }
-
 }

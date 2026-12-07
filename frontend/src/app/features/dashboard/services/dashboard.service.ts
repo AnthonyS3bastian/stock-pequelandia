@@ -8,9 +8,7 @@ import {
   HttpHeaders
 } from '@angular/common/http';
 
-import {
-  Observable
-} from 'rxjs';
+import { Observable } from 'rxjs';
 
 import {
   environment
@@ -20,13 +18,41 @@ import {
   AuthService
 } from '../../../core/services/auth.service';
 
+export type TipoAlerta =
+  | 'vencido'
+  | 'urgente'
+  | 'proximo'
+  | 'agotado'
+  | 'stock_bajo';
+
+export interface LoteAlertaDashboard {
+  id_lote_producto: number;
+  fecha_caducidad: string;
+  cantidad: number;
+  dias_restantes: number;
+  tipo: TipoAlerta;
+}
+
+export interface AlertaDashboard {
+  id_producto: number;
+  codigo_producto: string;
+  nombre_producto: string;
+  stock_producto: number;
+  stock_minimo_producto: number;
+  tipos: TipoAlerta[];
+  cantidades: Record<
+    'vencido' | 'urgente' | 'proximo',
+    number
+  >;
+  lotes: LoteAlertaDashboard[];
+  prioridad: number;
+}
+
 export interface ResumenDashboard {
   total_vendido_hoy: number;
   ventas_realizadas_hoy: number;
   productos_vendidos_hoy: number;
-  productos_stock_bajo: number;
-  productos_agotados: number;
-  alertas_stock: number;
+  productos_con_alertas: number;
 }
 
 export interface MetaDiariaDashboard {
@@ -43,21 +69,8 @@ export interface VentaSemanaDashboard {
   numero_ventas: number;
 }
 
-export interface StockCriticoDashboard {
-  id_producto: number;
-  codigo_producto: string;
-  nombre_producto: string;
-  stock_producto: number;
-  stock_minimo_producto: number;
-  porcentaje_stock: number;
-  estado_stock:
-    | 'BAJO'
-    | 'AGOTADO';
-}
-
 export interface UltimaVentaDashboard {
   id_venta: number;
-  numero_venta: string;
   numero_comprobante: string;
   fecha: string;
   hora: string;
@@ -69,6 +82,13 @@ export interface UltimaVentaDashboard {
   anulada: boolean;
 }
 
+export interface CajaDashboard {
+  estado: 'ABIERTA' | 'CERRADA' | 'PENDIENTE';
+  responsable: string | null;
+  fecha_apertura: string | null;
+  es_responsable: boolean;
+}
+
 export interface Dashboard {
   fecha: string;
   inicio_semana: string;
@@ -76,9 +96,11 @@ export interface Dashboard {
   rol_usuario: string;
   es_administrador: boolean;
   resumen: ResumenDashboard;
-  meta_diaria: MetaDiariaDashboard;
+  resumen_alertas: Record<TipoAlerta, number>;
+  alertas: AlertaDashboard[];
+  caja: CajaDashboard;
+  meta_diaria: MetaDiariaDashboard | null;
   ventas_semana: VentaSemanaDashboard[];
-  stock_critico: StockCriticoDashboard[];
   ultimas_ventas: UltimaVentaDashboard[];
 }
 
@@ -93,44 +115,28 @@ export interface DashboardResponse {
 })
 export class DashboardService {
 
-  private readonly http =
-    inject(HttpClient);
+  private readonly http = inject(HttpClient);
 
-  private readonly authService =
-    inject(AuthService);
+  private readonly auth = inject(AuthService);
 
-  private readonly apiUrl =
-    `${environment.apiUrl}/dashboard`;
+  obtenerDashboard(): Observable<DashboardResponse> {
 
-  obtenerDashboard():
-    Observable<DashboardResponse> {
-    return this.http.get<DashboardResponse>(
-      this.apiUrl,
-      {
-        headers:
-          this.obtenerHeadersAutenticacion()
-      }
+    const token = this.auth.getToken();
+
+    const headers = new HttpHeaders(
+      token
+        ? {
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`
+          }
+        : {
+            Accept: 'application/json'
+          }
     );
-  }
 
-  private obtenerHeadersAutenticacion():
-    HttpHeaders {
-    const token =
-      this.authService.getToken();
-
-    if (!token) {
-      return new HttpHeaders({
-        Accept:
-          'application/json'
-      });
-    }
-
-    return new HttpHeaders({
-      Accept:
-        'application/json',
-
-      Authorization:
-        `Bearer ${token}`
-    });
+    return this.http.get<DashboardResponse>(
+      `${environment.apiUrl}/dashboard`,
+      { headers }
+    );
   }
 }

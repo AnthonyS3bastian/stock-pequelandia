@@ -1,0 +1,302 @@
+:host {
+  display: block;
+  position: relative;
+  z-index: 35;
+  min-width: 0;
+}
+
+.selector-periodo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 9px;
+  min-width: 0;
+}
+
+.periodo-seleccionado {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 13px;
+  border: 1px solid #ddd6fe;
+  border-radius: 12px;
+  background: #f5f3ff;
+  color: #6d28d9;
+
+  mat-icon {
+    flex-shrink: 0;
+  }
+
+  span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  small {
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  strong {
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+}
+
+.navegacion-periodo {
+  display: flex;
+  gap: 8px;
+}
+
+.navegacion-periodo button,
+.boton-elegir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 41px;
+  padding: 0 11px;
+  border: 1px solid #ddd6fe;
+  border-radius: 10px;
+  background: #fff;
+  color: #5b21b6;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+
+  mat-icon {
+    width: 19px;
+    height: 19px;
+    font-size: 19px;
+  }
+
+  &:hover:not(:disabled) {
+    background: #f5f3ff;
+    border-color: #a78bfa;
+  }
+
+  &:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+  }
+}
+
+.navegacion-periodo .boton-actual {
+  background: #ede9fe;
+}
+
+.contenedor-selector {
+  position: relative;
+}
+
+.boton-elegir {
+  width: 100%;
+  min-width: 175px;
+  gap: 9px;
+}
+
+.panel-selector {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: 326px;
+  max-width: calc(100vw - 28px);
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid #e9e4fb;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 14px 36px rgba(30, 27, 75, .17);
+}
+
+.cabecera-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: #312e81;
+
+  strong {
+    font-size: 14px;
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 9px;
+    background: #f5f3ff;
+    color: #6d28d9;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.nombres-dias,
+.fila-dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.nombres-dias span {
+  padding: 6px 0;
+  color: #77738c;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.fila-dias {
+  margin: 3px 0;
+}
+
+.fila-dias button {
+  position: relative;
+  min-width: 0;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #302d43;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+
+  &.fuera-mes {
+    color: #a6a4b5;
+  }
+
+  &.seleccionado {
+    background: #7c3aed;
+    color: #fff;
+  }
+
+  &.hoy:not(.seleccionado)::after {
+    content: '';
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: #db2777;
+  }
+
+  &:hover:not(:disabled):not(.seleccionado) {
+    background: #ede9fe;
+  }
+
+  &:disabled {
+    opacity: .35;
+    cursor: not-allowed;
+  }
+}
+
+.cuadricula-meses {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cuadricula-meses button {
+  min-height: 42px;
+  padding: 5px;
+  border: 1px solid #e9e4fb;
+  border-radius: 10px;
+  background: #faf9ff;
+  color: #51457a;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &.seleccionado {
+    background: #7c3aed;
+    border-color: #7c3aed;
+    color: #fff;
+  }
+
+  &:hover:not(:disabled):not(.seleccionado) {
+    background: #ede9fe;
+  }
+
+  &:disabled {
+    opacity: .35;
+    cursor: not-allowed;
+  }
+}
+
+.ayuda-selector {
+  margin: 12px 2px;
+  color: #6b6880;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.boton-cerrar {
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid #ddd6fe;
+  border-radius: 9px;
+  background: #f5f3ff;
+  color: #5b21b6;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  :host,
+  .selector-periodo,
+  .contenedor-selector {
+    width: 100%;
+  }
+
+  .selector-periodo {
+    align-items: stretch;
+  }
+
+  .navegacion-periodo {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    button {
+      min-width: 0;
+      padding: 0 5px;
+      font-size: 11px;
+    }
+  }
+
+  .boton-elegir {
+    width: 100%;
+  }
+
+  .panel-selector {
+    position: relative;
+    top: auto;
+    right: auto;
+    margin-top: 10px;
+    width: 100%;
+    max-width: none;
+    box-shadow: 0 5px 20px rgba(30, 27, 75, .1);
+  }
+}

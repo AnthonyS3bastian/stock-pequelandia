@@ -396,7 +396,7 @@
     background:
       var(--color-peligro-oscuro);
 
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 800;
 
     cursor: pointer;
@@ -567,7 +567,7 @@
     color:
       var(--color-texto-suave);
 
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.45;
   }
 }
@@ -703,7 +703,7 @@
     color:
       var(--color-texto-secundario);
 
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
   }
 
@@ -879,7 +879,7 @@
   background:
     var(--color-primario-suave);
 
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 
   mat-icon {
@@ -1119,7 +1119,7 @@ table {
   background:
     var(--color-correcto-suave);
 
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
 
   mat-icon {
@@ -1249,7 +1249,7 @@ td.ganancia {
   background:
     var(--superficie-suave);
 
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 
   mat-icon {
@@ -1551,6 +1551,106 @@ mat-tab-group {
   .mat-mdc-tab
   .mdc-tab__text-label {
     font-size: 12px;
+  }
+
+}
+
+// RESPONSIVE MOVIL - NAVEGACION REPORTES
+
+@media (max-width: 768px) {
+
+  :host,
+  .vista-ventas,
+  .contenido-pestana {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .descripcion-vista {
+    gap: 9px;
+    align-items: flex-start;
+  }
+
+  .descripcion-vista > div {
+    min-width: 0;
+  }
+
+  .descripcion-vista h2 {
+    font-size: 17px;
+  }
+
+  .descripcion-vista p {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  :host ::ng-deep .mat-mdc-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 46px;
+    padding: 0 8px;
+  }
+
+}
+
+// FIX RESPONSIVE - TRES PESTANAS DE REPORTES
+
+@media (max-width: 768px) {
+
+  :host ::ng-deep .mat-mdc-tab-header {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+  }
+
+  // Eliminar flechas de desplazamiento.
+
+  :host ::ng-deep .mat-mdc-tab-header-pagination {
+    display: none !important;
+  }
+
+  :host ::ng-deep .mat-mdc-tab-label-container {
+    flex: 1 1 0;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden;
+  }
+
+  :host ::ng-deep .mat-mdc-tab-list {
+    flex: 1 1 0;
+    width: 100% !important;
+    min-width: 0 !important;
+    transform: none !important;
+  }
+
+  :host ::ng-deep .mat-mdc-tab-labels {
+    display: flex !important;
+    width: 100% !important;
+    min-width: 0;
+  }
+
+  :host ::ng-deep .mat-mdc-tab {
+    flex: 1 1 0 !important;
+    width: 33.333% !important;
+    min-width: 0 !important;
+    max-width: 33.333% !important;
+
+    min-height: 44px;
+    height: 44px;
+
+    box-sizing: border-box;
+    padding: 0 4px !important;
+  }
+
+  :host ::ng-deep .mat-mdc-tab .mdc-tab__content {
+    min-width: 0;
+    justify-content: center;
+  }
+
+  :host ::ng-deep .mat-mdc-tab .mdc-tab__text-label {
+    font-size: 12px;
+    white-space: nowrap;
   }
 
 }

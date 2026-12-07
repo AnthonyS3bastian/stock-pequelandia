@@ -1,7 +1,10 @@
+import { textoObligatorio } from '../../../../core/utils/validaciones';
+
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
 
 import { AuthService } from '../../../../core/services/auth.service';
 
@@ -10,7 +13,8 @@ import { AuthService } from '../../../../core/services/auth.service';
   standalone: true,
   imports: [
     CommonModule,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    MatIconModule
   ],
   templateUrl: './login.html',
   styleUrl: './login.scss'
@@ -24,12 +28,14 @@ export class Login {
   ocultarPassword = signal(true);
   cargando = signal(false);
 
+  errorLogin = signal('');
+
   loginForm = this.fb.nonNullable.group({
 
     nombre_usuario: [
       '',
       [
-        Validators.required,
+        textoObligatorio,
         Validators.minLength(3),
         Validators.maxLength(50)
       ]
@@ -54,6 +60,12 @@ export class Login {
 
   iniciarSesion(): void {
 
+    if (this.cargando()) {
+      return;
+    }
+
+    this.errorLogin.set('');
+
     if (this.loginForm.invalid) {
 
       this.loginForm.markAllAsTouched();
@@ -64,11 +76,19 @@ export class Login {
 
     this.cargando.set(true);
 
-    this.authService.login(this.loginForm.getRawValue()).subscribe({
+    const datos = this.loginForm.getRawValue();
 
-      next: (response) => {
+    this.authService.login({
 
-        console.log(response);
+      ...datos,
+
+      nombre_usuario: datos.nombre_usuario.trim()
+
+    }).subscribe({
+
+      next: () => {
+
+
 
         this.cargando.set(false);
 
@@ -80,11 +100,9 @@ export class Login {
 
         this.cargando.set(false);
 
-        console.error(error);
-
-        alert(
-          error.error?.mensaje ??
-          'Usuario o contraseña incorrectos.'
+        this.errorLogin.set(
+          error.error?.mensaje
+          ?? 'No se pudo iniciar sesión. Inténtalo nuevamente.'
         );
 
       }

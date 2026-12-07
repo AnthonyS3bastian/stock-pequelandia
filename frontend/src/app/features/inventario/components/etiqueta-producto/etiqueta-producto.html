@@ -4,6 +4,20 @@
 
     <div class="encabezado-identidad">
 
+      <button
+        mat-icon-button
+        type="button"
+        aria-label="Volver a información del producto"
+        title="Volver a información del producto"
+        [disabled]="operacionEnCurso"
+        (click)="volverAlProducto()">
+
+        <mat-icon>
+          arrow_back
+        </mat-icon>
+
+      </button>
+
       <span class="encabezado-icono">
 
         <mat-icon>
@@ -83,7 +97,9 @@
 
           </div>
 
-          @if (codigoBarras.valido) {
+          @if (
+            codigoBarras.valido
+          ) {
 
             <svg
               class="preview-codigo"
@@ -96,7 +112,7 @@
               role="img"
               [attr.aria-label]="
                 'Código de barras '
-                + producto.codigo_producto
+                + codigoEtiqueta
               ">
 
               @for (
@@ -117,7 +133,7 @@
 
             <div class="preview-codigo-texto">
 
-              {{ producto.codigo_producto }}
+              {{ codigoEtiqueta }}
 
             </div>
 
@@ -184,6 +200,50 @@
 
       </div>
 
+      @if (
+        tieneMultiplesCodigos
+      ) {
+
+        <mat-form-field
+          appearance="outline">
+
+          <mat-label>
+            Código de barras a imprimir
+          </mat-label>
+
+          <mat-select
+            [value]="codigoEtiqueta"
+            [disabled]="operacionEnCurso"
+            (selectionChange)="
+              cambiarCodigoEtiqueta(
+                $event.value
+              )
+            ">
+
+            @for (
+              codigo of codigosBarraDisponibles;
+              track codigo
+            ) {
+
+              <mat-option
+                [value]="codigo">
+
+                {{ codigo }}
+
+              </mat-option>
+
+            }
+
+          </mat-select>
+
+          <mat-icon matSuffix>
+            qr_code_2
+          </mat-icon>
+
+        </mat-form-field>
+
+      }
+
       <div class="configuracion-grid">
 
         <label class="campo">
@@ -247,115 +307,17 @@
 
       </div>
 
-      <div class="conexion">
+      <app-conexion-impresora
+        [bloqueada]="operacionEnCurso"
+        [conectando]="conectandoBluetooth"
+        (conectar)="conectarBluetooth()"
+        (desconectar)="desconectarBluetooth()"
+        (verificar)="verificarImpresora()">
+      </app-conexion-impresora>
 
-        <div class="conexion-identidad">
-
-          <span
-            class="conexion-icono"
-            [class.conectado]="
-              bluetoothConectado
-            ">
-
-            <mat-icon>
-
-              {{
-                bluetoothConectado
-                  ? 'print'
-                  : 'bluetooth'
-              }}
-
-            </mat-icon>
-
-          </span>
-
-          <div>
-
-            <strong>
-              Impresora térmica
-            </strong>
-
-            <span
-              [class.estado-conectado]="
-                bluetoothConectado
-              ">
-
-              @if (bluetoothConectado) {
-
-                {{
-                  nombreImpresoraBluetooth
-                }}
-                conectada
-
-              } @else {
-
-                Sin conexión
-
-              }
-
-            </span>
-
-          </div>
-
-        </div>
-
-        @if (bluetoothConectado) {
-
-          <button
-            type="button"
-            class="btn-conexion secundario"
-            [disabled]="operacionEnCurso"
-            (click)="desconectarBluetooth()">
-
-            Desconectar
-
-          </button>
-
-        } @else {
-
-          <button
-            type="button"
-            class="btn-conexion"
-            [disabled]="
-              operacionEnCurso
-              || !bluetoothCompatible
-            "
-            (click)="conectarBluetooth()">
-
-            @if (conectandoBluetooth) {
-
-              Conectando...
-
-            } @else {
-
-              Conectar
-
-            }
-
-          </button>
-
-        }
-
-      </div>
-
-      @if (!bluetoothCompatible) {
-
-        <div class="mensaje error">
-
-          <mat-icon>
-            browser_not_supported
-          </mat-icon>
-
-          <span>
-            Abre el sistema en Google Chrome
-            desde localhost o HTTPS.
-          </span>
-
-        </div>
-
-      }
-
-      @if (mensajeEstado) {
+      @if (
+        mensajeEstado
+      ) {
 
         <div
           class="mensaje"
@@ -371,7 +333,9 @@
 
           <mat-icon>
 
-            @if (tipoMensaje === 'error') {
+            @if (
+              tipoMensaje === 'error'
+            ) {
 
               error_outline
 
@@ -422,6 +386,7 @@
         operacionEnCurso
         || !codigoBarras.valido
         || !bluetoothCompatible
+        || !bluetoothConectado
       "
       (click)="imprimirBluetoothDirecto()">
 

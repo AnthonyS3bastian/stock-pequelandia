@@ -1,3 +1,6 @@
+import { importProvidersFrom } from '@angular/core';
+import { MatDialogModule } from '@angular/material/dialog';
+
 import {
   ApplicationConfig,
   provideBrowserGlobalErrorListeners
@@ -18,9 +21,15 @@ import {
   authInterceptor
 } from './core/interceptors/auth.interceptor';
 
+import {
+  erroresInterceptor
+} from './core/interceptors/errores.interceptor';
+
 export const appConfig: ApplicationConfig = {
 
   providers: [
+
+    importProvidersFrom(MatDialogModule),
 
     provideBrowserGlobalErrorListeners(),
 
@@ -28,7 +37,8 @@ export const appConfig: ApplicationConfig = {
 
     provideHttpClient(
       withInterceptors([
-        authInterceptor
+        authInterceptor,
+        erroresInterceptor
       ])
     )
 

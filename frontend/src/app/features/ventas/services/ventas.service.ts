@@ -61,6 +61,23 @@ export class VentaService {
 
   }
 
+  obtenerCopia(
+    numeroComprobante: string
+  ): Observable<RegistrarVentaResponse> {
+
+    const numero = encodeURIComponent(
+      numeroComprobante.trim().toUpperCase()
+    );
+
+    return this.http.get<RegistrarVentaResponse>(
+      `${this.apiUrl}/comprobante/${numero}/copia`,
+      {
+        headers:
+          this.obtenerHeadersAutenticacion()
+      }
+    );
+  }
+
   buscarPorComprobante(
     numeroComprobante: string
   ): Observable<BuscarVentaResponse> {

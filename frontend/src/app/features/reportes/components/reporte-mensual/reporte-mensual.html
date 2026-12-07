@@ -3,69 +3,51 @@
     <div class="cabecera-mensual">
 
         <div>
-
-            <h2>
-                Reporte mensual
-            </h2>
-
+            <h2>Reporte mensual</h2>
             <p>
                 Consulta el rendimiento completo
                 de un mes.
             </p>
-
-            @if (nombreMes && anio) {
-
-                <span class="rango-mes">
-
-                    <mat-icon>
-                        calendar_month
-                    </mat-icon>
-
-                    {{ nombreMes | titlecase }}
-                    de {{ anio }}
-
-                </span>
-
-            }
-
         </div>
 
-        <div class="selector-mes">
-
-            <label for="mesReporteMensual">
-                Selecciona un mes
-            </label>
-
-            <input
-                id="mesReporteMensual"
-                type="month"
-                [(ngModel)]="mesSeleccionado"
-                [max]="mesMaximo"
-                [disabled]="cargando"
-                (change)="cambiarMes()">
-
-        </div>
+        <app-selector-periodo
+            modo="mes"
+            [valor]="mesSeleccionado"
+            [maximo]="mesMaximo"
+            [cargando]="cargando"
+            (cambio)="mesSeleccionado = $event; cambiarMes()">
+        </app-selector-periodo>
 
     </div>
 
     @if (cargando) {
 
-        <div class="cargando-reporte">
+        <app-estado-vista
+          tipo="carga"
+          titulo="Cargando reporte mensual..."
+          descripcion="Consultando las ventas del período."
+          [panel]="true">
+        </app-estado-vista>
 
-            <mat-spinner diameter="42">
-            </mat-spinner>
+    } @else if (errorCargaReporte) {
 
-            <span>
-                Cargando reporte mensual...
-            </span>
+        <app-estado-vista
+            tipo="error"
+            titulo="No se pudo cargar el reporte mensual"
+            [descripcion]="errorCargaReporte"
+            accion="Reintentar"
+            [panel]="true"
+            (accionSolicitada)="cargarReporteMensual()">
+        </app-estado-vista>
 
-        </div>
+    } @else {
 
-    }
+    <div class="contenido-mensual">
 
-    <div
-        class="contenido-mensual"
-        [class.contenido-cargando]="cargando">
+        <app-acciones-reporte
+            [reporte]="reporteExportable"
+            [cargando]="cargando">
+        </app-acciones-reporte>
 
         <div class="grid-resumen">
 
@@ -89,25 +71,7 @@
                 </mat-card-content>
             </mat-card>
 
-            <mat-card class="tarjeta-resumen">
-                <mat-card-content>
-                    <div class="icono-resumen">
-                        <mat-icon>shopping_bag</mat-icon>
-                    </div>
-                    <div>
-                        <span class="etiqueta">
-                            Costo estimado
-                        </span>
-                        <strong>
-                            S/
-                            {{
-                                costoEstimado
-                                    | number:'1.2-2'
-                            }}
-                        </strong>
-                    </div>
-                </mat-card-content>
-            </mat-card>
+            
 
             <mat-card class="tarjeta-resumen">
                 <mat-card-content>
@@ -116,7 +80,7 @@
                     </div>
                     <div>
                         <span class="etiqueta">
-                            Ganancia estimada
+                            Ganancia bruta
                         </span>
                         <strong>
                             S/
@@ -152,7 +116,7 @@
                     </div>
                     <div>
                         <span class="etiqueta">
-                            Productos vendidos
+                            Unidades vendidas
                         </span>
                         <strong>
                             {{ productosVendidos }}
@@ -161,27 +125,31 @@
                 </mat-card-content>
             </mat-card>
 
-            <mat-card class="tarjeta-resumen">
-                <mat-card-content>
-                    <div class="icono-resumen">
-                        <mat-icon>calculate</mat-icon>
-                    </div>
-                    <div>
-                        <span class="etiqueta">
-                            Ticket promedio
-                        </span>
-                        <strong>
-                            S/
-                            {{
-                                ticketPromedio
-                                    | number:'1.2-2'
-                            }}
-                        </strong>
-                    </div>
-                </mat-card-content>
-            </mat-card>
+            
 
         </div>
+        <div class="resumen-costos">
+
+            <div>
+                <mat-icon>shopping_bag</mat-icon>
+
+                <span>
+                    Costo de productos vendidos:
+                </span>
+
+                <strong>
+                    S/ {{ costoEstimado | number:'1.2-2' }}
+                </strong>
+            </div>
+
+            <small>
+                La ganancia bruta es lo vendido menos
+                el costo de los productos.
+                No incluye otros gastos del negocio.
+            </small>
+
+        </div>
+
 
         <div class="grid-destacados">
 
@@ -344,13 +312,13 @@
 
                     } @else {
 
-                        <div class="contenido-sin-datos">
-                            <mat-icon>event_busy</mat-icon>
-                            <span>
-                                No hay ventas registradas
-                                durante este mes.
-                            </span>
-                        </div>
+                        <app-estado-vista
+                          tipo="vacio"
+                          icono="event_busy"
+                          titulo="Sin ventas registradas"
+                          descripcion="No hay ventas registradas durante este mes."
+                          [compacto]="true">
+                        </app-estado-vista>
 
                     }
 
@@ -358,66 +326,7 @@
 
             </mat-card>
 
-            <mat-card class="tarjeta-destacada">
-
-                <mat-card-header>
-                    <mat-card-title>
-                        Producto más vendido
-                    </mat-card-title>
-                </mat-card-header>
-
-                <mat-card-content>
-
-                    @if (productoMasVendido) {
-
-                        <div class="destacado-contenido">
-
-                            <div class="destacado-icono producto">
-                                <mat-icon>
-                                    workspace_premium
-                                </mat-icon>
-                            </div>
-
-                            <div>
-
-                                <span class="destacado-etiqueta">
-                                    Producto destacado
-                                </span>
-
-                                <strong>
-                                    {{
-                                        productoMasVendido
-                                            .nombre_producto
-                                    }}
-                                </strong>
-
-                                <small>
-                                    {{
-                                        productoMasVendido
-                                            .cantidad
-                                    }}
-                                    unidades vendidas
-                                </small>
-
-                            </div>
-
-                        </div>
-
-                    } @else {
-
-                        <div class="contenido-sin-datos">
-                            <mat-icon>inventory_2</mat-icon>
-                            <span>
-                                No hay productos vendidos
-                                durante este mes.
-                            </span>
-                        </div>
-
-                    }
-
-                </mat-card-content>
-
-            </mat-card>
+            
 
         </div>
 
@@ -426,6 +335,10 @@
             subtitulo="Muestra los picos de venta de cada día del mes."
             [datos]="datosGrafico">
         </app-grafico-ventas>
+
+        <app-ranking-productos
+            [productos]="rankingProductos">
+        </app-ranking-productos>
 
         <mat-card class="tarjeta-seccion">
 
@@ -454,7 +367,7 @@
                                     *matHeaderCellDef>
                                     Día N.°
                                 </th>
-                                <td
+                                <td data-label="D&#237;a N.&#176;"
                                     mat-cell
                                     *matCellDef="let item">
                                     <strong>
@@ -469,7 +382,7 @@
                                     *matHeaderCellDef>
                                     Día
                                 </th>
-                                <td
+                                <td data-label="D&#237;a"
                                     mat-cell
                                     *matCellDef="let item">
                                     {{
@@ -485,7 +398,7 @@
                                     *matHeaderCellDef>
                                     Fecha
                                 </th>
-                                <td
+                                <td data-label="Fecha"
                                     mat-cell
                                     *matCellDef="let item">
                                     {{
@@ -501,7 +414,7 @@
                                     *matHeaderCellDef>
                                     Ventas
                                 </th>
-                                <td
+                                <td data-label="Ventas"
                                     mat-cell
                                     *matCellDef="let item">
                                     {{ item.numero_ventas }}
@@ -514,7 +427,7 @@
                                     *matHeaderCellDef>
                                     Productos
                                 </th>
-                                <td
+                                <td data-label="Productos"
                                     mat-cell
                                     *matCellDef="let item">
                                     {{ item.productos_vendidos }}
@@ -527,7 +440,7 @@
                                     *matHeaderCellDef>
                                     Total vendido
                                 </th>
-                                <td
+                                <td data-label="Total vendido"
                                     mat-cell
                                     *matCellDef="let item">
                                     <strong>
@@ -546,7 +459,7 @@
                                     *matHeaderCellDef>
                                     Meta diaria
                                 </th>
-                                <td
+                                <td data-label="Meta diaria"
                                     mat-cell
                                     *matCellDef="let item">
 
@@ -661,13 +574,13 @@
 
                 } @else {
 
-                    <div class="contenido-sin-datos">
-                        <mat-icon>group_off</mat-icon>
-                        <span>
-                            No hay ventas registradas
-                            por usuarios en este mes.
-                        </span>
-                    </div>
+                    <app-estado-vista
+                      tipo="vacio"
+                      icono="group_off"
+                      titulo="Sin ventas registradas"
+                      descripcion="No hay ventas registradas por usuarios en este mes."
+                      [compacto]="true">
+                    </app-estado-vista>
 
                 }
 
@@ -703,7 +616,7 @@
                                     *matHeaderCellDef>
                                     Fecha
                                 </th>
-                                <td
+                                <td data-label="Fecha"
                                     mat-cell
                                     *matCellDef="let venta">
                                     {{
@@ -719,7 +632,7 @@
                                     *matHeaderCellDef>
                                     Hora
                                 </th>
-                                <td
+                                <td data-label="Hora"
                                     mat-cell
                                     *matCellDef="let venta">
                                     {{ venta.hora }}
@@ -732,7 +645,7 @@
                                     *matHeaderCellDef>
                                     Venta
                                 </th>
-                                <td
+                                <td data-label="Venta"
                                     mat-cell
                                     *matCellDef="let venta">
                                     <button
@@ -750,7 +663,7 @@
                                     *matHeaderCellDef>
                                     Descripción
                                 </th>
-                                <td
+                                <td data-label="Descripci&#243;n"
                                     mat-cell
                                     *matCellDef="let venta">
 
@@ -774,7 +687,7 @@
                                     *matHeaderCellDef>
                                     Usuario
                                 </th>
-                                <td
+                                <td data-label="Usuario"
                                     mat-cell
                                     *matCellDef="let venta">
                                     {{ venta.usuario }}
@@ -787,7 +700,7 @@
                                     *matHeaderCellDef>
                                     Estado
                                 </th>
-                                <td
+                                <td data-label="Estado"
                                     mat-cell
                                     *matCellDef="let venta">
                                     <span
@@ -807,7 +720,7 @@
                                     *matHeaderCellDef>
                                     Total
                                 </th>
-                                <td
+                                <td data-label="Total"
                                     mat-cell
                                     *matCellDef="let venta">
 
@@ -853,13 +766,13 @@
 
                 } @else {
 
-                    <div class="contenido-sin-datos">
-                        <mat-icon>receipt_long</mat-icon>
-                        <span>
-                            No existen ventas registradas
-                            durante este mes.
-                        </span>
-                    </div>
+                    <app-estado-vista
+                      tipo="vacio"
+                      icono="receipt_long"
+                      titulo="Sin ventas registradas"
+                      descripcion="No existen ventas registradas durante este mes."
+                      [compacto]="true">
+                    </app-estado-vista>
 
                 }
 
@@ -868,6 +781,8 @@
         </mat-card>
 
     </div>
+
+    }
 
 </div>
 

@@ -1,3 +1,17 @@
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
+import { ValorizacionComponent } from '../../components/valorizacion/valorizacion';
+
+import { ActivatedRoute } from '@angular/router';
+
+import {
+  ConfirmacionService
+} from '../../../../core/services/confirmacion.service';
+
+import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
+
+import { NotificacionService } from '../../../../core/services/notificacion.service';
+
 import {
   ChangeDetectorRef,
   Component,
@@ -26,7 +40,6 @@ import {
 } from '@angular/material/progress-spinner';
 
 import {
-  MatSnackBar,
   MatSnackBarModule
 } from '@angular/material/snack-bar';
 
@@ -41,6 +54,10 @@ import {
 import {
   Producto
 } from '../../interfaces/producto.interface';
+
+import {
+  resumirCaducidad
+} from '../../utils/caducidad';
 
 import {
   CategoriaService
@@ -63,8 +80,8 @@ import {
 } from '../../components/detalle-producto/detalle-producto';
 
 import {
-  ActualizarStockComponent
-} from '../../components/actualizar-stock/actualizar-stock';
+  AbastecerProductosComponent
+} from '../../components/abastecer-productos/abastecer-productos';
 
 import {
   EtiquetaProductoComponent
@@ -72,14 +89,17 @@ import {
 
 type VistaInventario =
   | 'productos'
-  | 'alertas';
+  | 'alertas'
+  | 'valorizacion';
 
 type FiltroDisponibilidad =
   | 'todos'
   | 'disponible'
   | 'stock_bajo'
   | 'agotado'
+  | 'urgente'
   | 'por_vencer'
+  | 'proximo'
   | 'vencido'
   | 'inactivo';
 
@@ -87,13 +107,14 @@ type ContenidoDrawer =
   | 'nuevo'
   | 'detalle'
   | 'editar'
-  | 'stock'
+  | 'abastecimiento'
   | 'etiqueta';
 
 @Component({
   selector: 'app-inventario',
   standalone: true,
   imports: [
+    EstadoVistaComponent,
     CommonModule,
     FormsModule,
     MatSidenavModule,
@@ -102,8 +123,9 @@ type ContenidoDrawer =
     MatSnackBarModule,
     DrawerProductoComponent,
     DetalleProductoComponent,
-    ActualizarStockComponent,
-    EtiquetaProductoComponent
+    AbastecerProductosComponent,
+    EtiquetaProductoComponent,
+    ValorizacionComponent
   ],
   templateUrl: './inventario.html',
   styleUrl: './inventario.scss'
@@ -120,8 +142,11 @@ implements OnInit {
   private readonly authService =
     inject(AuthService);
 
+  private readonly confirmacion =
+    inject(ConfirmacionService);
+
   private readonly snackBar =
-    inject(MatSnackBar);
+    inject(NotificacionService);
 
   private readonly cdr =
     inject(ChangeDetectorRef);
@@ -146,6 +171,8 @@ implements OnInit {
 
   errorCarga = false;
 
+  mensajeErrorCarga = '';
+
   textoBusqueda = '';
 
   categoriaSeleccionada = 0;
@@ -160,10 +187,54 @@ implements OnInit {
 
   drawerAbierto = false;
 
+  nuevoDesdeAbastecimiento = false;
+
+  productoOrigenAbastecimiento:
+    Producto | null = null;
+
   contenidoDrawer:
     ContenidoDrawer = 'nuevo';
 
+  private readonly rutaActual =
+    inject(ActivatedRoute);
+
+  private abrirAbastecimientoInicial = false;
+
   ngOnInit(): void {
+
+    const parametros =
+      this.rutaActual.snapshot.queryParamMap;
+
+    if (parametros.get('vista') === 'alertas') {
+
+      this.vistaActual = 'alertas';
+
+      const filtro = parametros.get('filtro');
+
+      const permitidos: FiltroDisponibilidad[] = [
+        'todos',
+        'stock_bajo',
+        'agotado',
+        'urgente',
+        'proximo',
+        'por_vencer',
+        'vencido'
+      ];
+
+      if (
+        filtro
+        && permitidos.includes(
+          filtro as FiltroDisponibilidad
+        )
+      ) {
+
+        this.filtroDisponibilidad =
+          filtro as FiltroDisponibilidad;
+      }
+    }
+
+    this.abrirAbastecimientoInicial =
+      parametros.get('accion') === 'abastecer';
 
     this.obtenerCategorias();
 
@@ -179,7 +250,7 @@ implements OnInit {
       .listar()
       .subscribe({
 
-        next: (response) => {
+        next: response => {
 
           this.categorias =
             response.data ?? [];
@@ -191,7 +262,7 @@ implements OnInit {
 
         },
 
-        error: (error) => {
+        error: error => {
 
           console.error(
             'Error al obtener categorías:',
@@ -214,9 +285,7 @@ implements OnInit {
   obtenerProductos(): void {
 
     if (this.cargando) {
-
       return;
-
     }
 
     this.cargando = true;
@@ -227,7 +296,7 @@ implements OnInit {
       .listar()
       .subscribe({
 
-        next: (response) => {
+        next: response => {
 
           this.productos =
             response.data ?? [];
@@ -236,11 +305,18 @@ implements OnInit {
 
           this.errorCarga = false;
 
+          if (this.abrirAbastecimientoInicial) {
+
+            this.abrirAbastecimientoInicial = false;
+
+            this.abrirAbastecimiento();
+          }
+
           this.cdr.detectChanges();
 
         },
 
-        error: (error) => {
+        error: error => {
 
           console.error(
             'Error al obtener productos:',
@@ -252,6 +328,12 @@ implements OnInit {
           this.cargando = false;
 
           this.errorCarga = true;
+
+          this.mensajeErrorCarga =
+            obtenerMensajeErrorComun(
+              error,
+              ''
+            );
 
           this.cdr.detectChanges();
 
@@ -278,7 +360,7 @@ implements OnInit {
       );
 
     return this.productos.filter(
-      (producto) => {
+      producto => {
 
         const nombreProducto =
           this.normalizarTexto(
@@ -290,6 +372,17 @@ implements OnInit {
             producto.codigo_producto
           );
 
+        const codigosBarraProducto =
+          this.obtenerCodigosBarraActivos(
+            producto
+          )
+            .map(
+              codigo =>
+                this.normalizarTexto(
+                  codigo
+                )
+            );
+
         const nombreCategoria =
           this.normalizarTexto(
             producto.categoria
@@ -299,12 +392,22 @@ implements OnInit {
 
         const coincideTexto =
           texto.length === 0
-          || nombreProducto
-            .includes(texto)
-          || codigoProducto
-            .includes(texto)
-          || nombreCategoria
-            .includes(texto);
+          || nombreProducto.includes(
+            texto
+          )
+          || codigoProducto.includes(
+            texto
+          )
+          || codigosBarraProducto
+            .some(
+              codigo =>
+                codigo.includes(
+                  texto
+                )
+            )
+          || nombreCategoria.includes(
+            texto
+          );
 
         const coincideCategoria =
           Number(
@@ -388,7 +491,9 @@ implements OnInit {
 
     return this.productos.filter(
       producto =>
-        this.esStockBajo(producto)
+        this.esStockBajo(
+          producto
+        )
     ).length;
 
   }
@@ -397,7 +502,9 @@ implements OnInit {
 
     return this.productos.filter(
       producto =>
-        this.esAgotado(producto)
+        this.esAgotado(
+          producto
+        )
     ).length;
 
   }
@@ -417,7 +524,9 @@ implements OnInit {
 
     return this.productos.filter(
       producto =>
-        this.estaVencido(producto)
+        this.estaVencido(
+          producto
+        )
     ).length;
 
   }
@@ -435,8 +544,63 @@ implements OnInit {
 
     return this.productos.filter(
       producto =>
-        this.tieneAlerta(producto)
+        this.tieneAlerta(
+          producto
+        )
     ).length;
+
+  }
+
+  obtenerCodigosBarraActivos(
+    producto: Producto
+  ): string[] {
+
+    const codigos =
+      producto.codigos_barra
+      ?? producto.codigosBarra
+      ?? [];
+
+    return codigos
+      .filter(
+        codigo =>
+          codigo.estado
+          && String(
+            codigo.codigo_barra
+            ?? ''
+          ).trim() !== ''
+      )
+      .map(
+        codigo =>
+          String(
+            codigo.codigo_barra
+          ).trim()
+      );
+
+  }
+
+  obtenerCodigoBarraPrincipal(
+    producto: Producto
+  ): string {
+
+    return (
+      this.obtenerCodigosBarraActivos(
+        producto
+      )[0]
+      ?? 'Sin código'
+    );
+
+  }
+
+  obtenerCantidadCodigosAdicionales(
+    producto: Producto
+  ): number {
+
+    return Math.max(
+      this.obtenerCodigosBarraActivos(
+        producto
+      ).length - 1,
+      0
+    );
 
   }
 
@@ -471,28 +635,32 @@ implements OnInit {
       || this.buscandoCodigo
       || this.cargandoDetalle
     ) {
-
       return;
-
     }
 
-    this.buscandoCodigo = true;
+    this.buscandoCodigo =
+      true;
 
     this.productoService
-      .buscarPorCodigo(codigo)
+      .buscarPorCodigo(
+        codigo
+      )
       .pipe(
-        finalize(() => {
+        finalize(
+          () => {
 
-          this.buscandoCodigo =
-            false;
+            this.buscandoCodigo =
+              false;
 
-          this.cdr.detectChanges();
+            this.cdr
+              .detectChanges();
 
-        })
+          }
+        )
       )
       .subscribe({
 
-        next: (response) => {
+        next: response => {
 
           const producto =
             response.data;
@@ -508,7 +676,7 @@ implements OnInit {
           }
 
           this.textoBusqueda =
-            producto.codigo_producto;
+            codigo;
 
           this.vistaActual =
             'productos';
@@ -528,20 +696,23 @@ implements OnInit {
           this.contenidoDrawer =
             'detalle';
 
-          this.drawerAbierto = true;
+          this.drawerAbierto =
+            true;
 
           this.cdr.detectChanges();
 
         },
 
-        error: (error) => {
+        error: error => {
 
           console.error(
             'Error al buscar producto por código:',
             error
           );
 
-          if (error?.status === 404) {
+          if (
+            error?.status === 404
+          ) {
 
             this.mostrarMensaje(
               'No se encontró un producto con ese código.'
@@ -574,7 +745,8 @@ implements OnInit {
     vista: VistaInventario
   ): void {
 
-    this.vistaActual = vista;
+    this.vistaActual =
+      vista;
 
     this.filtroDisponibilidad =
       'todos';
@@ -637,13 +809,50 @@ implements OnInit {
 
     }
 
+    this.nuevoDesdeAbastecimiento = false;
+
+    this.productoOrigenAbastecimiento = null;
+
     this.productoSeleccionado =
       null;
 
     this.contenidoDrawer =
       'nuevo';
 
-    this.drawerAbierto = true;
+    this.drawerAbierto =
+      true;
+
+  }
+
+  abrirAbastecimiento(
+    producto?: Producto
+  ): void {
+
+    if (!this.esAdministrador) {
+
+      this.mostrarMensaje(
+        'Solo la administradora puede registrar abastecimientos.'
+      );
+
+      return;
+
+    }
+
+    this.nuevoDesdeAbastecimiento = false;
+
+    this.productoOrigenAbastecimiento =
+      producto ?? null;
+
+    this.productoSeleccionado =
+      producto ?? null;
+
+    this.contenidoDrawer =
+      'abastecimiento';
+
+    this.drawerAbierto =
+      true;
+
+    this.cdr.detectChanges();
 
   }
 
@@ -655,12 +864,11 @@ implements OnInit {
       !producto.id_producto
       || this.cargandoDetalle
     ) {
-
       return;
-
     }
 
-    this.cargandoDetalle = true;
+    this.cargandoDetalle =
+      true;
 
     this.productoService
       .obtenerPorId(
@@ -668,7 +876,7 @@ implements OnInit {
       )
       .subscribe({
 
-        next: (response) => {
+        next: response => {
 
           this.productoSeleccionado =
             response.data;
@@ -676,7 +884,8 @@ implements OnInit {
           this.contenidoDrawer =
             'detalle';
 
-          this.drawerAbierto = true;
+          this.drawerAbierto =
+            true;
 
           this.cargandoDetalle =
             false;
@@ -685,7 +894,7 @@ implements OnInit {
 
         },
 
-        error: (error) => {
+        error: error => {
 
           console.error(
             'Error al obtener producto:',
@@ -727,33 +936,8 @@ implements OnInit {
     this.contenidoDrawer =
       'editar';
 
-    this.drawerAbierto = true;
-
-    this.cdr.detectChanges();
-
-  }
-
-  actualizarStockProducto(
-    producto: Producto
-  ): void {
-
-    if (!this.esAdministrador) {
-
-      this.mostrarMensaje(
-        'Solo la administradora puede actualizar el stock.'
-      );
-
-      return;
-
-    }
-
-    this.productoSeleccionado =
-      producto;
-
-    this.contenidoDrawer =
-      'stock';
-
-    this.drawerAbierto = true;
+    this.drawerAbierto =
+      true;
 
     this.cdr.detectChanges();
 
@@ -779,24 +963,109 @@ implements OnInit {
     this.contenidoDrawer =
       'etiqueta';
 
-    this.drawerAbierto = true;
+    this.drawerAbierto =
+      true;
 
     this.cdr.detectChanges();
 
   }
 
-  productoGuardado(): void {
+  abrirNuevoDesdeAbastecimiento(): void {
 
-    this.drawerAbierto = false;
+    if (
+      !this.esAdministrador
+      || this.contenidoDrawer !== 'abastecimiento'
+    ) {
+      return;
+    }
+
+    this.nuevoDesdeAbastecimiento = true;
+
+    this.productoSeleccionado = null;
+
+    this.contenidoDrawer = 'nuevo';
+
+    this.drawerAbierto = true;
+
+    this.cdr.detectChanges();
+  }
+
+  volverDesdeFormulario(): void {
+
+    if (
+      this.contenidoDrawer === 'editar'
+      && this.productoSeleccionado
+    ) {
+
+      this.contenidoDrawer = 'detalle';
+
+    } else if (
+      this.contenidoDrawer === 'nuevo'
+      && this.nuevoDesdeAbastecimiento
+    ) {
+
+      this.nuevoDesdeAbastecimiento = false;
+
+      this.productoSeleccionado = null;
+
+      this.contenidoDrawer = 'abastecimiento';
+
+    } else {
+
+      return;
+    }
+
+    this.drawerAbierto = true;
+
+    this.cdr.detectChanges();
+  }
+
+  volverDesdeAbastecimiento(): void {
+
+    if (
+      this.contenidoDrawer !== 'abastecimiento'
+      || !this.productoOrigenAbastecimiento
+    ) {
+      return;
+    }
 
     this.productoSeleccionado =
-      null;
+      this.productoOrigenAbastecimiento;
+
+    this.productoOrigenAbastecimiento = null;
+
+    this.contenidoDrawer = 'detalle';
+
+    this.drawerAbierto = true;
+
+    this.cdr.detectChanges();
+  }
+
+  volverDesdeEtiqueta(): void {
+
+    if (
+      this.contenidoDrawer !== 'etiqueta'
+      || !this.productoSeleccionado
+    ) {
+      return;
+    }
+
+    this.contenidoDrawer = 'detalle';
+
+    this.drawerAbierto = true;
+
+    this.cdr.detectChanges();
+  }
+
+  productoGuardado(): void {
+
+    this.cerrarDrawer();
 
     this.obtenerProductos();
 
   }
 
-  stockActualizado(
+  abastecimientoRegistrado(
     producto: Producto
   ): void {
 
@@ -804,18 +1073,15 @@ implements OnInit {
       producto
     );
 
-    this.drawerAbierto = false;
-
-    this.productoSeleccionado =
-      null;
+    this.cerrarDrawer();
 
     this.obtenerProductos();
 
   }
 
-  cambiarEstadoProducto(
+  async cambiarEstadoProducto(
     producto: Producto
-  ): void {
+  ): Promise<void> {
 
     if (!this.esAdministrador) {
 
@@ -835,9 +1101,45 @@ implements OnInit {
       || this.cambiandoEstadoId
         !== null
     ) {
-
       return;
+    }
 
+    const desactivar = producto.estado;
+
+    const confirmado =
+      await this.confirmacion.confirmar({
+
+        titulo: desactivar
+          ? 'Desactivar producto'
+          : 'Activar producto',
+
+        descripcion:
+          `¿Deseas ${desactivar ? 'desactivar' : 'activar'} `
+          + `${producto.nombre_producto}?`,
+
+        aviso: desactivar
+          ? 'El producto dejará de estar disponible para nuevas ventas. Se conservarán sus existencias y su historial.'
+          : 'El producto volverá a estar habilitado para la venta, sujeto a su stock y caducidad.',
+
+        textoConfirmar: desactivar
+          ? 'Desactivar'
+          : 'Activar',
+
+        tipo: desactivar
+          ? 'advertencia'
+          : 'normal',
+
+        icono: desactivar
+          ? 'block'
+          : 'inventory_2'
+      });
+
+    if (
+      !confirmado
+      || !this.esAdministrador
+      || this.cambiandoEstadoId !== null
+    ) {
+      return;
     }
 
     this.cambiandoEstadoId =
@@ -848,18 +1150,21 @@ implements OnInit {
         idProducto
       )
       .pipe(
-        finalize(() => {
+        finalize(
+          () => {
 
-          this.cambiandoEstadoId =
-            null;
+            this.cambiandoEstadoId =
+              null;
 
-          this.cdr.detectChanges();
+            this.cdr
+              .detectChanges();
 
-        })
+          }
+        )
       )
       .subscribe({
 
-        next: (response) => {
+        next: response => {
 
           this.actualizarProductoEnLista(
             response.data
@@ -879,7 +1184,7 @@ implements OnInit {
 
         },
 
-        error: (error) => {
+        error: error => {
 
           console.error(
             'Error al cambiar estado:',
@@ -903,9 +1208,13 @@ implements OnInit {
 
     this.drawerAbierto = false;
 
-    this.productoSeleccionado =
-      null;
+    this.productoSeleccionado = null;
 
+    this.productoOrigenAbastecimiento = null;
+
+    this.nuevoDesdeAbastecimiento = false;
+
+    this.cdr.markForCheck();
   }
 
   tieneAlerta(
@@ -941,7 +1250,8 @@ implements OnInit {
       && producto.stock_producto > 0
       && producto
         .stock_minimo_producto > 0
-      && producto.stock_producto
+      && producto
+        .stock_producto
         <= producto
           .stock_minimo_producto
     );
@@ -954,8 +1264,8 @@ implements OnInit {
 
     return (
       producto.estado
-      && producto.stock_producto
-        === 0
+      && producto
+        .stock_producto === 0
     );
 
   }
@@ -980,334 +1290,173 @@ implements OnInit {
 
   }
 
-  estaProximoAVencer(
-    producto: Producto
-  ): boolean {
+  estaUrgente(producto: Producto): boolean {
 
-    if (
-      !producto.estado
-      || !producto.fecha_caducidad
-    ) {
-
-      return false;
-
-    }
-
-    const dias =
-      this.obtenerDiasParaVencer(
-        producto
-      );
-
-    return (
-      dias !== null
-      && dias >= 0
-      && dias <= 30
-    );
-
+    return producto.estado
+      && resumirCaducidad(producto).urgentes > 0;
   }
 
-  estaVencido(
-    producto: Producto
-  ): boolean {
+  estaProximoAVencer(producto: Producto): boolean {
 
-    if (
-      !producto.estado
-      || !producto.fecha_caducidad
-    ) {
-
+    if (!producto.estado) {
       return false;
-
     }
 
-    const dias =
-      this.obtenerDiasParaVencer(
-        producto
-      );
+    const resumen = resumirCaducidad(producto);
 
-    return (
-      dias !== null
-      && dias < 0
-    );
-
+    return resumen.urgentes
+      + resumen.porVencer > 0;
   }
 
-  obtenerDiasParaVencer(
+  estaVencido(producto: Producto): boolean {
+
+    return producto.estado
+      && resumirCaducidad(producto).vencidas > 0;
+  }
+
+  obtenerFechaCaducidad(
     producto: Producto
-  ): number | null {
+  ): string {
 
-    if (
-      !producto.fecha_caducidad
-    ) {
+    const fecha = resumirCaducidad(
+      producto
+    ).fechaMasProxima;
 
-      return null;
-
+    if (!fecha) {
+      return 'No registrada';
     }
 
-    const fechaActual =
-      this.obtenerFechaSinHora(
-        new Date()
-      );
+    const partes = fecha.split('-');
 
-    const fechaCaducidad =
-      this.obtenerFechaSinHora(
-        this.crearFechaLocal(
-          producto.fecha_caducidad
-        )
-      );
-
-    const diferencia =
-      fechaCaducidad.getTime()
-      - fechaActual.getTime();
-
-    return Math.ceil(
-      diferencia
-      / (
-        1000
-        * 60
-        * 60
-        * 24
-      )
-    );
-
+    return `${partes[2]}/${partes[1]}/${partes[0]}`;
   }
 
   obtenerTextoAlerta(
     producto: Producto
   ): string {
 
-    if (
-      this.estaVencido(
-        producto
-      )
-    ) {
+    const resumen = resumirCaducidad(producto);
 
-      const dias =
-        Math.abs(
-          this.obtenerDiasParaVencer(
-            producto
-          ) ?? 0
-        );
+    const mensajes: string[] = [];
 
-      if (dias === 1) {
+    if (resumen.vencidas > 0) {
 
-        return (
-          'El producto venció hace 1 día.'
-        );
-
-      }
-
-      return (
-        `El producto venció hace ${dias} días.`
+      mensajes.push(
+        `Unidades vencidas: ${resumen.vencidas}.`
       );
-
     }
 
-    if (
-      this.esAgotado(
-        producto
-      )
-    ) {
+    if (resumen.urgentes > 0) {
 
-      return (
-        'El producto no tiene unidades disponibles.'
+      mensajes.push(
+        `${resumen.urgentes} unidades vencen en 7 días o menos.`
       );
-
     }
 
-    if (
-      this.esStockBajo(
-        producto
-      )
-    ) {
+    if (resumen.porVencer > 0) {
 
-      return (
-        `Quedan ${producto.stock_producto} unidades. `
-        + `El mínimo configurado es ${producto.stock_minimo_producto}.`
+      mensajes.push(
+        `${resumen.porVencer} unidades vencen entre 8 y 30 días.`
       );
-
     }
 
-    if (
-      this.estaProximoAVencer(
-        producto
-      )
-    ) {
+    if (this.esAgotado(producto)) {
 
-      const dias =
-        this.obtenerDiasParaVencer(
-          producto
-        ) ?? 0;
-
-      if (dias === 0) {
-
-        return (
-          'El producto vence hoy.'
-        );
-
-      }
-
-      if (dias === 1) {
-
-        return (
-          'El producto vence mañana.'
-        );
-
-      }
-
-      return (
-        `El producto vence en ${dias} días.`
+      mensajes.push(
+        'El producto no tiene existencias.'
       );
 
+    } else if (this.esStockBajo(producto)) {
+
+      mensajes.push(
+        `Stock actual: ${producto.stock_producto}. `
+        + `Mínimo: ${producto.stock_minimo_producto}.`
+      );
     }
 
-    return (
-      'El producto requiere revisión.'
-    );
-
+    return mensajes.join(' ')
+      || 'El producto requiere revisión.';
   }
 
   obtenerTituloAlerta(
     producto: Producto
   ): string {
 
-    if (
-      this.estaVencido(
-        producto
-      )
-    ) {
-
-      return 'Producto vencido';
-
+    if (this.estaVencido(producto)) {
+      return 'Lotes vencidos';
     }
 
-    if (
-      this.esAgotado(
-        producto
-      )
-    ) {
+    if (this.estaUrgente(producto)) {
+      return 'Vencimiento próximo';
+    }
 
+    if (this.estaProximoAVencer(producto)) {
+      return 'Lotes por vencer';
+    }
+
+    if (this.esAgotado(producto)) {
       return 'Producto agotado';
-
     }
 
-    if (
-      this.esStockBajo(
-        producto
-      )
-    ) {
-
+    if (this.esStockBajo(producto)) {
       return 'Stock bajo';
-
-    }
-
-    if (
-      this.estaProximoAVencer(
-        producto
-      )
-    ) {
-
-      return 'Producto por vencer';
-
     }
 
     return 'Alerta de inventario';
-
   }
 
   obtenerClaseAlerta(
     producto: Producto
   ): string {
 
-    if (
-      this.estaVencido(
-        producto
-      )
-    ) {
-
+    if (this.estaVencido(producto)) {
       return 'alerta-vencido';
-
     }
 
-    if (
-      this.esAgotado(
-        producto
-      )
-    ) {
-
-      return 'alerta-agotado';
-
+    if (this.estaUrgente(producto)) {
+      return 'alerta-urgente';
     }
 
-    if (
-      this.esStockBajo(
-        producto
-      )
-    ) {
-
-      return 'alerta-stock-bajo';
-
-    }
-
-    if (
-      this.estaProximoAVencer(
-        producto
-      )
-    ) {
-
+    if (this.estaProximoAVencer(producto)) {
       return 'alerta-por-vencer';
+    }
 
+    if (this.esAgotado(producto)) {
+      return 'alerta-agotado';
+    }
+
+    if (this.esStockBajo(producto)) {
+      return 'alerta-stock-bajo';
     }
 
     return 'alerta-general';
-
   }
 
   obtenerIconoAlerta(
     producto: Producto
   ): string {
 
-    if (
-      this.estaVencido(
-        producto
-      )
-    ) {
-
+    if (this.estaVencido(producto)) {
       return 'event_busy';
-
     }
 
-    if (
-      this.esAgotado(
-        producto
-      )
-    ) {
-
-      return 'remove_shopping_cart';
-
+    if (this.estaUrgente(producto)) {
+      return 'notification_important';
     }
 
-    if (
-      this.esStockBajo(
-        producto
-      )
-    ) {
-
-      return 'warning';
-
-    }
-
-    if (
-      this.estaProximoAVencer(
-        producto
-      )
-    ) {
-
+    if (this.estaProximoAVencer(producto)) {
       return 'schedule';
+    }
 
+    if (this.esAgotado(producto)) {
+      return 'remove_shopping_cart';
+    }
+
+    if (this.esStockBajo(producto)) {
+      return 'warning';
     }
 
     return 'notifications';
-
   }
 
   obtenerTextoDisponibilidad(
@@ -1315,53 +1464,30 @@ implements OnInit {
   ): string {
 
     if (!producto.estado) {
-
       return 'Inactivo';
-
     }
 
-    if (
-      this.estaVencido(
-        producto
-      )
-    ) {
-
-      return 'Vencido';
-
+    if (this.estaVencido(producto)) {
+      return 'Lotes vencidos';
     }
 
-    if (
-      this.esAgotado(
-        producto
-      )
-    ) {
-
-      return 'Agotado';
-
+    if (this.estaUrgente(producto)) {
+      return 'Vence pronto';
     }
 
-    if (
-      this.esStockBajo(
-        producto
-      )
-    ) {
-
-      return 'Stock bajo';
-
-    }
-
-    if (
-      this.estaProximoAVencer(
-        producto
-      )
-    ) {
-
+    if (this.estaProximoAVencer(producto)) {
       return 'Por vencer';
+    }
 
+    if (this.esAgotado(producto)) {
+      return 'Agotado';
+    }
+
+    if (this.esStockBajo(producto)) {
+      return 'Stock bajo';
     }
 
     return 'Disponible';
-
   }
 
   obtenerClaseDisponibilidad(
@@ -1369,53 +1495,30 @@ implements OnInit {
   ): string {
 
     if (!producto.estado) {
-
       return 'inactivo';
-
     }
 
-    if (
-      this.estaVencido(
-        producto
-      )
-    ) {
-
+    if (this.estaVencido(producto)) {
       return 'vencido';
-
     }
 
-    if (
-      this.esAgotado(
-        producto
-      )
-    ) {
-
-      return 'agotado';
-
+    if (this.estaUrgente(producto)) {
+      return 'urgente';
     }
 
-    if (
-      this.esStockBajo(
-        producto
-      )
-    ) {
-
-      return 'stock-bajo';
-
-    }
-
-    if (
-      this.estaProximoAVencer(
-        producto
-      )
-    ) {
-
+    if (this.estaProximoAVencer(producto)) {
       return 'por-vencer';
+    }
 
+    if (this.esAgotado(producto)) {
+      return 'agotado';
+    }
+
+    if (this.esStockBajo(producto)) {
+      return 'stock-bajo';
     }
 
     return 'disponible';
-
   }
 
   obtenerIconoDisponibilidad(
@@ -1423,53 +1526,14 @@ implements OnInit {
   ): string {
 
     if (!producto.estado) {
-
       return 'block';
-
     }
 
-    if (
-      this.estaVencido(
-        producto
-      )
-    ) {
-
-      return 'event_busy';
-
-    }
-
-    if (
-      this.esAgotado(
-        producto
-      )
-    ) {
-
-      return 'remove_shopping_cart';
-
-    }
-
-    if (
-      this.esStockBajo(
-        producto
-      )
-    ) {
-
-      return 'warning';
-
-    }
-
-    if (
-      this.estaProximoAVencer(
-        producto
-      )
-    ) {
-
-      return 'schedule';
-
+    if (this.tieneAlerta(producto)) {
+      return this.obtenerIconoAlerta(producto);
     }
 
     return 'check_circle';
-
   }
 
   formatearPrecio(
@@ -1484,7 +1548,9 @@ implements OnInit {
         minimumFractionDigits: 2
       }
     ).format(
-      Number(valor ?? 0)
+      Number(
+        valor ?? 0
+      )
     );
 
   }
@@ -1519,40 +1585,7 @@ implements OnInit {
     mensajeDefecto: string
   ): string {
 
-    const errores =
-      error?.error?.errors;
-
-    if (
-      errores
-      && typeof errores
-        === 'object'
-    ) {
-
-      const primerError =
-        Object.values(
-          errores
-        )[0];
-
-      if (
-        Array.isArray(
-          primerError
-        )
-        && primerError.length > 0
-      ) {
-
-        return String(
-          primerError[0]
-        );
-
-      }
-
-    }
-
-    return (
-      error?.error?.mensaje
-      ?? error?.error?.message
-      ?? mensajeDefecto
-    );
+    return obtenerMensajeErrorComun(error, mensajeDefecto);
 
   }
 
@@ -1598,6 +1631,15 @@ implements OnInit {
           producto
         );
 
+      case 'urgente':
+
+        return this.estaUrgente(producto);
+
+      case 'proximo':
+
+        return producto.estado
+          && resumirCaducidad(producto).porVencer > 0;
+
       case 'por_vencer':
 
         return this.estaProximoAVencer(
@@ -1629,40 +1671,13 @@ implements OnInit {
     return valor
       .trim()
       .toLowerCase()
-      .normalize('NFD')
+      .normalize(
+        'NFD'
+      )
       .replace(
         /[\u0300-\u036f]/g,
         ''
       );
-
-  }
-
-  private crearFechaLocal(
-    fecha: string
-  ): Date {
-
-    const partes =
-      fecha
-        .substring(0, 10)
-        .split('-');
-
-    return new Date(
-      Number(partes[0]),
-      Number(partes[1]) - 1,
-      Number(partes[2])
-    );
-
-  }
-
-  private obtenerFechaSinHora(
-    fecha: Date
-  ): Date {
-
-    return new Date(
-      fecha.getFullYear(),
-      fecha.getMonth(),
-      fecha.getDate()
-    );
 
   }
 
