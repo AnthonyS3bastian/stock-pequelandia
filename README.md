@@ -57,6 +57,7 @@ php artisan test
 
 # Desde frontend/
 npm test
+
 Los resultados detallados de la campaña académica F0–F6 se conservan en el Plan Maestro y en el Informe Final de Pruebas. El resultado de una ejecución nueva depende de las suites efectivamente disponibles en la versión descargada. No ejecutar suites de integración sobre la base productiva.
 Despliegue y mantenimiento
 La aplicación se encuentra publicada en un alojamiento web gratuito, con acceso por HTTPS y navegador. El equipo realiza el mantenimiento del código mediante Git, migraciones controladas y pruebas de regresión. Las copias de seguridad y la recuperación deben gestionarse fuera del repositorio público.
