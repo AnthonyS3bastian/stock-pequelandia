@@ -44,7 +44,9 @@ interface OpcionesAperturaPuertoSerial {
     | 'hardware';
 }
 
-interface PuertoSerial {
+interface PuertoSerial extends EventTarget {
+
+  readonly connected?: boolean;
 
   readonly readable:
     ReadableStream<Uint8Array> | null;
@@ -122,6 +124,12 @@ export class ImpresoraBluetoothService {
     PuertoSerial | null =
       null;
 
+  private cierrePendiente:
+    Promise<void> = Promise.resolve();
+
+  private conexionPendiente:
+    Promise<string> | null = null;
+
   private eventosRegistrados =
     false;
 
@@ -142,6 +150,12 @@ export class ImpresoraBluetoothService {
   private readonly imprimiendoSignal =
     signal(false);
 
+  private readonly conectandoSignal =
+    signal(false);
+
+  readonly conectando =
+    this.conectandoSignal.asReadonly();
+
   readonly conectada =
     this.conectadaSignal
       .asReadonly();
@@ -161,26 +175,98 @@ export class ImpresoraBluetoothService {
   */
 
   private readonly manejarDesconexion =
-    (): void => {
+    (evento?: Event): void => {
 
-      this.puerto =
-        null;
+      const puerto = this.puerto;
 
-      this.conectadaSignal.set(
-        false
-      );
+      if (!puerto) {
+        return;
+      }
 
-      this.imprimiendoSignal.set(
-        false
-      );
+      const serial = evento as (
+        Event & { port?: PuertoSerial }
+      ) | undefined;
 
+      if (
+        serial
+        && serial.target !== puerto
+        && serial.port !== puerto
+      ) {
+        return;
+      }
+
+      this.invalidarPuerto(puerto);
     };
 
-  /*
-  |--------------------------------------------------------------------------
-  | Compatibilidad
-  |--------------------------------------------------------------------------
-  */
+  private esPuertoDisponible(
+    puerto: PuertoSerial
+  ): boolean {
+
+    return Boolean(
+      puerto.writable
+      && puerto.connected !== false
+    );
+  }
+
+  private readonly revisarPuerto =
+    (): void => {
+
+      const puerto = this.puerto;
+
+      if (
+        puerto
+        && !this.esPuertoDisponible(puerto)
+      ) {
+        this.invalidarPuerto(puerto);
+      }
+    };
+
+  private invalidarPuerto(
+    puerto: PuertoSerial
+  ): void {
+
+    if (this.puerto !== puerto) {
+      return;
+    }
+
+    this.puerto = null;
+
+    this.conectadaSignal.set(false);
+
+    this.cierrePendiente =
+      this.cierrePendiente.then(async () => {
+
+        /*
+         * Esperar a que termine la operacion
+         * que estaba utilizando el puerto.
+         */
+
+        for (
+          let intento = 0;
+          intento < 90;
+          intento++
+        ) {
+
+          if (
+            !puerto.writable?.locked
+            && !puerto.readable?.locked
+          ) {
+            break;
+          }
+
+          await this.esperar(100);
+        }
+
+        await this.cerrarPuerto(puerto);
+
+      }).catch(error => {
+
+        console.warn(
+          'Error al liberar el puerto serial.',
+          error
+        );
+      });
+  }
 
   esCompatible(): boolean {
 
@@ -198,9 +284,13 @@ export class ImpresoraBluetoothService {
     return Boolean(
       this.conectadaSignal()
       && this.puerto
-      && this.puerto.writable
+      && this.esPuertoDisponible(this.puerto)
     );
+  }
 
+  verificarPuerto(): void {
+
+    this.revisarPuerto();
   }
 
   obtenerNombre(): string {
@@ -215,7 +305,43 @@ export class ImpresoraBluetoothService {
   |--------------------------------------------------------------------------
   */
 
-  async conectar():
+  async conectar(): Promise<string> {
+
+    if (this.conexionPendiente) {
+      return this.conexionPendiente;
+    }
+
+    if (this.imprimiendoSignal()) {
+
+      throw new Error(
+        'Espera a que termine la impresion actual.'
+      );
+    }
+
+    this.conectandoSignal.set(true);
+
+    const tarea =
+      this.conectarInternamente();
+
+    this.conexionPendiente = tarea;
+
+    try {
+
+      return await tarea;
+
+    } catch (error) {
+
+      throw this.normalizarErrorConexion(error);
+
+    } finally {
+
+      this.conexionPendiente = null;
+
+      this.conectandoSignal.set(false);
+    }
+  }
+
+  private async conectarInternamente():
     Promise<string> {
 
     const serial =
@@ -234,8 +360,14 @@ export class ImpresoraBluetoothService {
 
     }
 
-    this.registrarEventos(
-      serial
+    this.registrarEventos(serial);
+
+    this.revisarPuerto();
+
+    await this.conTiempoLimite(
+      this.cierrePendiente,
+      12000,
+      'El navegador todavia esta liberando la conexion anterior.'
     );
 
     /*
@@ -243,8 +375,7 @@ export class ImpresoraBluetoothService {
      * nuevamente el selector.
      */
     if (
-      this.puerto
-      && this.puerto.writable
+      this.estaConectada()
     ) {
 
       this.conectadaSignal.set(
@@ -323,45 +454,17 @@ export class ImpresoraBluetoothService {
 
   desconectar(): void {
 
-    const puertoActual =
-      this.puerto;
-
-    this.puerto =
-      null;
-
-    this.conectadaSignal.set(
-      false
-    );
-
-    this.imprimiendoSignal.set(
-      false
-    );
-
-    if (!puertoActual) {
-
+    if (
+      this.imprimiendoSignal()
+      || this.conexionPendiente
+    ) {
       return;
-
     }
 
-    void this.cerrarPuerto(
-      puertoActual
-    );
-
+    if (this.puerto) {
+      this.invalidarPuerto(this.puerto);
+    }
   }
-
-  /*
-  |--------------------------------------------------------------------------
-  | Impresión de prueba
-  |--------------------------------------------------------------------------
-  |
-  | Utiliza exactamente el mismo tipo de comandos ESC/POS
-  | detectado en la impresión correcta de WalkPrint:
-  |
-  | ESC @
-  | texto
-  | saltos de línea
-  |
-  */
 
   async imprimirPruebaTexto():
     Promise<void> {
@@ -606,8 +709,22 @@ export class ImpresoraBluetoothService {
       this.manejarDesconexion
     );
 
-    this.eventosRegistrados =
-      true;
+    window.addEventListener(
+      'focus',
+      this.revisarPuerto
+    );
+
+    document.addEventListener(
+      'visibilitychange',
+      this.revisarPuerto
+    );
+
+    window.setInterval(
+      this.revisarPuerto,
+      1500
+    );
+
+    this.eventosRegistrados = true;
 
   }
 
@@ -729,12 +846,17 @@ export class ImpresoraBluetoothService {
      * Si writable existe,
      * el puerto ya está abierto.
      */
-    if (
-      puerto.writable
-    ) {
+    if (puerto.writable || puerto.readable) {
 
-      return;
+      await this.cerrarPuerto(puerto);
 
+      if (puerto.writable || puerto.readable) {
+
+        throw new Error(
+          'No se pudo liberar la conexion anterior. '
+          + 'Espera unos segundos e intenta nuevamente.'
+        );
+      }
     }
 
     await this.conTiempoLimite(
@@ -1053,139 +1175,146 @@ export class ImpresoraBluetoothService {
 
   private async enviarDatos(
     datos: Uint8Array,
-    alProgresar?:
-      ProgresoImpresion
+    alProgresar?: ProgresoImpresion
   ): Promise<void> {
 
-    const puerto =
-      this.puerto;
-
-    const writable =
-      puerto?.writable;
+    const puerto = this.puerto;
+    const writable = puerto?.writable;
 
     if (
       !puerto
       || !writable
+      || !this.estaConectada()
     ) {
 
-      this.manejarDesconexion();
+      this.revisarPuerto();
 
       throw new Error(
-        'La impresora se desconecto '
-        + 'antes de enviar los datos.'
+        'La impresora no esta disponible. '
+        + 'Conectala antes de imprimir.'
       );
-
     }
 
-    /*
-     * Web Serial exige bloquear
-     * temporalmente el stream.
-     */
-    const escritor =
-      writable.getWriter();
+    let escritor:
+      WritableStreamDefaultWriter<Uint8Array>
+      | null = null;
+
+    let fallo = false;
 
     try {
 
-      alProgresar?.(
-        0
-      );
+      escritor = writable.getWriter();
 
-      const totalBloques =
-        Math.ceil(
-          datos.length
-          / this.tamanoBloque
-        );
+      alProgresar?.(0);
+
+      const totalBloques = Math.ceil(
+        datos.length / this.tamanoBloque
+      );
 
       for (
         let bloque = 0;
         bloque < totalBloques;
-        bloque += 1
+        bloque++
       ) {
 
-        const inicio =
-          bloque
-          * this.tamanoBloque;
+        if (
+          this.puerto !== puerto
+          || !this.esPuertoDisponible(puerto)
+        ) {
 
-        const fin =
-          Math.min(
-            inicio
-            + this.tamanoBloque,
-            datos.length
+          throw new Error(
+            'Se interrumpio la conexion Bluetooth.'
           );
+        }
+
+        const inicio =
+          bloque * this.tamanoBloque;
+
+        const fin = Math.min(
+          inicio + this.tamanoBloque,
+          datos.length
+        );
 
         const fragmento =
           new Uint8Array(
-            datos.slice(
-              inicio,
-              fin
-            )
+            datos.slice(inicio, fin)
           );
 
         await this.conTiempoLimite(
 
-          escritor.write(
-            fragmento
-          ),
+          escritor.write(fragmento),
 
           7000,
 
-          'La impresora no recibio '
-          + 'uno de los bloques enviados.'
-
+          'La impresora no respondio durante el envio.'
         );
 
         alProgresar?.(
           Math.round(
-            (
-              bloque + 1
-            )
+            (bloque + 1)
             / totalBloques
             * 100
           )
         );
 
-        if (
-          bloque
-          < totalBloques - 1
-        ) {
-
-          await this.esperar(
-            3
-          );
-
+        if (bloque < totalBloques - 1) {
+          await this.esperar(3);
         }
+      }
 
+      await this.esperar(250);
+
+      if (
+        this.puerto !== puerto
+        || !this.esPuertoDisponible(puerto)
+      ) {
+
+        throw new Error(
+          'Se perdio la conexion al finalizar el envio.'
+        );
       }
 
     } catch (error) {
 
-      if (
-        !puerto.writable
-      ) {
+      fallo = true;
 
-        this.manejarDesconexion();
+      /*
+       * Conservar el diagnostico tecnico para
+       * desarrollo, no mostrarlo al vendedor.
+       */
 
-      }
+      console.error(
+        'Error de comunicacion con la impresora.',
+        error
+      );
 
-      throw error;
+      throw new Error(
+        'Se interrumpió la comunicación Bluetooth '
+        + 'con la impresora. '
+        + 'Comprueba que esté encendida y vuelve a conectarla. '
+        + 'La impresión podría haber quedado incompleta.'
+      );
 
     } finally {
 
-      escritor.releaseLock();
+      try {
 
+        escritor?.releaseLock();
+
+      } finally {
+
+        if (fallo) {
+
+          /*
+           * Invalidar el puerto incluso cuando
+           * el navegador todavia indica writable.
+           */
+
+          this.invalidarPuerto(puerto);
+        }
+      }
     }
-
-    await this.esperar(
-      250
-    );
-
   }
-
-  /*
-  |--------------------------------------------------------------------------
-  | Texto ASCII
-  |--------------------------------------------------------------------------
-  */
 
   private codificarAscii(
     texto: string
@@ -1332,73 +1461,83 @@ export class ImpresoraBluetoothService {
     error: unknown
   ): Error {
 
+    console.warn(
+      'Diagnostico tecnico de conexion:',
+      error
+    );
+
+    const nombre =
+      error instanceof Error
+        ? error.name
+        : '';
+
+    const mensaje =
+      error instanceof Error
+        ? error.message
+        : '';
+
     if (
-      error instanceof
-        DOMException
+      nombre === 'NetworkError'
+      || nombre === 'UnknownError'
+      || /unknown system error/i.test(mensaje)
     ) {
 
-      if (
-        error.name ===
-          'NetworkError'
-      ) {
-
-        return new Error(
-          'No se pudo abrir JL_SPP. '
-          + 'Apaga el Bluetooth del celular, '
-          + 'cierra WalkPrint, enciende nuevamente '
-          + 'la impresora y vuelve a conectar.'
-        );
-
-      }
-
-      if (
-        error.name ===
-          'InvalidStateError'
-      ) {
-
-        return new Error(
-          'El puerto Bluetooth ya esta '
-          + 'siendo utilizado por otra '
-          + 'aplicacion o pestana.'
-        );
-
-      }
-
-      if (
-        error.name ===
-          'SecurityError'
-      ) {
-
-        return new Error(
-          'Chrome bloqueo Web Serial. '
-          + 'Abre el sistema desde localhost '
-          + 'o HTTPS y concede el permiso.'
-        );
-
-      }
-
+      return new Error(
+        'No se pudo establecer la comunicación Bluetooth. '
+        + 'El sistema operativo no indicó la causa exacta. '
+        + 'Comprueba que la impresora esté encendida y disponible. '
+        + 'Después vuelve a conectar.'
+      );
     }
+
+    if (nombre === 'InvalidStateError') {
+
+      return new Error(
+        'El puerto Bluetooth está ocupado o todavía se está liberando. '
+        + 'Espera unos segundos y vuelve a intentar.'
+      );
+    }
+
+    if (nombre === 'SecurityError') {
+
+      return new Error(
+        'El navegador bloqueó el acceso a la impresora. '
+        + 'Utiliza Chrome o Edge desde localhost o HTTPS.'
+      );
+    }
+
+    if (nombre === 'NotAllowedError') {
+
+      return new Error(
+        'No se concedió permiso para utilizar la impresora.'
+      );
+    }
+
+    if (nombre === 'NotFoundError') {
+
+      return new Error(
+        'No se seleccionó una impresora Bluetooth disponible.'
+      );
+    }
+
+    /*
+     * Conservar los mensajes propios del sistema,
+     * que ya explican la operacion al usuario.
+     */
 
     if (
       error instanceof Error
+      && /^(La impresora|El navegador|El puerto|Este navegador|No se pudo liberar|No se seleccion|No se pudo establecer|Espera|No se pudo abrir)/i.test(mensaje)
     ) {
 
       return error;
-
     }
 
     return new Error(
-      'No se pudo conectar '
-      + 'la impresora Bluetooth serial.'
+      'No se pudo establecer la conexión con la impresora. '
+      + 'Comprueba el Bluetooth y vuelve a intentar.'
     );
-
   }
-
-  /*
-  |--------------------------------------------------------------------------
-  | Tiempo límite
-  |--------------------------------------------------------------------------
-  */
 
   private conTiempoLimite<T>(
     promesa: Promise<T>,

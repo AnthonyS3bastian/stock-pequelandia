@@ -14,10 +14,23 @@
 
   @if (cargando()) {
 
-    <div class="estado-carga">
-      <mat-icon>hourglass_top</mat-icon>
-      <span>Cargando perfil...</span>
-    </div>
+    <app-estado-vista
+      tipo="carga"
+      titulo="Cargando perfil..."
+      descripcion="Consultando los datos de tu cuenta."
+      [panel]="true">
+    </app-estado-vista>
+
+  } @else if (errorCargaPerfil()) {
+
+    <app-estado-vista
+      tipo="error"
+      titulo="No se pudo cargar tu perfil"
+      [descripcion]="errorCargaPerfil()"
+      accion="Reintentar"
+      [panel]="true"
+      (accionSolicitada)="cargarPerfil()">
+    </app-estado-vista>
 
   } @else if (perfil()) {
 
@@ -127,7 +140,9 @@
               formulario.controls.password_actual.invalid &&
               formulario.controls.password_actual.touched
             ) {
-              <small>La contraseña actual es obligatoria.</small>
+              <small class="error-campo-compartido">
+                {{ mensajeCampo(formulario.controls.password_actual) }}
+              </small>
             }
           </div>
 
@@ -157,8 +172,12 @@
               formulario.controls.password.invalid &&
               formulario.controls.password.touched
             ) {
-              <small>
-                Debe tener entre 8 y 100 caracteres.
+              <small class="error-campo-compartido">
+                {{
+                  formulario.controls.password.hasError('mismaPassword')
+                    ? 'La nueva contraseña debe ser diferente de la actual.'
+                    : mensajeCampo(formulario.controls.password)
+                }}
               </small>
             }
           </div>
@@ -196,7 +215,9 @@
               formulario.controls.password_confirmation.touched &&
               formulario.controls.password_confirmation.hasError('noCoincide')
             ) {
-              <small>Las contraseñas no coinciden.</small>
+              <small class="error-campo-compartido">
+                Las contraseñas no coinciden.
+              </small>
             }
           </div>
 
@@ -221,6 +242,17 @@
       </article>
 
     </div>
+
+  } @else {
+
+    <app-estado-vista
+      tipo="error"
+      titulo="Perfil no disponible"
+      descripcion="No se encontró la información de tu cuenta."
+      accion="Reintentar"
+      [panel]="true"
+      (accionSolicitada)="cargarPerfil()">
+    </app-estado-vista>
 
   }
 

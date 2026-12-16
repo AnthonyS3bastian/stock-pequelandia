@@ -51,6 +51,17 @@
 
     </button>
 
+    <button
+      type="button"
+      [class.activa]="vistaActual === 'copia'"
+      [disabled]="operacionEnCurso || buscandoVenta"
+      (click)="cambiarVista('copia')">
+
+      <mat-icon>print</mat-icon>
+      Imprimir copia
+
+    </button>
+
   </nav>
 
   <!-- =================================================== -->
@@ -94,6 +105,31 @@
 
             <mat-icon>delete_sweep</mat-icon>
             Limpiar
+
+          </button>
+
+        </div>
+
+        <div class="resumen-venta-movil">
+
+          <div class="importe-movil">
+            <span>Total a cobrar</span>
+
+            <strong>
+              S/ {{ total | number:'1.2-2' }}
+            </strong>
+          </div>
+
+          <button
+            type="button"
+            mat-flat-button
+            class="boton-ir-cobro"
+            [disabled]="ventas.length === 0 || operacionEnCurso"
+            (click)="panelCobroMovil.scrollIntoView({ block: 'start' })">
+
+            Ir al cobro
+
+            <mat-icon>arrow_downward</mat-icon>
 
           </button>
 
@@ -159,19 +195,12 @@
                 && codigoBarras.trim().length >= 2
               ">
 
-              <div
-                class="estado-resultados"
-                *ngIf="buscandoSugerencias">
-
-                <mat-icon>
-                  hourglass_top
-                </mat-icon>
-
-                <span>
-                  Buscando productos...
-                </span>
-
-              </div>
+              <app-estado-vista
+                *ngIf="buscandoSugerencias"
+                tipo="carga"
+                titulo="Buscando productos..."
+                [compacto]="true">
+              </app-estado-vista>
 
               <ng-container
                 *ngIf="
@@ -264,31 +293,21 @@
 
               </ng-container>
 
-              <div
-                class="estado-resultados sin-resultados"
+              <app-estado-vista
                 *ngIf="
                   !buscandoSugerencias
                   && resultadosBusqueda.length === 0
-                ">
-
-                <mat-icon>
-                  search_off
-                </mat-icon>
-
-                <div>
-
-                  <strong>
-                    Sin coincidencias
-                  </strong>
-
-                  <span>
-                    Pruebe con otro nombre,
-                    categoría o código.
-                  </span>
-
-                </div>
-
-              </div>
+                "
+                [tipo]="errorBusquedaProductos ? 'error' : 'vacio'"
+                [titulo]="errorBusquedaProductos
+                  ? 'No se pudo buscar'
+                  : 'Sin coincidencias'"
+                [descripcion]="errorBusquedaProductos
+                  || 'Prueba con otro nombre, categoría o código.'"
+                [accion]="errorBusquedaProductos ? 'Reintentar' : ''"
+                [compacto]="true"
+                (accionSolicitada)="buscarSugerenciasProducto()">
+              </app-estado-vista>
 
             </section>
 
@@ -329,6 +348,112 @@
             ventas.length > 0;
             else ventaVacia
           ">
+
+          <div class="carrito-movil">
+
+            <article
+              class="producto-carrito-movil"
+              *ngFor="let elemento of ventas">
+
+              <div class="cabecera-producto-movil">
+
+                <div class="icono-producto">
+                  <mat-icon>inventory_2</mat-icon>
+                </div>
+
+                <div class="identidad-producto-movil">
+
+                  <strong>
+                    {{ elemento.producto }}
+                  </strong>
+
+                  <span>
+                    {{ elemento.codigo }}
+                  </span>
+
+                  <small
+                    [class.stock-bajo]="elemento.stockDisponible <= 5">
+
+                    Stock: {{ elemento.stockDisponible }}
+
+                  </small>
+
+                </div>
+
+                <button
+                  type="button"
+                  mat-icon-button
+                  class="boton-eliminar"
+                  aria-label="Eliminar producto"
+                  [disabled]="operacionEnCurso"
+                  (click)="eliminarProducto(elemento)">
+
+                  <mat-icon>delete_outline</mat-icon>
+
+                </button>
+
+              </div>
+
+              <div class="precio-unitario-movil">
+
+                Precio unitario:
+
+                <strong>
+                  S/ {{ elemento.precio | number:'1.2-2' }}
+                </strong>
+
+              </div>
+
+              <div class="pie-producto-movil">
+
+                <div class="control-cantidad">
+
+                  <button
+                    type="button"
+                    mat-icon-button
+                    aria-label="Disminuir cantidad"
+                    [disabled]="operacionEnCurso"
+                    (click)="disminuirCantidad(elemento)">
+
+                    <mat-icon>remove</mat-icon>
+
+                  </button>
+
+                  <span>
+                    {{ elemento.cantidad }}
+                  </span>
+
+                  <button
+                    type="button"
+                    mat-icon-button
+                    aria-label="Aumentar cantidad"
+                    [disabled]="
+                      operacionEnCurso
+                      || elemento.cantidad >= elemento.stockDisponible
+                    "
+                    (click)="aumentarCantidad(elemento)">
+
+                    <mat-icon>add</mat-icon>
+
+                  </button>
+
+                </div>
+
+                <div class="subtotal-movil">
+
+                  <span>Importe</span>
+
+                  <strong>
+                    S/ {{ elemento.subtotal | number:'1.2-2' }}
+                  </strong>
+
+                </div>
+
+              </div>
+
+            </article>
+
+          </div>
 
           <table
             mat-table
@@ -565,7 +690,7 @@
 
       <mat-card class="panel panel-cobro">
 
-        <div class="total-cobro">
+        <div class="total-cobro" #panelCobroMovil>
 
           <div>
 
@@ -836,152 +961,13 @@
 
         </div>
 
-        <div class="resumen-importes">
 
-          <div class="fila-total">
-
-            <span>Total</span>
-
-            <strong>
-              S/ {{ total | number:'1.2-2' }}
-            </strong>
-
-          </div>
-
-        </div>
-
-        <label class="opcion-impresion">
-
-          <input
-            type="checkbox"
-            [(ngModel)]="imprimirComprobante"
-            [disabled]="operacionEnCurso">
-
-          <span class="check-visual">
-            <mat-icon>check</mat-icon>
-          </span>
-
-          <span class="texto-impresion">
-
-            <strong>
-              Imprimir nota de venta
-            </strong>
-
-            <small>
-              Puede continuar sin imprimir
-              si la impresora no está disponible.
-            </small>
-
-          </span>
-
-        </label>
-
-        <div
-          class="estado-impresora"
-          [class.conectada]="impresoraConectada"
-          [class.no-compatible]="!impresoraCompatible">
-
-          <div class="estado-impresora-info">
-
-            <mat-icon>
-              {{
-                !impresoraCompatible
-                  ? 'error'
-                  : impresoraConectada
-                    ? 'bluetooth_connected'
-                    : 'bluetooth_disabled'
-              }}
-            </mat-icon>
-
-            <div>
-
-              <strong>
-                {{
-                  !impresoraCompatible
-                    ? 'Bluetooth no compatible'
-                    : impresoraConectada
-                      ? 'Impresora conectada'
-                      : 'Impresora sin conectar'
-                }}
-              </strong>
-
-              <span>
-                {{
-                  !impresoraCompatible
-                    ? 'Use Chrome o Microsoft Edge.'
-                    : impresoraConectada
-                      ? nombreImpresora
-                      : 'Conecte la impresora antes de imprimir.'
-                }}
-              </span>
-
-            </div>
-
-          </div>
-
-          <div class="acciones-impresora">
-
-            <button
-              type="button"
-              mat-stroked-button
-              class="boton-conectar"
-              *ngIf="!impresoraConectada"
-              [disabled]="
-                operacionEnCurso
-                || !impresoraCompatible
-              "
-              (click)="conectarImpresora()">
-
-              <mat-icon>
-                {{
-                  conectandoImpresora
-                    ? 'hourglass_top'
-                    : 'bluetooth_searching'
-                }}
-              </mat-icon>
-
-              {{
-                conectandoImpresora
-                  ? 'Conectando...'
-                  : 'Conectar'
-              }}
-
-            </button>
-
-            <button
-              type="button"
-              mat-stroked-button
-              class="boton-desconectar"
-              *ngIf="impresoraConectada"
-              [disabled]="operacionEnCurso"
-              (click)="desconectarImpresora()">
-
-              <mat-icon>link_off</mat-icon>
-              Desconectar
-
-            </button>
-
-            <button
-              type="button"
-              mat-icon-button
-              class="boton-actualizar"
-              title="Actualizar estado"
-              [disabled]="operacionEnCurso"
-              (click)="actualizarEstadoImpresora(true)">
-
-              <mat-icon>refresh</mat-icon>
-
-            </button>
-
-          </div>
-
-        </div>
 
         <button
           type="button"
           mat-flat-button
           class="boton-registrar"
-          [disabled]="!puedeRegistrar"
+          [disabled]="!puedeCobrar"
           (click)="abrirConfirmacionVenta()">
 
           <mat-icon>
@@ -997,7 +983,7 @@
               ? 'Registrando venta...'
               : imprimiendo
                 ? 'Imprimiendo...'
-                : 'Registrar venta'
+                : 'Cobrar venta'
           }}
 
         </button>
@@ -1014,7 +1000,7 @@
 
   <section
     class="vista-ventas"
-    *ngIf="vistaActual === 'anular'">
+    *ngIf="vistaActual === 'anular' || vistaActual === 'copia'">
 
     <mat-card class="panel panel-anulacion">
 
@@ -1022,11 +1008,20 @@
 
         <div>
 
-          <h2>Anular venta</h2>
+                    <h2>
+            {{
+              vistaActual === 'copia'
+                ? 'Imprimir copia de nota'
+                : 'Anular venta'
+            }}
+          </h2>
 
           <span>
-            Escanee el código de barras
-            ubicado al final de la nota.
+            {{
+              vistaActual === 'copia'
+                ? 'Escanea o escribe el código de la nota que deseas reimprimir.'
+                : 'Escanea o escribe el código de la venta que deseas anular.'
+            }}
           </span>
 
         </div>
@@ -1217,10 +1212,25 @@
 
         </div>
 
+        <div
+          *ngIf="vistaActual === 'copia'"
+          style="margin-top: 16px">
+
+          <app-copia-nota
+            [numero]="ventaBuscada.numero_comprobante"
+            [deshabilitada]="
+              ventaBuscada.estado_venta !== 'REGISTRADA'
+              || operacionEnCurso
+            ">
+          </app-copia-nota>
+
+        </div>
+
         <button
           type="button"
           mat-flat-button
           class="boton-anular"
+          *ngIf="vistaActual === 'anular'"
           [disabled]="
             !puedeAnularVenta
             || operacionEnCurso
@@ -1251,8 +1261,14 @@
   *ngIf="confirmacionVentaVisible">
 
   <section
-    class="modal-confirmacion
-           modal-confirmacion-grande">
+    class="dialogo-pequelandia modal-confirmacion
+           modal-confirmacion-grande dialogo-cobro"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-cobro"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+    (keydown.escape)="cerrarConfirmacionVenta()">
 
     <div class="encabezado-modal">
 
@@ -1266,11 +1282,10 @@
 
       <div>
 
-        <h2>Confirmar venta</h2>
+        <h2 id="titulo-cobro">Cobrar venta</h2>
 
         <p>
-          Revise los productos y el total
-          antes de registrar.
+          Verifica el importe recibido y confirma el pago.
         </p>
 
       </div>
@@ -1393,6 +1408,188 @@
 
     </div>
 
+    <section class="cobro-efectivo">
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>Monto recibido en efectivo</mat-label>
+
+        <span matTextPrefix>S/&nbsp;</span>
+
+        <input
+          matInput
+          cdkFocusInitial
+          type="number"
+          min="0.01"
+          max="9999999999.99"
+          step="0.01"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="0.00"
+          [(ngModel)]="montoRecibido"
+          [disabled]="operacionEnCurso"
+          (keydown.enter)="confirmarConEnter($event)">
+
+      </mat-form-field>
+
+      <div class="montos-rapidos">
+
+        <button
+          type="button"
+          class="monto-rapido"
+          [class.seleccionado]="montoRecibido === total"
+          [disabled]="operacionEnCurso"
+          (click)="establecerMontoRecibido(total)">
+
+          Exacto
+
+        </button>
+
+        @for (monto of montosRapidos; track monto) {
+
+          <button
+            type="button"
+            class="monto-rapido"
+            [class.seleccionado]="montoRecibido === monto"
+            [disabled]="operacionEnCurso"
+            (click)="establecerMontoRecibido(monto)">
+
+            S/ {{ monto }}
+
+          </button>
+
+        }
+
+      </div>
+
+      @if (errorMontoRecibido) {
+
+        <p class="error-campo-compartido" role="alert">
+          {{ errorMontoRecibido }}
+        </p>
+
+      } @else if (montoRecibido !== null) {
+
+        <div
+          class="resultado-cobro"
+          [class.suficiente]="pagoSuficiente"
+          [class.insuficiente]="!pagoSuficiente"
+          aria-live="polite">
+
+          <mat-icon>
+            {{ pagoSuficiente ? 'check_circle' : 'warning_amber' }}
+          </mat-icon>
+
+          <div>
+
+            <span>
+              {{
+                pagoSuficiente
+                  ? 'Vuelto a entregar'
+                  : 'Monto faltante'
+              }}
+            </span>
+
+            <strong>
+              S/
+              {{
+                (pagoSuficiente ? vuelto : faltante)
+                  | number:'1.2-2'
+              }}
+            </strong>
+
+          </div>
+
+        </div>
+
+      }
+
+    </section>
+
+    <section class="impresion-cobro">
+
+      <label class="opcion-impresion">
+
+        <input
+          type="checkbox"
+          [(ngModel)]="imprimirComprobante"
+          [disabled]="operacionEnCurso || !impresoraCompatible">
+
+        <span class="check-visual">
+          <mat-icon>check</mat-icon>
+        </span>
+
+        <span class="texto-impresion">
+
+          <strong>Imprimir nota de venta</strong>
+
+          <small>
+            Desmarca esta opción si no necesitas imprimir.
+          </small>
+
+        </span>
+
+      </label>
+
+      @if (!impresoraCompatible) {
+
+        <p class="aviso-impresora-cobro">
+          Este navegador no admite la conexion con la impresora.
+          Puedes registrar la venta sin imprimir.
+        </p>
+
+      }
+
+      @if (imprimirComprobante) {
+
+        <details
+          class="configuracion-impresora"
+          [open]="!impresoraConectada">
+
+          <summary
+            [class.conectada]="impresoraConectada">
+
+            <mat-icon>
+              {{ impresoraConectada ? 'print' : 'print_disabled' }}
+            </mat-icon>
+
+            <span>
+              {{
+                impresoraConectada
+                  ? 'Impresora conectada'
+                  : 'Impresora desconectada'
+              }}
+            </span>
+
+            <mat-icon class="flecha-impresora">
+              expand_more
+            </mat-icon>
+
+          </summary>
+
+          <app-conexion-impresora
+            [bloqueada]="operacionEnCurso"
+            [conectando]="conectandoImpresora"
+            (conectar)="conectarImpresora()"
+            (desconectar)="desconectarImpresora()"
+            (verificar)="actualizarEstadoImpresora(true)">
+          </app-conexion-impresora>
+
+        </details>
+
+        @if (!impresoraConectada) {
+
+          <p class="aviso-impresora-cobro">
+            Conecta la impresora o desmarca la impresión
+            para confirmar la venta.
+          </p>
+
+        }
+
+      }
+
+    </section>
+
     <div class="acciones-modal">
 
       <button
@@ -1409,11 +1606,23 @@
         type="button"
         mat-flat-button
         class="boton-confirmar"
-        [disabled]="operacionEnCurso"
+        [disabled]="
+          !puedeRegistrar
+          || (imprimirComprobante && !impresoraConectada)
+        "
         (click)="confirmarVenta()">
 
-        <mat-icon>check</mat-icon>
-        Confirmar venta
+        <mat-icon>
+          {{ operacionEnCurso ? 'hourglass_top' : 'check' }}
+        </mat-icon>
+
+        {{
+          registrando
+            ? 'Registrando...'
+            : imprimiendo
+              ? 'Enviando a impresora...'
+              : 'Confirmar venta'
+        }}
 
       </button>
 
@@ -1427,113 +1636,7 @@
 <!-- ADVERTENCIA DE IMPRESORA -->
 <!-- ===================================================== -->
 
-<div
-  class="modal-fondo"
-  *ngIf="advertenciaImpresoraVisible">
 
-  <section
-    class="modal-confirmacion
-           modal-advertencia-impresora">
-
-    <div class="encabezado-modal">
-
-      <div class="icono-modal advertencia">
-
-        <mat-icon>
-          print_disabled
-        </mat-icon>
-
-      </div>
-
-      <div>
-
-        <h2>
-          Impresora no conectada
-        </h2>
-
-        <p>
-          La venta está lista, pero no hay
-          una impresora Bluetooth conectada.
-        </p>
-
-      </div>
-
-    </div>
-
-    <div class="aviso-impresora-grande">
-
-      <mat-icon>warning_amber</mat-icon>
-
-      <div>
-
-        <strong>
-          ¿Seguro que desea continuar?
-        </strong>
-
-        <span>
-          Puede conectar la impresora ahora
-          o registrar la venta sin imprimir.
-        </span>
-
-      </div>
-
-    </div>
-
-    <div class="acciones-modal acciones-modal-tres">
-
-      <button
-        type="button"
-        mat-stroked-button
-        [disabled]="operacionEnCurso"
-        (click)="cerrarAdvertenciaImpresora()">
-
-        Volver
-
-      </button>
-
-      <button
-        type="button"
-        mat-stroked-button
-        class="boton-conectar-modal"
-        [disabled]="
-          operacionEnCurso
-          || !impresoraCompatible
-        "
-        (click)="conectarYContinuarVenta()">
-
-        <mat-icon>
-          {{
-            conectandoImpresora
-              ? 'hourglass_top'
-              : 'bluetooth_searching'
-          }}
-        </mat-icon>
-
-        {{
-          conectandoImpresora
-            ? 'Conectando...'
-            : 'Conectar e imprimir'
-        }}
-
-      </button>
-
-      <button
-        type="button"
-        mat-flat-button
-        class="boton-continuar-sin-imprimir"
-        [disabled]="operacionEnCurso"
-        (click)="continuarSinImprimir()">
-
-        <mat-icon>check</mat-icon>
-        Continuar sin imprimir
-
-      </button>
-
-    </div>
-
-  </section>
-
-</div>
 
 <!-- ===================================================== -->
 <!-- CONFIRMACIÓN DE ANULACIÓN -->
@@ -1546,7 +1649,7 @@
     && ventaBuscada
   ">
 
-  <section class="modal-confirmacion">
+  <section class="dialogo-pequelandia modal-confirmacion">
 
     <div class="encabezado-modal">
 

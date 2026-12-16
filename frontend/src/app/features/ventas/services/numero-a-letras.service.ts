@@ -16,11 +16,16 @@ export class NumeroALetrasService {
       Number(valor ?? 0)
     );
 
-    const entero = Math.floor(monto);
+    let entero = Math.floor(monto);
 
-    const centimos = Math.round(
+    let centimos = Math.round(
       (monto - entero) * 100
     );
+
+    if (centimos === 100) {
+      entero++;
+      centimos = 0;
+    }
 
     const textoEntero =
       this.convertirEntero(entero);

@@ -357,7 +357,7 @@
 
 .destacado-etiqueta {
     color: #858698;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
 }
@@ -480,7 +480,7 @@ th.mat-mdc-header-cell {
     height: 42px;
     color: #858698;
     background: #f8f8fc;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 750;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -507,10 +507,10 @@ tr.mat-mdc-row {
 }
 
 tr.fila-anulada {
-    background: #fff8fa;
+    background: #f8fafc;
 
     td {
-        color: #9b6474;
+        color: #64748b;
     }
 }
 
@@ -537,18 +537,18 @@ tr.fila-anulada {
     border-radius: 999px;
     color: #047857;
     background: #ecfdf5;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 800;
 
     &.anulada {
-        color: #c81e45;
-        background: #fff1f3;
+        color: #64748b;
+        background: #e2e8f0;
     }
 }
 
 .descripcion-anulada,
 .total-anulado {
-    color: #c81e45;
+    color: #64748b;
     font-size: 11px;
     font-weight: 750;
 }
@@ -719,4 +719,529 @@ tr.fila-anulada {
         align-items: flex-start;
         flex-direction: column;
     }
+}
+
+/* Resumen simplificado de reportes */
+
+.grid-resumen {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.grid-destacados {
+    grid-template-columns:
+        minmax(0, 2fr)
+        minmax(240px, 1fr);
+}
+
+.reporte-diario .grid-destacados {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.tarjeta-meta,
+.reporte-diario .tarjeta-meta {
+    grid-column: auto;
+}
+
+.resumen-costos {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    margin: 0;
+    padding: 12px 16px;
+    border: 1px solid #ebeaf6;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #64748b;
+    font-size: 12px;
+
+    > div {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    mat-icon {
+        color: #7c3aed;
+        font-size: 19px;
+        width: 19px;
+        height: 19px;
+    }
+
+    strong {
+        color: #334155;
+        font-weight: 800;
+    }
+
+    small {
+        font-size: 11px;
+        line-height: 1.5;
+    }
+}
+
+tr.fila-anulada {
+    background: #f8fafc;
+
+    td {
+        color: #64748b;
+    }
+}
+
+@media (max-width: 1200px) {
+    .grid-resumen {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1000px) {
+    .grid-destacados,
+    .reporte-diario .grid-destacados {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 550px) {
+    .grid-resumen {
+        grid-template-columns: 1fr;
+    }
+}
+
+// RESPONSIVE MOVIL - REPORTES COMPARTIDOS
+
+@media (max-width: 768px) {
+
+  :host {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .reporte-diario,
+  .reporte-semanal,
+  .reporte-mensual {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .contenido-diario,
+  .contenido-semanal,
+  .contenido-mensual {
+    gap: 12px;
+    min-width: 0;
+  }
+
+  :host .grid-resumen {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 8px;
+  }
+
+  :host .tarjeta-resumen mat-card-content {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 8px;
+    min-height: 112px;
+    padding: 11px;
+  }
+
+  .tarjeta-resumen mat-card-content > div {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :host .tarjeta-resumen .icono-resumen {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+  }
+
+  :host .tarjeta-resumen strong {
+    font-size: 17px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .tarjeta-resumen .etiqueta {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .selector-fecha,
+  .selector-mes {
+    width: 100%;
+    min-width: 0;
+  }
+
+  :host .selector-fecha input,
+  :host .selector-mes input {
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  .grid-destacados,
+  .reporte-diario .grid-destacados,
+  .lista-usuarios {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tarjeta-meta,
+  .tarjeta-producto,
+  .tarjeta-destacada,
+  .tarjeta-seccion {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .tarjeta-seccion mat-card-content {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  .resumen-costos {
+    padding: 12px;
+    gap: 9px;
+  }
+
+  .resumen-costos > div {
+    min-width: 0;
+  }
+
+  .usuario-item {
+    min-width: 0;
+    padding: 11px;
+    gap: 8px;
+  }
+
+  .usuario-info strong,
+  .usuario-info span,
+  .usuario-total {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .boton-venta {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #ddd6fe;
+    border-radius: 9px;
+    background: var(--color-primario-suave);
+    font-size: 13px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .estado-venta {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+}
+
+@media (max-width: 360px) {
+
+  :host .tarjeta-resumen mat-card-content {
+    padding: 9px;
+  }
+
+  :host .tarjeta-resumen strong {
+    font-size: 16px;
+  }
+
+}
+
+@media (max-width: 768px) {
+
+  :host :is(
+    .tabla-contenedor,
+    .tabla-detalles-contenedor
+  ) {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    max-height: none;
+  }
+
+  :host :is(
+    .tabla-contenedor,
+    .tabla-detalles-contenedor
+  ) table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    background: transparent;
+  }
+
+  // Conservar las cabeceras para lectores de pantalla.
+
+  :host :is(
+    .tabla-contenedor,
+    .tabla-detalles-contenedor
+  ) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  :host :is(
+    .tabla-contenedor,
+    .tabla-detalles-contenedor
+  ) tbody {
+    display: grid;
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  :host :is(
+    .tabla-contenedor,
+    .tabla-detalles-contenedor
+  ) tbody tr {
+    display: grid;
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 0 10px;
+    min-width: 0;
+    width: 100%;
+    height: auto;
+    padding: 10px;
+    border: 1px solid var(--color-borde);
+    border-radius: 12px;
+    background: var(--superficie);
+  }
+
+  :host :is(
+    .tabla-contenedor,
+    .tabla-detalles-contenedor
+  ) tbody td[data-label] {
+    display: block;
+    min-width: 0;
+    width: auto;
+    height: auto;
+    padding: 9px 4px;
+    border-bottom: 1px solid var(--color-borde-suave);
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  :host td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--color-texto-secundario);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  :host td.mat-column-venta,
+  :host td[data-label="Descripción"],
+  :host td[data-label="Producto"] {
+    grid-column: 1 / -1;
+  }
+
+  :host td[data-label] strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+}
+
+@media (max-width: 768px) {
+
+  // Evitar listas excesivamente largas.
+  :host .tabla-contenedor {
+    max-height: 65dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 2px;
+  }
+
+  :host tbody tr.fila-anulada {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+
+}
+
+// FIX RESPONSIVE - TABLAS MATERIAL
+
+@media (max-width: 768px) {
+
+  :host ::ng-deep .tabla-contenedor {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: hidden;
+  }
+
+  :host ::ng-deep .tabla-contenedor > table {
+    position: relative;
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: auto;
+    box-sizing: border-box;
+    background: transparent;
+  }
+
+  // Ocultar visualmente la cabecera tradicional.
+
+  :host ::ng-deep .tabla-contenedor thead {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  :host ::ng-deep .tabla-contenedor .mat-mdc-header-row,
+  :host ::ng-deep .tabla-contenedor .mat-mdc-header-cell {
+    position: static !important;
+    min-height: 0 !important;
+  }
+
+  // Transformar las filas reales de Material en tarjetas.
+
+  :host ::ng-deep .tabla-contenedor tbody {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  :host ::ng-deep .tabla-contenedor tr.mat-mdc-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 0 10px;
+
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 0;
+
+    box-sizing: border-box;
+    padding: 12px;
+
+    border: 1px solid var(--color-borde);
+    border-radius: 12px;
+    background: var(--superficie);
+  }
+
+  :host ::ng-deep .tabla-contenedor td.mat-mdc-cell {
+    display: block !important;
+    position: static !important;
+
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    height: auto !important;
+
+    box-sizing: border-box;
+    padding: 9px 2px !important;
+
+    border-bottom: 1px solid var(--color-borde-suave);
+
+    text-align: left;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    word-break: normal;
+
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  :host ::ng-deep .tabla-contenedor td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 5px;
+
+    color: var(--color-texto-secundario);
+    font-size: 11px;
+    font-weight: 650;
+    line-height: 1.4;
+  }
+
+  // Informacion que necesita el ancho completo.
+
+  :host ::ng-deep .tabla-contenedor td.mat-column-venta,
+  :host ::ng-deep .tabla-contenedor td[data-label="Descripcion"],
+  :host ::ng-deep .tabla-contenedor td.mat-column-total,
+  :host ::ng-deep .tabla-contenedor td.mat-column-meta {
+    grid-column: 1 / -1;
+  }
+
+  // La columna productos representa una descripcion
+  // en el historial de ventas.
+
+  :host ::ng-deep .tabla-contenedor
+  tr:has(.mat-column-venta)
+  td.mat-column-productos {
+    grid-column: 1 / -1;
+  }
+
+  :host ::ng-deep .tabla-contenedor td.mat-column-total {
+    padding-top: 12px !important;
+    border-bottom: 0;
+  }
+
+  :host ::ng-deep .tabla-contenedor td.mat-column-total strong {
+    font-size: 19px;
+    font-weight: 800;
+  }
+
+  :host ::ng-deep .tabla-contenedor td.mat-mdc-cell strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  :host ::ng-deep .tabla-contenedor .boton-venta {
+    min-height: 44px;
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+    font-size: 14px;
+  }
+
+  :host ::ng-deep .tabla-contenedor .estado-venta {
+    max-width: 100%;
+    white-space: normal;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+
+  :host ::ng-deep .tabla-contenedor .estado-dia {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+  }
+
+  :host ::ng-deep .tabla-contenedor tr.fila-anulada {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+
 }

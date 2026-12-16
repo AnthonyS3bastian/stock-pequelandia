@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AbastecimientoController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ConsultaDocumentoController;
@@ -27,7 +28,10 @@ Route::post(
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('auth:sanctum')
+Route::middleware([
+    'auth:sanctum',
+    \App\Http\Middleware\UsuarioActivoMiddleware::class,
+])
     ->group(function (): void {
 
         /*
@@ -109,7 +113,7 @@ Route::middleware('auth:sanctum')
         Route::get(
             '/productos',
             [ProductoController::class, 'index']
-        );
+        )->middleware('administrador');
 
         Route::get(
             '/productos/buscar',
@@ -127,7 +131,7 @@ Route::middleware('auth:sanctum')
         Route::get(
             '/productos/{id}',
             [ProductoController::class, 'show']
-        );
+        )->middleware('administrador');
 
         /*
         |--------------------------------------------------------------------------
@@ -146,6 +150,11 @@ Route::middleware('auth:sanctum')
                 VentaController::class,
                 'buscarPorComprobante',
             ]
+        );
+
+        Route::get(
+            '/ventas/comprobante/{numeroComprobante}/copia',
+            [VentaController::class, 'obtenerCopia']
         );
 
         Route::patch(
@@ -185,7 +194,10 @@ Route::middleware('auth:sanctum')
 
                 Route::patch(
                     '/usuarios/{id}/restablecer-password',
-                    [UsuarioController::class, 'restablecerPassword']
+                    [
+                        UsuarioController::class,
+                        'restablecerPassword',
+                    ]
                 );
 
                 /*
@@ -222,12 +234,18 @@ Route::middleware('auth:sanctum')
 
                 Route::patch(
                     '/productos/{id}/stock',
-                    [ProductoController::class, 'actualizarStock']
+                    [
+                        ProductoController::class,
+                        'actualizarStock',
+                    ]
                 );
 
                 Route::patch(
                     '/productos/{id}/estado',
-                    [ProductoController::class, 'cambiarEstado']
+                    [
+                        ProductoController::class,
+                        'cambiarEstado',
+                    ]
                 );
 
                 Route::put(
@@ -242,9 +260,41 @@ Route::middleware('auth:sanctum')
 
                 /*
                 |--------------------------------------------------------------------------
+                | Abastecimiento
+                |--------------------------------------------------------------------------
+                */
+
+                Route::get(
+                    '/abastecimientos',
+                    [
+                        AbastecimientoController::class,
+                        'index',
+                    ]
+                );
+
+                Route::post(
+                    '/abastecimientos',
+                    [
+                        AbastecimientoController::class,
+                        'store',
+                    ]
+                );
+
+                /*
+                |--------------------------------------------------------------------------
                 | Reportes
                 |--------------------------------------------------------------------------
                 */
+
+                Route::get(
+                    '/inventario/valorizacion',
+                    [ReporteController::class, 'inventario']
+                );
+
+                /*
+                 * Compatibilidad con la ruta anterior.
+                 * Utiliza el mismo calculo actualizado.
+                 */
 
                 Route::get(
                     '/reportes/inventario',

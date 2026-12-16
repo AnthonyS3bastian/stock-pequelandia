@@ -2,670 +2,578 @@
 
 namespace App\Services;
 
-use App\Models\DetalleVenta;
+use App\Models\Caja;
 use App\Models\Producto;
 use App\Models\Usuario;
 use App\Models\Venta;
 use Carbon\CarbonImmutable;
-use Carbon\CarbonInterface;
-use Illuminate\Support\Collection;
 
 class DashboardService
 {
-    private const META_DIARIA =
-        100.00;
+    private const META_DIARIA = 100.00;
 
-    private const ESTADO_ANULADA =
-        'ANULADA';
-
-    private const LIMITE_ELEMENTOS =
-        5;
+    private const ZONA_HORARIA = 'America/Lima';
 
     public function obtenerDashboard(
         Usuario $usuario
     ): array {
-        $zonaHoraria =
-            'America/Lima';
 
-        $ahora =
-            CarbonImmutable::now(
-                $zonaHoraria
+        $hoy = CarbonImmutable::now(
+            self::ZONA_HORARIA
+        )->startOfDay();
+
+        $inicioSemana = $hoy->startOfWeek();
+
+        $rol = strtoupper(
+            trim((string) $usuario->rol_usuario)
+        );
+
+        $administrador = $rol === 'ADMINISTRADOR';
+
+        $consulta = Venta::query()
+            ->where(
+                'fecha_venta',
+                '>=',
+                $hoy->toDateTimeString()
+            )
+            ->where(
+                'fecha_venta',
+                '<',
+                $hoy->addDay()->toDateTimeString()
             );
 
-        $inicioDia =
-            $ahora
-                ->startOfDay();
-
-        $finDia =
-            $ahora
-                ->endOfDay();
-
-        $inicioSemana =
-            $ahora
-                ->startOfWeek(
-                    CarbonInterface::MONDAY
-                )
-                ->startOfDay();
-
-        $finSemana =
-            $ahora
-                ->endOfWeek(
-                    CarbonInterface::SUNDAY
-                )
-                ->endOfDay();
-
-        $ventasHoy =
-            $this->consultarVentas(
-                $inicioDia,
-                $finDia
+        if (!$administrador) {
+            $consulta->where(
+                'id_usuario',
+                $usuario->id_usuario
             );
+        }
 
-        $ventasSemana =
-            $this->consultarVentas(
-                $inicioSemana,
-                $finSemana
-            );
+        $ventas = $consulta
+            ->with([
+                'usuario:id_usuario,nombre_usuario,id_personal',
+                'usuario.personal:id_personal,nombre_personal,apellido_personal',
+                'detalleVentas:id_detalle_venta,id_venta,id_producto,cantidad_detalle_venta',
+                'detalleVentas.producto:id_producto,nombre_producto',
+            ])
+            ->orderByDesc('fecha_venta')
+            ->orderByDesc('id_venta')
+            ->get();
 
-        $ventasHoyValidas =
-            $this->obtenerVentasValidas(
-                $ventasHoy
-            );
+        $validas = $ventas->filter(
+            fn (Venta $venta) => $venta->estaRegistrada()
+        );
 
-        $ventasSemanaValidas =
-            $this->obtenerVentasValidas(
-                $ventasSemana
-            );
+        $total = round(
+            (float) $validas->sum('total_venta'),
+            2
+        );
 
-        $detallesHoy =
-            $this->obtenerDetalles(
-                $ventasHoyValidas
-            );
+        $unidades = (int) $validas
+            ->flatMap(
+                fn (Venta $venta) => $venta->detalleVentas
+            )
+            ->sum('cantidad_detalle_venta');
 
-        $totalVendidoHoy =
-            round(
-                (float) $ventasHoyValidas
-                    ->sum(
-                        'total_venta'
-                    ),
-                2
-            );
-
-        $ventasRealizadasHoy =
-            $ventasHoyValidas
-                ->count();
-
-        $productosVendidosHoy =
-            (int) $detallesHoy
-                ->sum(
-                    'cantidad_detalle_venta'
-                );
-
-        $productosStockBajo =
-            Producto::query()
-                ->where(
-                    'estado',
-                    true
-                )
-                ->where(
-                    'stock_producto',
-                    '>',
-                    0
-                )
-                ->whereColumn(
-                    'stock_producto',
-                    '<=',
-                    'stock_minimo_producto'
-                )
-                ->count();
-
-        $productosAgotados =
-            Producto::query()
-                ->where(
-                    'estado',
-                    true
-                )
-                ->where(
-                    'stock_producto',
-                    '<=',
-                    0
-                )
-                ->count();
-
-        $porcentajeMeta =
-            self::META_DIARIA > 0
-                ? round(
-                    (
-                        $totalVendidoHoy
-                        / self::META_DIARIA
-                    ) * 100,
-                    2
-                )
-                : 0.00;
-
-        $rolUsuario =
-            strtoupper(
-                trim(
-                    (string) $usuario
-                        ->rol_usuario
-                )
-            );
-
-        $esAdministrador =
-            $rolUsuario
-            === 'ADMINISTRADOR';
+        $alertas = $this->obtenerAlertas($hoy);
 
         return [
-            'fecha' =>
-                $ahora
-                    ->toDateString(),
+
+            'fecha' => $hoy->toDateString(),
 
             'inicio_semana' =>
-                $inicioSemana
-                    ->toDateString(),
+                $inicioSemana->toDateString(),
 
             'fin_semana' =>
-                $finSemana
-                    ->toDateString(),
+                $inicioSemana->addDays(6)->toDateString(),
 
-            'rol_usuario' =>
-                $rolUsuario,
+            'rol_usuario' => $rol,
 
-            'es_administrador' =>
-                $esAdministrador,
+            'es_administrador' => $administrador,
 
             'resumen' => [
-                'total_vendido_hoy' =>
-                    $totalVendidoHoy,
+
+                'total_vendido_hoy' => $total,
 
                 'ventas_realizadas_hoy' =>
-                    $ventasRealizadasHoy,
+                    $validas->count(),
 
                 'productos_vendidos_hoy' =>
-                    $productosVendidosHoy,
+                    $unidades,
 
-                'productos_stock_bajo' =>
-                    $productosStockBajo,
-
-                'productos_agotados' =>
-                    $productosAgotados,
-
-                'alertas_stock' =>
-                    $productosStockBajo
-                    + $productosAgotados,
+                'productos_con_alertas' =>
+                    count($alertas['productos']),
             ],
 
-            'meta_diaria' => [
-                'meta' =>
-                    self::META_DIARIA,
+            'resumen_alertas' => $alertas['resumen'],
 
-                'vendido_hoy' =>
-                    $totalVendidoHoy,
+            'alertas' => $alertas['productos'],
 
-                'porcentaje' =>
-                    $porcentajeMeta,
+            'caja' => $this->obtenerEstadoCaja(
+                $usuario,
+                $hoy
+            ),
 
-                'cumplida' =>
-                    $totalVendidoHoy
-                    >= self::META_DIARIA,
-            ],
+            'meta_diaria' => $administrador
+                ? [
+                    'meta' => self::META_DIARIA,
+                    'vendido_hoy' => $total,
+                    'porcentaje' => round(
+                        $total / self::META_DIARIA * 100,
+                        2
+                    ),
+                    'cumplida' =>
+                        $total >= self::META_DIARIA,
+                ]
+                : null,
 
-            'ventas_semana' =>
-                $this->obtenerVentasSemana(
-                    $ventasSemanaValidas,
+            'ventas_semana' => $administrador
+                ? $this->obtenerSemana(
                     $inicioSemana
-                ),
+                )
+                : [],
 
-            'stock_critico' =>
-                $this->obtenerStockCritico(),
-
-            'ultimas_ventas' =>
-                $this->obtenerUltimasVentas(
-                    $ventasHoy,
-                    $usuario,
-                    $esAdministrador
-                ),
+            'ultimas_ventas' => $ventas
+                ->take(5)
+                ->map(
+                    fn (Venta $venta) =>
+                        $this->resumirVenta($venta)
+                )
+                ->values()
+                ->all(),
         ];
     }
 
-    private function consultarVentas(
-        CarbonImmutable $inicio,
-        CarbonImmutable $fin
-    ): Collection {
-        return Venta::query()
-            ->with([
-                'usuario:id_usuario,nombre_usuario,id_personal',
-
-                'usuario.personal:id_personal,nombre_personal,apellido_personal',
-
-                'detalleVentas.producto:id_producto,nombre_producto',
-            ])
-            ->whereBetween(
-                'fecha_venta',
-                [
-                    $inicio
-                        ->toDateTimeString(),
-
-                    $fin
-                        ->toDateTimeString(),
-                ]
-            )
-            ->orderByDesc(
-                'fecha_venta'
-            )
-            ->orderByDesc(
-                'id_venta'
-            )
-            ->get();
-    }
-
-    private function obtenerVentasValidas(
-        Collection $ventas
-    ): Collection {
-        return $ventas
-            ->reject(
-                fn (Venta $venta): bool =>
-                    $this->esVentaAnulada(
-                        $venta
-                    )
-            )
-            ->values();
-    }
-
-    private function obtenerDetalles(
-        Collection $ventas
-    ): Collection {
-        return $ventas->flatMap(
-            fn (Venta $venta): Collection =>
-                $venta->detalleVentas
-        );
-    }
-
-    private function esVentaAnulada(
-        Venta $venta
-    ): bool {
-        return strtoupper(
-            trim(
-                (string) $venta
-                    ->estado_venta
-            )
-        ) === self::ESTADO_ANULADA;
-    }
-
-    private function obtenerVentasSemana(
-        Collection $ventas,
-        CarbonImmutable $inicioSemana
+    private function obtenerAlertas(
+        CarbonImmutable $hoy
     ): array {
-        $ventasAgrupadas =
-            $ventas->groupBy(
-                function (
-                    Venta $venta
-                ): string {
-                    return $this
-                        ->convertirFechaVenta(
-                            $venta
+
+        $fechaHoy = $hoy->toDateString();
+
+        $limiteUrgente = $hoy
+            ->addDays(7)
+            ->toDateString();
+
+        $limiteProximo = $hoy
+            ->addDays(30)
+            ->toDateString();
+
+        $productos = Producto::query()
+            ->where('estado', true)
+            ->where(function ($consulta) use (
+                $limiteProximo
+            ) {
+
+                $consulta
+                    ->where('stock_producto', '<=', 0)
+                    ->orWhereColumn(
+                        'stock_producto',
+                        '<=',
+                        'stock_minimo_producto'
+                    )
+                    ->orWhereHas(
+                        'lotes',
+                        function ($lotes) use (
+                            $limiteProximo
+                        ) {
+                            $lotes
+                                ->where('estado', true)
+                                ->where(
+                                    'cantidad_disponible',
+                                    '>',
+                                    0
+                                )
+                                ->whereNotNull(
+                                    'fecha_caducidad'
+                                )
+                                ->where(
+                                    'fecha_caducidad',
+                                    '<=',
+                                    $limiteProximo
+                                );
+                        }
+                    );
+            })
+            ->with([
+                'lotes' => function ($consulta) use (
+                    $limiteProximo
+                ) {
+
+                    $consulta
+                        ->select([
+                            'id_lote_producto',
+                            'id_producto',
+                            'cantidad_disponible',
+                            'fecha_caducidad',
+                        ])
+                        ->where('estado', true)
+                        ->where(
+                            'cantidad_disponible',
+                            '>',
+                            0
                         )
-                        ->toDateString();
-                }
-            );
-
-        $resultado = [];
-
-        for (
-            $indice = 0;
-            $indice < 7;
-            $indice++
-        ) {
-            $fecha =
-                $inicioSemana
-                    ->addDays(
-                        $indice
-                    );
-
-            $fechaTexto =
-                $fecha
-                    ->toDateString();
-
-            $ventasDia =
-                $ventasAgrupadas
-                    ->get(
-                        $fechaTexto,
-                        collect()
-                    );
-
-            $resultado[] = [
-                'fecha' =>
-                    $fechaTexto,
-
-                'dia' =>
-                    $this->obtenerNombreDia(
-                        $fecha
-                            ->dayOfWeekIso
-                    ),
-
-                'total_vendido' =>
-                    round(
-                        (float) $ventasDia
-                            ->sum(
-                                'total_venta'
-                            ),
-                        2
-                    ),
-
-                'numero_ventas' =>
-                    $ventasDia
-                        ->count(),
-            ];
-        }
-
-        return $resultado;
-    }
-
-    private function obtenerStockCritico():
-        array {
-        return Producto::query()
-            ->where(
-                'estado',
-                true
-            )
-            ->whereColumn(
-                'stock_producto',
-                '<=',
-                'stock_minimo_producto'
-            )
-            ->orderBy(
-                'stock_producto'
-            )
-            ->orderBy(
-                'nombre_producto'
-            )
-            ->limit(
-                self::LIMITE_ELEMENTOS
-            )
+                        ->whereNotNull(
+                            'fecha_caducidad'
+                        )
+                        ->where(
+                            'fecha_caducidad',
+                            '<=',
+                            $limiteProximo
+                        )
+                        ->orderBy('fecha_caducidad')
+                        ->orderBy('id_lote_producto');
+                },
+            ])
+            ->orderBy('nombre_producto')
             ->get([
                 'id_producto',
                 'codigo_producto',
                 'nombre_producto',
                 'stock_producto',
                 'stock_minimo_producto',
-            ])
-            ->map(
-                function (
-                    Producto $producto
-                ): array {
-                    $stock =
-                        (int) $producto
-                            ->stock_producto;
+            ]);
 
-                    $stockMinimo =
-                        (int) $producto
-                            ->stock_minimo_producto;
+        $resumen = [
+            'vencido' => 0,
+            'urgente' => 0,
+            'proximo' => 0,
+            'agotado' => 0,
+            'stock_bajo' => 0,
+        ];
 
-                    $porcentaje =
-                        $stockMinimo > 0
-                            ? round(
-                                (
-                                    max(
-                                        $stock,
-                                        0
-                                    )
-                                    / $stockMinimo
-                                ) * 100,
-                                2
-                            )
-                            : 0.00;
+        $resultado = [];
 
-                    return [
-                        'id_producto' =>
-                            (int) $producto
-                                ->id_producto,
+        $prioridades = [
+            'vencido' => 1,
+            'urgente' => 2,
+            'proximo' => 3,
+            'agotado' => 4,
+            'stock_bajo' => 5,
+        ];
 
-                        'codigo_producto' =>
-                            $producto
-                                ->codigo_producto,
+        foreach ($productos as $producto) {
 
-                        'nombre_producto' =>
-                            $producto
-                                ->nombre_producto,
+            $tipos = [];
 
-                        'stock_producto' =>
-                            $stock,
+            $lotes = [];
 
-                        'stock_minimo_producto' =>
-                            $stockMinimo,
+            $cantidades = [
+                'vencido' => 0,
+                'urgente' => 0,
+                'proximo' => 0,
+            ];
 
-                        'porcentaje_stock' =>
-                            min(
-                                $porcentaje,
-                                100
-                            ),
+            $stock = (int) $producto->stock_producto;
 
-                        'estado_stock' =>
-                            $stock <= 0
-                                ? 'AGOTADO'
-                                : 'BAJO',
-                    ];
+            $minimo = (int) $producto->stock_minimo_producto;
+
+            foreach ($producto->lotes as $lote) {
+
+                $fecha = $lote
+                    ->fecha_caducidad
+                    ->toDateString();
+
+                $tipo = $fecha < $fechaHoy
+                    ? 'vencido'
+                    : (
+                        $fecha <= $limiteUrgente
+                            ? 'urgente'
+                            : 'proximo'
+                    );
+
+                $dias = (int) $hoy->diffInDays(
+                    CarbonImmutable::parse(
+                        $fecha,
+                        self::ZONA_HORARIA
+                    )->startOfDay(),
+                    false
+                );
+
+                $cantidad = (int)
+                    $lote->cantidad_disponible;
+
+                $cantidades[$tipo] += $cantidad;
+
+                $lotes[] = [
+                    'id_lote_producto' =>
+                        (int) $lote->id_lote_producto,
+
+                    'fecha_caducidad' => $fecha,
+
+                    'cantidad' => $cantidad,
+
+                    'dias_restantes' => $dias,
+
+                    'tipo' => $tipo,
+                ];
+            }
+
+            foreach ($cantidades as $tipo => $cantidad) {
+
+                if ($cantidad > 0) {
+                    $tipos[] = $tipo;
                 }
-            )
-            ->values()
-            ->all();
-    }
+            }
 
-    private function obtenerUltimasVentas(
-        Collection $ventasHoy,
-        Usuario $usuario,
-        bool $esAdministrador
-    ): array {
-        $ventasVisibles =
-            $esAdministrador
-                ? $ventasHoy
-                : $ventasHoy
-                    ->where(
-                        'id_usuario',
-                        $usuario
-                            ->id_usuario
+            if ($stock <= 0) {
+
+                $tipos[] = 'agotado';
+
+            } elseif (
+                $minimo > 0
+                && $stock <= $minimo
+            ) {
+
+                $tipos[] = 'stock_bajo';
+            }
+
+            if (empty($tipos)) {
+                continue;
+            }
+
+            foreach ($tipos as $tipo) {
+                $resumen[$tipo]++;
+            }
+
+            $resultado[] = [
+
+                'id_producto' =>
+                    (int) $producto->id_producto,
+
+                'codigo_producto' =>
+                    $producto->codigo_producto,
+
+                'nombre_producto' =>
+                    $producto->nombre_producto,
+
+                'stock_producto' => $stock,
+
+                'stock_minimo_producto' => $minimo,
+
+                'tipos' => $tipos,
+
+                'cantidades' => $cantidades,
+
+                'lotes' => $lotes,
+
+                'prioridad' => min(
+                    array_map(
+                        fn ($tipo) =>
+                            $prioridades[$tipo],
+                        $tipos
                     )
-                    ->values();
-
-        return $ventasVisibles
-            ->take(
-                self::LIMITE_ELEMENTOS
-            )
-            ->map(
-                function (
-                    Venta $venta
-                ): array {
-                    $anulada =
-                        $this->esVentaAnulada(
-                            $venta
-                        );
-
-                    $estado =
-                        strtoupper(
-                            trim(
-                                (string) $venta
-                                    ->estado_venta
-                            )
-                        );
-
-                    if ($estado === '') {
-                        $estado =
-                            'REGISTRADA';
-                    }
-
-                    $fechaVenta =
-                        $this
-                            ->convertirFechaVenta(
-                                $venta
-                            );
-
-                    $cantidadProductos =
-                        (int) $venta
-                            ->detalleVentas
-                            ->sum(
-                                'cantidad_detalle_venta'
-                            );
-
-                    $productos =
-                        $anulada
-                            ? 'Venta anulada'
-                            : $this
-                                ->obtenerResumenProductos(
-                                    $venta
-                                );
-
-                    return [
-                        'id_venta' =>
-                            (int) $venta
-                                ->id_venta,
-
-                        'numero_venta' =>
-                            "Venta N.° {$venta->id_venta}",
-
-                        'numero_comprobante' =>
-                            $venta
-                                ->numero_comprobante,
-
-                        'fecha' =>
-                            $fechaVenta
-                                ->toDateString(),
-
-                        'hora' =>
-                            $fechaVenta
-                                ->format(
-                                    'H:i'
-                                ),
-
-                        'productos' =>
-                            $productos,
-
-                        'cantidad_productos' =>
-                            $cantidadProductos,
-
-                        'usuario' =>
-                            $this
-                                ->obtenerNombreUsuario(
-                                    $venta
-                                ),
-
-                        'total' =>
-                            round(
-                                (float) $venta
-                                    ->total_venta,
-                                2
-                            ),
-
-                        'estado' =>
-                            $estado,
-
-                        'anulada' =>
-                            $anulada,
-                    ];
-                }
-            )
-            ->values()
-            ->all();
-    }
-
-    private function obtenerResumenProductos(
-        Venta $venta
-    ): string {
-        $detalles =
-            $venta
-                ->detalleVentas;
-
-        if ($detalles->isEmpty()) {
-            return 'Sin productos';
+                ),
+            ];
         }
 
-        $productos =
-            $detalles
-                ->take(3)
-                ->map(
-                    function (
-                        DetalleVenta $detalle
-                    ): string {
-                        $nombre =
-                            $detalle
-                                ->producto
-                                ?->nombre_producto
-                            ?? 'Producto no disponible';
-
-                        $cantidad =
-                            (int) $detalle
-                                ->cantidad_detalle_venta;
-
-                        return
-                            "{$nombre} x{$cantidad}";
-                    }
+        usort(
+            $resultado,
+            fn ($a, $b) =>
+                ($a['prioridad'] <=> $b['prioridad'])
+                ?: strcasecmp(
+                    $a['nombre_producto'],
+                    $b['nombre_producto']
                 )
-                ->implode(', ');
-
-        $cantidadRestante =
-            $detalles->count()
-            - 3;
-
-        if ($cantidadRestante > 0) {
-            $productos .=
-                " y {$cantidadRestante} más";
-        }
-
-        return $productos;
-    }
-
-    private function obtenerNombreUsuario(
-        Venta $venta
-    ): string {
-        $personal =
-            $venta
-                ->usuario
-                ?->personal;
-
-        $nombreCompleto =
-            trim(
-                implode(
-                    ' ',
-                    array_filter([
-                        $personal
-                            ?->nombre_personal,
-
-                        $personal
-                            ?->apellido_personal,
-                    ])
-                )
-            );
-
-        if ($nombreCompleto !== '') {
-            return $nombreCompleto;
-        }
-
-        return $venta
-            ->usuario
-            ?->nombre_usuario
-            ?? 'Usuario no disponible';
-    }
-
-    private function convertirFechaVenta(
-        Venta $venta
-    ): CarbonImmutable {
-        return CarbonImmutable::parse(
-            $venta->fecha_venta
-        )->setTimezone(
-            'America/Lima'
         );
+
+        return [
+            'resumen' => $resumen,
+            'productos' => $resultado,
+        ];
     }
 
-    private function obtenerNombreDia(
-        int $numeroDia
+    private function obtenerEstadoCaja(
+        Usuario $usuario,
+        CarbonImmutable $hoy
+    ): array {
+
+        $caja = Caja::query()
+            ->where('estado_caja', 'ABIERTA')
+            ->with([
+                'usuarioApertura:id_usuario,nombre_usuario,id_personal',
+                'usuarioApertura.personal:id_personal,nombre_personal,apellido_personal',
+            ])
+            ->latest('fecha_apertura')
+            ->first();
+
+        if (!$caja) {
+
+            return [
+                'estado' => 'CERRADA',
+                'responsable' => null,
+                'fecha_apertura' => null,
+                'es_responsable' => false,
+            ];
+        }
+
+        $fecha = substr(
+            (string) $caja->getRawOriginal(
+                'fecha_apertura'
+            ),
+            0,
+            10
+        );
+
+        $pendiente = $fecha !== $hoy->toDateString();
+
+        return [
+
+            'estado' => $pendiente
+                ? 'PENDIENTE'
+                : 'ABIERTA',
+
+            'responsable' =>
+                $this->nombreUsuario(
+                    $caja->usuarioApertura
+                ),
+
+            'fecha_apertura' => $fecha,
+
+            'es_responsable' =>
+                (int) $caja->id_usuario_apertura
+                === (int) $usuario->id_usuario,
+        ];
+    }
+
+    private function obtenerSemana(
+        CarbonImmutable $inicio
+    ): array {
+
+        $agrupadas = Venta::query()
+            ->where('estado_venta', 'REGISTRADA')
+            ->where(
+                'fecha_venta',
+                '>=',
+                $inicio->toDateTimeString()
+            )
+            ->where(
+                'fecha_venta',
+                '<',
+                $inicio->addDays(7)->toDateTimeString()
+            )
+            ->selectRaw(
+                'DATE(fecha_venta) as fecha, '
+                . 'SUM(total_venta) as total, '
+                . 'COUNT(*) as cantidad'
+            )
+            ->groupByRaw('DATE(fecha_venta)')
+            ->get()
+            ->keyBy('fecha');
+
+        $dias = [
+            'Lun', 'Mar', 'Mié', 'Jue',
+            'Vie', 'Sáb', 'Dom',
+        ];
+
+        $resultado = [];
+
+        for ($i = 0; $i < 7; $i++) {
+
+            $fecha = $inicio
+                ->addDays($i)
+                ->toDateString();
+
+            $registro = $agrupadas->get($fecha);
+
+            $resultado[] = [
+
+                'fecha' => $fecha,
+
+                'dia' => $dias[$i],
+
+                'total_vendido' => round(
+                    (float) ($registro->total ?? 0),
+                    2
+                ),
+
+                'numero_ventas' =>
+                    (int) ($registro->cantidad ?? 0),
+            ];
+        }
+
+        return $resultado;
+    }
+
+    private function resumirVenta(
+        Venta $venta
+    ): array {
+
+        $detalles = $venta->detalleVentas;
+
+        $productos = $detalles
+            ->take(3)
+            ->map(function ($detalle) {
+
+                $nombre = $detalle
+                    ->producto
+                    ?->nombre_producto
+                    ?? 'Producto no disponible';
+
+                return $nombre
+                    . ' x'
+                    . $detalle->cantidad_detalle_venta;
+            })
+            ->implode(', ');
+
+        if ($detalles->count() > 3) {
+
+            $productos .= ' y '
+                . ($detalles->count() - 3)
+                . ' más';
+        }
+
+        $fecha = CarbonImmutable::parse(
+            $venta->fecha_venta
+        )->setTimezone(self::ZONA_HORARIA);
+
+        return [
+            'id_venta' => (int) $venta->id_venta,
+
+            'numero_comprobante' =>
+                $venta->numero_comprobante,
+
+            'fecha' => $fecha->toDateString(),
+
+            'hora' => $fecha->format('H:i'),
+
+            'productos' =>
+                $productos ?: 'Sin productos',
+
+            'cantidad_productos' =>
+                (int) $detalles->sum(
+                    'cantidad_detalle_venta'
+                ),
+
+            'usuario' =>
+                $this->nombreUsuario($venta->usuario),
+
+            'total' =>
+                round((float) $venta->total_venta, 2),
+
+            'estado' =>
+                $venta->estado_venta,
+
+            'anulada' =>
+                $venta->estaAnulada(),
+        ];
+    }
+
+    private function nombreUsuario(
+        ?Usuario $usuario
     ): string {
-        return match ($numeroDia) {
-            1 => 'lunes',
-            2 => 'martes',
-            3 => 'miércoles',
-            4 => 'jueves',
-            5 => 'viernes',
-            6 => 'sábado',
-            7 => 'domingo',
-            default => '',
-        };
+
+        if (!$usuario) {
+            return 'Usuario no disponible';
+        }
+
+        $nombre = trim(
+            ($usuario->personal?->nombre_personal ?? '')
+            . ' '
+            . ($usuario->personal?->apellido_personal ?? '')
+        );
+
+        return $nombre !== ''
+            ? $nombre
+            : $usuario->nombre_usuario;
     }
 }

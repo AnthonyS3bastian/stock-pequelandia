@@ -14,6 +14,67 @@ class ProductoController extends Controller
 {
     protected ProductoService $productoService;
 
+    private function productoParaConsultaVenta(
+        \App\Models\Producto $producto
+    ): array {
+
+        $datos = $producto->toArray();
+
+        $datos['stock_vendible'] = max(
+            0,
+            min(
+                (int) $producto->stock_producto,
+                (int) ($producto->stock_vendible ?? 0)
+            )
+        );
+
+        $usuario = request()->user();
+
+        if (
+            strtoupper((string) $usuario->rol_usuario)
+                === 'ADMINISTRADOR'
+        ) {
+            return $datos;
+        }
+
+        /*
+         * El vendedor recibe exclusivamente informacion
+         * necesaria para preparar una venta.
+         */
+
+        $resultado = \Illuminate\Support\Arr::only(
+            $datos,
+            [
+                'id_producto',
+                'codigo_producto',
+                'nombre_producto',
+                'descripcion_producto',
+                'id_categoria',
+                'precio_producto',
+                'stock_producto',
+                'stock_vendible',
+                'fecha_caducidad',
+                'estado',
+                'categoria',
+                'codigos_barra',
+            ]
+        );
+
+        if (isset($resultado['categoria'])) {
+
+            $resultado['categoria'] =
+                \Illuminate\Support\Arr::only(
+                    $resultado['categoria'],
+                    [
+                        'id_categoria',
+                        'nombre_categoria',
+                    ]
+                );
+        }
+
+        return $resultado;
+    }
+
     public function __construct(
         ProductoService $productoService
     ) {
@@ -76,8 +137,10 @@ class ProductoController extends Controller
             'mensaje' =>
                 'Productos encontrados correctamente.',
 
-            'data' =>
-                $productos,
+            'data' => $productos->map(
+                fn ($producto) =>
+                    $this->productoParaConsultaVenta($producto)
+            ),
         ]);
     }
 
@@ -132,7 +195,7 @@ class ProductoController extends Controller
                     'Producto encontrado.',
 
                 'data' =>
-                    $producto,
+                    $this->productoParaConsultaVenta($producto),
             ]);
 
         } catch (

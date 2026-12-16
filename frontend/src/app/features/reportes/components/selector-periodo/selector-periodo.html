@@ -1,0 +1,173 @@
+<div class="selector-periodo">
+
+  <div class="periodo-seleccionado">
+    <mat-icon>
+      {{ modo === 'dia' ? 'today' : 'calendar_month' }}
+    </mat-icon>
+
+    <span>
+      <small>
+        {{ modo === 'dia' ? 'Día seleccionado' : 'Mes seleccionado' }}
+      </small>
+      <strong>{{ tituloSeleccion }}</strong>
+    </span>
+  </div>
+
+  <div class="navegacion-periodo">
+
+    <button
+      type="button"
+      [disabled]="cargando"
+      (click)="desplazar(-1)">
+      <mat-icon>chevron_left</mat-icon>
+      Anterior
+    </button>
+
+    <button
+      type="button"
+      class="boton-actual"
+      [disabled]="cargando || esActual"
+      (click)="irActual()">
+      {{ modo === 'dia' ? 'Hoy' : 'Este mes' }}
+    </button>
+
+    <button
+      type="button"
+      [disabled]="cargando || !puedeAvanzar"
+      (click)="desplazar(1)">
+      Siguiente
+      <mat-icon>chevron_right</mat-icon>
+    </button>
+
+  </div>
+
+  <div class="contenedor-selector">
+
+    <button
+      type="button"
+      class="boton-elegir"
+      [disabled]="cargando"
+      [attr.aria-expanded]="abierto"
+      (click)="alternar()">
+
+      <mat-icon>calendar_month</mat-icon>
+
+      {{ modo === 'dia' ? 'Elegir día' : 'Elegir mes' }}
+
+      <mat-icon>
+        {{ abierto ? 'expand_less' : 'expand_more' }}
+      </mat-icon>
+    </button>
+
+    @if (abierto) {
+
+      <section
+        class="panel-selector"
+        tabindex="-1"
+        [attr.aria-label]="
+          modo === 'dia' ? 'Seleccionar día' : 'Seleccionar mes'
+        "
+        (keydown.escape)="cerrar()">
+
+        <header class="cabecera-panel">
+
+          <button
+            type="button"
+            aria-label="Período anterior"
+            (click)="moverVista(-1)">
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+
+          <strong>{{ tituloVista }}</strong>
+
+          <button
+            type="button"
+            aria-label="Período siguiente"
+            [disabled]="!puedeAvanzarVista"
+            (click)="moverVista(1)">
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+
+        </header>
+
+        @if (modo === 'dia') {
+
+          <div class="nombres-dias">
+
+            @for (nombre of nombresDias; track nombre) {
+              <span>{{ nombre }}</span>
+            }
+
+          </div>
+
+          <div class="calendario-dias">
+
+            @for (fila of semanas; track $index) {
+
+              <div class="fila-dias">
+
+                @for (dia of fila; track dia.iso) {
+
+                  <button
+                    type="button"
+                    [class.fuera-mes]="dia.fueraMes"
+                    [class.seleccionado]="dia.seleccionado"
+                    [class.hoy]="dia.hoy"
+                    [attr.aria-label]="dia.etiqueta"
+                    [attr.aria-pressed]="dia.seleccionado"
+                    [disabled]="dia.futuro || cargando"
+                    (click)="elegir(dia.iso)">
+                    {{ dia.numero }}
+                  </button>
+
+                }
+
+              </div>
+
+            }
+
+          </div>
+
+          <p class="ayuda-selector">
+            Selecciona el día que deseas consultar.
+          </p>
+
+        } @else {
+
+          <div class="cuadricula-meses">
+
+            @for (mes of meses; track mes.iso) {
+
+              <button
+                type="button"
+                [class.seleccionado]="mes.seleccionado"
+                [attr.aria-pressed]="mes.seleccionado"
+                [disabled]="mes.futuro || cargando"
+                (click)="elegir(mes.iso)">
+                {{ mes.nombre }}
+              </button>
+
+            }
+
+          </div>
+
+          <p class="ayuda-selector">
+            Selecciona un mes completo.
+          </p>
+
+        }
+
+        <button
+          type="button"
+          class="boton-cerrar"
+          (click)="cerrar()">
+          Cerrar calendario
+        </button>
+
+      </section>
+
+    }
+
+  </div>
+
+</div>

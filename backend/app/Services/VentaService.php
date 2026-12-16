@@ -3,11 +3,12 @@
 namespace App\Services;
 
 use App\Models\DetalleVenta;
+use App\Models\DetalleVentaLote;
+use App\Models\LoteProducto;
 use App\Models\Producto;
 use App\Models\SerieComprobante;
 use App\Models\Usuario;
 use App\Models\Venta;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -15,851 +16,1051 @@ use Illuminate\Validation\ValidationException;
 
 class VentaService
 {
-    private const ZONA_HORARIA =
-        'America/Lima';
+    private const ZONA_HORARIA = 'America/Lima';
 
-    private const ESTADO_REGISTRADA =
-        'REGISTRADA';
+    private const ESTADO_REGISTRADA = 'REGISTRADA';
+    private const ESTADO_ANULADA = 'ANULADA';
 
-    private const ESTADO_ANULADA =
-        'ANULADA';
-
-    private const SERIE_NOTA_VENTA =
-        'NV001';
+    private const SERIE_NOTA_VENTA = 'NV001';
 
     public function __construct(
         private ConsultaDocumentoService $consultaDocumentoService,
-        private ClienteService $clienteService
+        private ClienteService $clienteService,
+        private CajaVentaService $cajaVentaService
     ) {
     }
 
-    /**
-     * Registrar una nueva venta.
-     */
-    public function registrar(
-        array $datos
-    ): array {
+    public function registrar(array $datos): array
+    {
         $usuarioAutenticado =
             $this->obtenerUsuarioAutenticado();
 
         $idUsuario =
-            (int) $usuarioAutenticado
-                ->id_usuario;
+            (int) $usuarioAutenticado->id_usuario;
 
-        /*
-         * Se mantienen estos nombres internos
-         * para conservar compatibilidad:
-         *
-         * VENTA RAPIDA = Público general.
-         * BOLETA       = Cliente con DNI.
-         * FACTURA      = Cliente con RUC.
-         *
-         * Todos generan una NOTA DE VENTA.
-         */
         $tipoCliente = strtoupper(
-            trim(
-                (string) (
-                    $datos[
-                        'tipo_comprobante'
-                    ]
-                    ?? ''
-                )
-            )
+            trim((string) ($datos['tipo_comprobante'] ?? ''))
         );
 
-        $tiposPermitidos = [
-            'VENTA RAPIDA',
-            'BOLETA',
-            'FACTURA',
-        ];
-
-        if (
-            !in_array(
-                $tipoCliente,
-                $tiposPermitidos,
-                true
-            )
-        ) {
+        if (!in_array(
+            $tipoCliente,
+            ['VENTA RAPIDA', 'BOLETA', 'FACTURA'],
+            true
+        )) {
             throw ValidationException::withMessages([
                 'tipo_comprobante' => [
-                    'El tipo de cliente no es válido.',
+                    'El tipo de cliente no es valido.',
                 ],
             ]);
         }
 
-        $numeroDocumento =
-            preg_replace(
-                '/\D+/',
-                '',
-                (string) (
-                    $datos[
-                        'numero_documento'
-                    ]
-                    ?? ''
-                )
-            );
+        $numeroDocumento = preg_replace(
+            '/\D+/',
+            '',
+            (string) ($datos['numero_documento'] ?? '')
+        ) ?? '';
 
-        $numeroDocumento =
-            $numeroDocumento ?? '';
-
-        /*
-         * La consulta externa se realiza antes
-         * de abrir la transacción.
-         */
         $datosClienteConsultado =
             $this->consultarClienteSegunTipo(
                 $tipoCliente,
                 $numeroDocumento
             );
 
-        $detallesRecibidos =
-            $datos['detalles']
-            ?? $datos['productos']
-            ?? [];
-
         $cantidadesPorProducto =
             $this->normalizarDetalles(
-                $detallesRecibidos
+                $datos['detalles']
+                ?? $datos['productos']
+                ?? []
             );
 
-        $venta = DB::transaction(
-            function () use (
-                $idUsuario,
-                $tipoCliente,
-                $datosClienteConsultado,
-                $cantidadesPorProducto
-            ): Venta {
-                $usuario =
-                    Usuario::query()
-                        ->where(
-                            'id_usuario',
-                            $idUsuario
-                        )
-                        ->lockForUpdate()
-                        ->first();
+        $montoRecibido = round(
+            (float) ($datos['monto_recibido'] ?? 0),
+            2
+        );
 
-                if (!$usuario) {
-                    throw ValidationException::withMessages([
-                        'usuario' => [
-                            'El usuario autenticado ya no existe.',
-                        ],
-                    ]);
-                }
+        $venta = DB::transaction(function () use (
+            $idUsuario,
+            $tipoCliente,
+            $datosClienteConsultado,
+            $cantidadesPorProducto,
+            $montoRecibido
+        ): Venta {
 
-                if (
-                    !$usuario
-                        ->estado_usuario
-                ) {
-                    throw ValidationException::withMessages([
-                        'usuario' => [
-                            'El usuario autenticado se encuentra inactivo.',
-                        ],
-                    ]);
-                }
+            $usuario = Usuario::query()
+                ->where('id_usuario', $idUsuario)
+                ->lockForUpdate()
+                ->first();
 
-                $cliente = match (
-                    $tipoCliente
-                ) {
-                    'VENTA RAPIDA' =>
-                        $this->clienteService
-                            ->obtenerPublicoGeneral(),
+            if (!$usuario || !$usuario->estado_usuario) {
+                throw ValidationException::withMessages([
+                    'usuario' => [
+                        'El usuario no existe o se encuentra inactivo.',
+                    ],
+                ]);
+            }
 
-                    'BOLETA' =>
-                        $this->clienteService
-                            ->guardarClienteNatural(
-                                $datosClienteConsultado
-                                ?? []
-                            ),
+            /*
+             * Validar y bloquear la caja
+             * correspondiente al turno.
+             */
 
-                    'FACTURA' =>
-                        $this->clienteService
-                            ->guardarClienteEmpresa(
-                                $datosClienteConsultado
-                                ?? []
-                            ),
-                };
+            $this->cajaVentaService
+                ->obtenerCajaParaVenta($idUsuario, true);
 
-                if (!$cliente) {
-                    throw ValidationException::withMessages([
-                        'cliente' => [
-                            'No se pudo resolver el cliente de la venta.',
-                        ],
-                    ]);
-                }
+            $cliente = match ($tipoCliente) {
 
-                /*
-                 * Todas las ventas usan una sola serie
-                 * interna de nota de venta.
-                 */
-                $serieComprobante =
-                    SerieComprobante::query()
-                        ->where(
-                            'serie_documento',
-                            self::SERIE_NOTA_VENTA
-                        )
-                        ->lockForUpdate()
-                        ->first();
+                'VENTA RAPIDA' =>
+                    $this->clienteService
+                        ->obtenerPublicoGeneral(),
 
-                if (!$serieComprobante) {
-                    throw ValidationException::withMessages([
-                        'serie_comprobante' => [
-                            'No existe la serie NV001 para las notas de venta.',
-                        ],
-                    ]);
-                }
-
-                $serieDocumento =
-                    strtoupper(
-                        preg_replace(
-                            '/[^A-Z0-9]/',
-                            '',
-                            trim(
-                                (string) $serieComprobante
-                                    ->serie_documento
-                            )
-                        )
-                        ?? ''
-                    );
-
-                $numeroCorrelativo =
-                    (int) $serieComprobante
-                        ->numero_correlativo;
-
-                if (
-                    $serieDocumento === ''
-                    || $numeroCorrelativo <= 0
-                ) {
-                    throw ValidationException::withMessages([
-                        'serie_comprobante' => [
-                            'La serie o el correlativo de la nota de venta no están configurados correctamente.',
-                        ],
-                    ]);
-                }
-
-                $productosVenta = [];
-
-                $totalVenta = 0.0;
-
-                foreach (
-                    $cantidadesPorProducto
-                    as $idProducto => $cantidad
-                ) {
-                    $producto =
-                        Producto::query()
-                            ->where(
-                                'id_producto',
-                                $idProducto
-                            )
-                            ->lockForUpdate()
-                            ->first();
-
-                    if (!$producto) {
-                        throw ValidationException::withMessages([
-                            'productos' => [
-                                "No existe el producto con ID {$idProducto}.",
-                            ],
-                        ]);
-                    }
-
-                    if (!$producto->estado) {
-                        throw ValidationException::withMessages([
-                            'productos' => [
-                                "El producto {$producto->nombre_producto} se encuentra inactivo.",
-                            ],
-                        ]);
-                    }
-
-                    if (
-                        $producto
-                            ->fecha_caducidad
-                        && Carbon::parse(
-                            $producto
-                                ->fecha_caducidad,
-                            self::ZONA_HORARIA
-                        )
-                            ->startOfDay()
-                            ->lt(
-                                now(
-                                    self::ZONA_HORARIA
-                                )->startOfDay()
-                            )
-                    ) {
-                        throw ValidationException::withMessages([
-                            'productos' => [
-                                "El producto {$producto->nombre_producto} se encuentra vencido y no puede venderse.",
-                            ],
-                        ]);
-                    }
-
-                    $stockDisponible =
-                        (int) $producto
-                            ->stock_producto;
-
-                    if (
-                        $stockDisponible
-                        < $cantidad
-                    ) {
-                        throw ValidationException::withMessages([
-                            'stock' => [
-                                "Stock insuficiente para {$producto->nombre_producto}. "
-                                . "Disponible: {$stockDisponible}. "
-                                . "Solicitado: {$cantidad}.",
-                            ],
-                        ]);
-                    }
-
-                    $precioUnitario =
-                        round(
-                            (float) $producto
-                                ->precio_producto,
-                            2
-                        );
-
-                    $costoUnitario =
-                        round(
-                            (float) $producto
-                                ->costo_producto,
-                            2
-                        );
-
-                    if (
-                        $precioUnitario <= 0
-                    ) {
-                        throw ValidationException::withMessages([
-                            'precio' => [
-                                "El producto {$producto->nombre_producto} no tiene un precio de venta válido.",
-                            ],
-                        ]);
-                    }
-
-                    if (
-                        $costoUnitario < 0
-                    ) {
-                        throw ValidationException::withMessages([
-                            'costo' => [
-                                "El producto {$producto->nombre_producto} no tiene un costo válido.",
-                            ],
-                        ]);
-                    }
-
-                    $subtotal =
-                        round(
-                            $precioUnitario
-                            * $cantidad,
-                            2
-                        );
-
-                    $totalVenta =
-                        round(
-                            $totalVenta
-                            + $subtotal,
-                            2
-                        );
-
-                    $productosVenta[] = [
-                        'producto' =>
-                            $producto,
-
-                        'cantidad' =>
-                            $cantidad,
-
-                        'precio_unitario' =>
-                            $precioUnitario,
-
-                        'costo_unitario' =>
-                            $costoUnitario,
-                    ];
-                }
-
-                if ($totalVenta <= 0) {
-                    throw ValidationException::withMessages([
-                        'total_venta' => [
-                            'El total de la venta debe ser mayor que cero.',
-                        ],
-                    ]);
-                }
-
-                /*
-                 * Formato final sin guion:
-                 *
-                 * NV00100000001
-                 */
-                $numeroComprobante =
-                    $serieDocumento
-                    . str_pad(
-                        (string) $numeroCorrelativo,
-                        8,
-                        '0',
-                        STR_PAD_LEFT
-                    );
-
-                if (
-                    strlen(
-                        $numeroComprobante
-                    ) > 20
-                ) {
-                    throw ValidationException::withMessages([
-                        'numero_comprobante' => [
-                            'El código de la nota de venta supera los 20 caracteres permitidos.',
-                        ],
-                    ]);
-                }
-
-                $venta = Venta::create([
-                    'fecha_venta' =>
-                        now(
-                            self::ZONA_HORARIA
+                'BOLETA' =>
+                    $this->clienteService
+                        ->guardarClienteNatural(
+                            $datosClienteConsultado ?? []
                         ),
 
-                    'numero_comprobante' =>
-                        $numeroComprobante,
+                'FACTURA' =>
+                    $this->clienteService
+                        ->guardarClienteEmpresa(
+                            $datosClienteConsultado ?? []
+                        ),
+            };
 
-                    'total_venta' =>
-                        $totalVenta,
+            if (!$cliente) {
+                throw ValidationException::withMessages([
+                    'cliente' => [
+                        'No se pudo resolver el cliente de la venta.',
+                    ],
+                ]);
+            }
 
-                    'estado_venta' =>
-                        self::ESTADO_REGISTRADA,
+            $serie = SerieComprobante::query()
+                ->where(
+                    'serie_documento',
+                    self::SERIE_NOTA_VENTA
+                )
+                ->lockForUpdate()
+                ->first();
 
-                    'id_usuario' =>
-                        $idUsuario,
+            if (!$serie) {
+                throw ValidationException::withMessages([
+                    'serie_comprobante' => [
+                        'No existe la serie NV001 para las notas de venta.',
+                    ],
+                ]);
+            }
 
-                    'id_serie_comprobante' =>
-                        $serieComprobante
-                            ->id_serie_comprobante,
+            $serieDocumento = strtoupper(
+                preg_replace(
+                    '/[^A-Z0-9]/',
+                    '',
+                    trim((string) $serie->serie_documento)
+                ) ?? ''
+            );
 
-                    'id_cliente' =>
-                        $cliente
-                            ->id_cliente,
+            $numeroCorrelativo =
+                (int) $serie->numero_correlativo;
+
+            if (
+                $serieDocumento === ''
+                || $numeroCorrelativo <= 0
+            ) {
+                throw ValidationException::withMessages([
+                    'serie_comprobante' => [
+                        'La serie o correlativo no estan configurados correctamente.',
+                    ],
+                ]);
+            }
+
+            $productosVenta = [];
+            $totalVenta = 0.0;
+
+            foreach (
+                $cantidadesPorProducto
+                as $idProducto => $cantidad
+            ) {
+
+                $producto = Producto::query()
+                    ->where('id_producto', $idProducto)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$producto) {
+                    throw ValidationException::withMessages([
+                        'productos' => [
+                            "No existe el producto con ID {$idProducto}.",
+                        ],
+                    ]);
+                }
+
+                if (!$producto->estado) {
+                    throw ValidationException::withMessages([
+                        'productos' => [
+                            "El producto {$producto->nombre_producto} se encuentra inactivo.",
+                        ],
+                    ]);
+                }
+
+                $stockRegistrado =
+                    (int) $producto->stock_producto;
+
+                if ($stockRegistrado < $cantidad) {
+                    throw ValidationException::withMessages([
+                        'stock' => [
+                            "Stock insuficiente para {$producto->nombre_producto}. "
+                            . "Disponible: {$stockRegistrado}. "
+                            . "Solicitado: {$cantidad}.",
+                        ],
+                    ]);
+                }
+
+                $precioUnitario = round(
+                    (float) $producto->precio_producto,
+                    2
+                );
+
+                if ($precioUnitario <= 0) {
+                    throw ValidationException::withMessages([
+                        'precio' => [
+                            "El producto {$producto->nombre_producto} no tiene un precio valido.",
+                        ],
+                    ]);
+                }
+
+                /*
+                 * Preparar el consumo mediante
+                 * FEFO y FIFO.
+                 */
+
+                $planConsumo =
+                    $this->prepararConsumoLotes(
+                        $producto,
+                        $cantidad
+                    );
+
+                $subtotal = round(
+                    $precioUnitario * $cantidad,
+                    2
+                );
+
+                $totalVenta = round(
+                    $totalVenta + $subtotal,
+                    2
+                );
+
+                $productosVenta[] = [
+                    'producto' => $producto,
+                    'cantidad' => $cantidad,
+                    'precio_unitario' => $precioUnitario,
+                    'costo_unitario' =>
+                        $planConsumo['costo_promedio'],
+                    'consumos' =>
+                        $planConsumo['consumos'],
+                ];
+            }
+
+            if ($totalVenta <= 0) {
+                throw ValidationException::withMessages([
+                    'total_venta' => [
+                        'El total de la venta debe ser mayor que cero.',
+                    ],
+                ]);
+            }
+
+            /*
+             * Validar el pago utilizando el total
+             * calculado por el servidor.
+             */
+
+            $totalCentavos = (int) round(
+                $totalVenta * 100
+            );
+
+            $recibidoCentavos = (int) round(
+                $montoRecibido * 100
+            );
+
+            if ($recibidoCentavos < $totalCentavos) {
+
+                throw ValidationException::withMessages([
+                    'monto_recibido' => [
+                        'El monto recibido es insuficiente para completar la venta.',
+                    ],
+                ]);
+            }
+
+            $vuelto = (
+                $recibidoCentavos - $totalCentavos
+            ) / 100;
+
+            $numeroComprobante =
+                $serieDocumento
+                . str_pad(
+                    (string) $numeroCorrelativo,
+                    8,
+                    '0',
+                    STR_PAD_LEFT
+                );
+
+            if (strlen($numeroComprobante) > 20) {
+                throw ValidationException::withMessages([
+                    'numero_comprobante' => [
+                        'El codigo de la nota de venta supera el limite permitido.',
+                    ],
+                ]);
+            }
+
+            $venta = Venta::create([
+                'fecha_venta' =>
+                    now(self::ZONA_HORARIA),
+
+                'numero_comprobante' =>
+                    $numeroComprobante,
+
+                'total_venta' =>
+                    $totalVenta,
+
+                'monto_recibido' =>
+                    $montoRecibido,
+
+                'vuelto' =>
+                    $vuelto,
+
+                'estado_venta' =>
+                    self::ESTADO_REGISTRADA,
+
+                'id_usuario' =>
+                    $idUsuario,
+
+                'id_serie_comprobante' =>
+                    $serie->id_serie_comprobante,
+
+                'id_cliente' =>
+                    $cliente->id_cliente,
+            ]);
+
+            foreach ($productosVenta as $productoVenta) {
+
+                $producto = $productoVenta['producto'];
+
+                $cantidad =
+                    (int) $productoVenta['cantidad'];
+
+                $detalle = DetalleVenta::create([
+                    'precio_publico_venta' =>
+                        $productoVenta['precio_unitario'],
+
+                    'costo_detalle_venta' =>
+                        $productoVenta['costo_unitario'],
+
+                    'cantidad_detalle_venta' =>
+                        $cantidad,
+
+                    'id_producto' =>
+                        $producto->id_producto,
+
+                    'id_venta' =>
+                        $venta->id_venta,
                 ]);
 
                 foreach (
-                    $productosVenta
-                    as $productoVenta
+                    $productoVenta['consumos']
+                    as $consumo
                 ) {
-                    /** @var Producto $producto */
-                    $producto =
-                        $productoVenta[
-                            'producto'
-                        ];
 
-                    $cantidad =
-                        (int) $productoVenta[
-                            'cantidad'
-                        ];
+                    $lote = $consumo['lote'];
 
-                    DetalleVenta::create([
-                        'precio_publico_venta' =>
-                            (float) $productoVenta[
-                                'precio_unitario'
-                            ],
+                    $cantidadLote =
+                        (int) $consumo['cantidad'];
 
-                        'costo_detalle_venta' =>
-                            (float) $productoVenta[
-                                'costo_unitario'
-                            ],
+                    $lote->cantidad_disponible =
+                        (int) $lote->cantidad_disponible
+                        - $cantidadLote;
 
-                        'cantidad_detalle_venta' =>
-                            $cantidad,
+                    $lote->save();
 
-                        'id_producto' =>
-                            $producto
-                                ->id_producto,
+                    /*
+                     * Conservar la trazabilidad
+                     * y el costo real del lote.
+                     */
 
-                        'id_venta' =>
-                            $venta
-                                ->id_venta,
+                    DetalleVentaLote::create([
+                        'id_detalle_venta' =>
+                            $detalle->id_detalle_venta,
+
+                        'id_lote_producto' =>
+                            $lote->id_lote_producto,
+
+                        'cantidad' =>
+                            $cantidadLote,
+
+                        'costo_unitario' =>
+                            $consumo['costo_unitario'],
                     ]);
-
-                    $producto
-                        ->stock_producto =
-                            (int) $producto
-                                ->stock_producto
-                            - $cantidad;
-
-                    $producto->save();
                 }
 
-                $serieComprobante
-                    ->numero_correlativo =
-                        $numeroCorrelativo
-                        + 1;
+                $producto->stock_producto =
+                    (int) $producto->stock_producto
+                    - $cantidad;
 
-                $serieComprobante->save();
+                /*
+                 * Actualizar la proxima caducidad
+                 * despues de consumir los lotes.
+                 */
 
-                $venta->load(
-                    $this
-                        ->relacionesCompletas()
+                $this->actualizarCaducidadProducto(
+                    $producto
                 );
 
-                return $venta;
+                $producto->save();
             }
-        );
+
+            $serie->numero_correlativo =
+                $numeroCorrelativo + 1;
+
+            $serie->save();
+
+            return $venta->load(
+                $this->relacionesCompletas()
+            );
+
+        }, 3);
 
         return [
             'mensaje' =>
                 'Venta registrada correctamente.',
 
-            'venta' =>
-                $venta,
+            'venta' => $venta,
         ];
     }
 
     /**
-     * Buscar una venta por el código
-     * de la nota de venta.
+     * Preparar consumo mediante FEFO y FIFO.
      *
-     * También reconoce ventas antiguas
-     * guardadas con guion.
+     * Prioridades:
+     *
+     * 1. Lotes vigentes con fecha de caducidad.
+     * 2. Fecha de caducidad mas cercana.
+     * 3. Fecha de ingreso mas antigua.
+     * 4. Identificador del lote mas antiguo.
+     * 5. Lotes sin caducidad mediante FIFO.
      */
+    private function prepararConsumoLotes(
+        Producto $producto,
+        int $cantidad
+    ): array {
+
+        $hoy = now(
+            self::ZONA_HORARIA
+        )->toDateString();
+
+        $lotes = LoteProducto::query()
+
+            ->where(
+                'id_producto',
+                $producto->id_producto
+            )
+
+            ->where('estado', true)
+
+            ->where(
+                'cantidad_disponible',
+                '>',
+                0
+            )
+
+            /*
+             * Excluir lotes vencidos.
+             */
+
+            ->where(function ($consulta) use ($hoy): void {
+
+                $consulta
+                    ->whereNull('fecha_caducidad')
+                    ->orWhereDate(
+                        'fecha_caducidad',
+                        '>=',
+                        $hoy
+                    );
+            })
+
+            /*
+             * Los lotes con caducidad
+             * tienen prioridad.
+             */
+
+            ->orderByRaw(
+                'CASE WHEN fecha_caducidad IS NULL
+                    THEN 1 ELSE 0 END ASC'
+            )
+
+            /*
+             * FEFO: primero en vencer.
+             */
+
+            ->orderBy('fecha_caducidad', 'asc')
+
+            /*
+             * FIFO: primero en ingresar.
+             */
+
+            ->orderBy('fecha_ingreso', 'asc')
+
+            ->orderBy('id_lote_producto', 'asc')
+
+            ->lockForUpdate()
+
+            ->get();
+
+        $stockVendible =
+            (int) $lotes->sum('cantidad_disponible');
+
+        if ($stockVendible < $cantidad) {
+
+            if (
+                (int) $producto->stock_producto
+                >= $cantidad
+            ) {
+
+                throw ValidationException::withMessages([
+                    'stock' => [
+                        "El producto {$producto->nombre_producto} no posee suficiente stock vigente para vender. "
+                        . "Stock vendible: {$stockVendible}. "
+                        . "Solicitado: {$cantidad}.",
+                    ],
+                ]);
+            }
+
+            throw ValidationException::withMessages([
+                'stock' => [
+                    "Stock insuficiente para {$producto->nombre_producto}. "
+                    . "Disponible: {$stockVendible}. "
+                    . "Solicitado: {$cantidad}.",
+                ],
+            ]);
+        }
+
+        $cantidadPendiente = $cantidad;
+
+        $consumos = [];
+
+        $costoTotal = 0.0;
+
+        foreach ($lotes as $lote) {
+
+            if ($cantidadPendiente <= 0) {
+                break;
+            }
+
+            $cantidadTomada = min(
+                (int) $lote->cantidad_disponible,
+                $cantidadPendiente
+            );
+
+            if ($cantidadTomada <= 0) {
+                continue;
+            }
+
+            $costoUnitario = round(
+                (float) $lote->costo_unitario,
+                2
+            );
+
+            $consumos[] = [
+                'lote' => $lote,
+                'cantidad' => $cantidadTomada,
+                'costo_unitario' => $costoUnitario,
+            ];
+
+            $costoTotal +=
+                $costoUnitario * $cantidadTomada;
+
+            $cantidadPendiente -= $cantidadTomada;
+        }
+
+        if ($cantidadPendiente > 0) {
+            throw ValidationException::withMessages([
+                'stock' => [
+                    "No se pudo completar el consumo de lotes para {$producto->nombre_producto}.",
+                ],
+            ]);
+        }
+
+        return [
+            'consumos' => $consumos,
+
+            'costo_promedio' =>
+                $cantidad > 0
+                    ? round(
+                        $costoTotal / $cantidad,
+                        2
+                    )
+                    : 0.0,
+        ];
+    }
+
+    /**
+     * Actualizar la caducidad mas cercana
+     * de los lotes con stock disponible.
+     *
+     * Incluye los lotes vencidos para que
+     * puedan seguir generando alertas.
+     */
+    private function actualizarCaducidadProducto(
+        Producto $producto
+    ): void {
+
+        $producto->fecha_caducidad =
+            LoteProducto::query()
+                ->where(
+                    'id_producto',
+                    $producto->id_producto
+                )
+                ->where('estado', true)
+                ->where(
+                    'cantidad_disponible',
+                    '>',
+                    0
+                )
+                ->whereNotNull('fecha_caducidad')
+                ->min('fecha_caducidad');
+    }
+
+    /**
+     * Consulta de solo lectura para reimprimir una nota.
+     * No modifica ventas, caja, stock ni correlativos.
+     */
+    public function obtenerNotaParaCopia(
+        string $numeroComprobante
+    ): array {
+
+        $usuario = $this->obtenerUsuarioAutenticado();
+
+        $numero = $this->normalizarNumeroComprobante(
+            $numeroComprobante
+        );
+
+        $rol = strtoupper(
+            trim((string) $usuario->rol_usuario)
+        );
+
+        abort_unless(
+            in_array(
+                $rol,
+                ['ADMINISTRADOR', 'EMPLEADO'],
+                true
+            ),
+            403,
+            'No tienes permiso para reimprimir notas de venta.'
+        );
+
+        $consulta = $this
+            ->consultaPorNumeroNormalizado($numero);
+
+        if ($rol !== 'ADMINISTRADOR') {
+
+            $consulta->where(
+                'id_usuario',
+                $usuario->id_usuario
+            );
+        }
+
+        $venta = $consulta
+            ->with([
+                'usuario:id_usuario,nombre_usuario,id_personal',
+                'usuario.personal:id_personal,nombre_personal,apellido_personal',
+                'cliente:id_cliente,codigo_cliente,nombres_cliente,apellidos_cliente,razon_social_cliente,direccion_cliente',
+                'detalleVentas:id_detalle_venta,id_venta,id_producto,cantidad_detalle_venta,precio_publico_venta',
+                'detalleVentas.producto:id_producto,nombre_producto',
+            ])
+            ->first();
+
+        abort_if(
+            !$venta,
+            404,
+            'No se encontro una nota disponible para tu usuario.'
+        );
+
+        if (!$venta->estaRegistrada()) {
+
+            throw ValidationException::withMessages([
+                'numero_comprobante' => [
+                    'No se puede reimprimir una nota de venta anulada o no registrada.',
+                ],
+            ]);
+        }
+
+        /*
+         * Solo devolver datos necesarios para imprimir.
+         * No incluir costos, contrasenas ni consumos de lotes.
+         */
+        return \Illuminate\Support\Arr::only(
+            $venta->toArray(),
+            [
+                'id_venta',
+                'id_usuario',
+                'fecha_venta',
+                'numero_comprobante',
+                'estado_venta',
+                'total_venta',
+                'monto_recibido',
+                'vuelto',
+                'usuario',
+                'cliente',
+                'detalle_ventas',
+            ]
+        );
+    }
+
     public function buscarPorNumeroComprobante(
         string $numeroComprobante
     ): array {
-        $numeroNormalizado =
-            $this->normalizarNumeroComprobante(
-                $numeroComprobante
-            );
 
-        $venta =
-            $this->consultaPorNumeroNormalizado(
-                $numeroNormalizado
-            )
-                ->with(
-                    $this
-                        ->relacionesCompletas()
-                )
-                ->first();
+        $usuario = $this->obtenerUsuarioAutenticado();
+
+        $numero = $this->normalizarNumeroComprobante(
+            $numeroComprobante
+        );
+
+        $venta = $this
+            ->consultaPorNumeroNormalizado($numero)
+            ->with($this->relacionesCompletas())
+            ->first();
 
         if (!$venta) {
             throw ValidationException::withMessages([
                 'numero_comprobante' => [
-                    'No se encontró una venta con ese código de nota de venta.',
+                    'No se encontro una venta con ese codigo de nota de venta.',
                 ],
             ]);
         }
 
-        $evaluacion =
-            $this->evaluarAnulacion(
-                $venta
-            );
+        $evaluacion = $this->evaluarAnulacion(
+            $venta,
+            $usuario
+        );
+
+        /*
+         * Un vendedor puede consultar sus ventas.
+         * Las ventas ajenas solo se muestran cuando
+         * puede anularlas segun las reglas de Caja.
+         */
+
+        if (
+            strtoupper((string) $usuario->rol_usuario)
+                !== 'ADMINISTRADOR'
+            && (int) $venta->id_usuario !== (int) $usuario->id_usuario
+            && !$evaluacion['puede_anular']
+        ) {
+
+            throw ValidationException::withMessages([
+                'numero_comprobante' => [
+                    'No se encontro una venta disponible para tu usuario.',
+                ],
+            ]);
+        }
 
         return [
-            'venta' =>
-                $venta,
+            'venta' => $venta,
 
             'puede_anular' =>
-                $evaluacion[
-                    'puede_anular'
-                ],
+                $evaluacion['puede_anular'],
 
             'motivo_bloqueo' =>
-                $evaluacion[
-                    'motivo_bloqueo'
-                ],
+                $evaluacion['motivo_bloqueo'],
         ];
     }
 
-    /**
-     * Anular una venta del día actual
-     * y devolver el stock.
-     */
     public function anular(
         string $numeroComprobante
     ): array {
+
         $usuarioAutenticado =
             $this->obtenerUsuarioAutenticado();
 
-        $idUsuarioAnulacion =
-            (int) $usuarioAutenticado
-                ->id_usuario;
+        $idUsuario =
+            (int) $usuarioAutenticado->id_usuario;
 
-        $numeroNormalizado =
-            $this->normalizarNumeroComprobante(
-                $numeroComprobante
+        $numero = $this->normalizarNumeroComprobante(
+            $numeroComprobante
+        );
+
+        $venta = DB::transaction(function () use (
+            $numero,
+            $idUsuario
+        ): Venta {
+
+            $usuario = Usuario::query()
+                ->where('id_usuario', $idUsuario)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$usuario || !$usuario->estado_usuario) {
+                throw ValidationException::withMessages([
+                    'usuario' => [
+                        'El usuario no existe o se encuentra inactivo.',
+                    ],
+                ]);
+            }
+
+            $cajaActual = $this->cajaVentaService
+                ->obtenerCajaParaAnulacion(
+                    $usuario,
+                    true
+                );
+
+            $venta = $this
+                ->consultaPorNumeroNormalizado($numero)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$venta) {
+                throw ValidationException::withMessages([
+                    'numero_comprobante' => [
+                        'No se encontro una venta con ese codigo de nota de venta.',
+                    ],
+                ]);
+            }
+
+            $this->cajaVentaService->validarAnulacion(
+                $venta,
+                $usuario,
+                $cajaActual
             );
 
-        $venta = DB::transaction(
-            function () use (
-                $numeroNormalizado,
-                $idUsuarioAnulacion
-            ): Venta {
-                $venta =
-                    $this
-                        ->consultaPorNumeroNormalizado(
-                            $numeroNormalizado
-                        )
-                        ->lockForUpdate()
-                        ->first();
+            $detalles = DetalleVenta::query()
+                ->with('consumosLote')
+                ->where('id_venta', $venta->id_venta)
+                ->orderBy('id_producto')
+                ->get();
 
-                if (!$venta) {
+            if ($detalles->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'venta' => [
+                        'La venta no contiene detalles y no puede restaurarse el stock.',
+                    ],
+                ]);
+            }
+
+            foreach ($detalles as $detalle) {
+
+                $producto = Producto::query()
+                    ->where(
+                        'id_producto',
+                        $detalle->id_producto
+                    )
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$producto) {
                     throw ValidationException::withMessages([
-                        'numero_comprobante' => [
-                            'No se encontró una venta con ese código de nota de venta.',
+                        'producto' => [
+                            'No se pudo restaurar el stock porque uno de los productos ya no existe.',
                         ],
                     ]);
                 }
 
-                $evaluacion =
-                    $this->evaluarAnulacion(
-                        $venta
-                    );
+                if ($detalle->consumosLote->isNotEmpty()) {
 
-                if (
-                    !$evaluacion[
-                        'puede_anular'
-                    ]
-                ) {
-                    throw ValidationException::withMessages([
-                        'venta' => [
-                            $evaluacion[
-                                'motivo_bloqueo'
-                            ]
-                            ?? 'La venta no puede anularse.',
-                        ],
-                    ]);
-                }
+                    /*
+                     * Restaurar exactamente los lotes
+                     * consumidos por la venta original.
+                     */
 
-                $detalles =
-                    DetalleVenta::query()
-                        ->where(
-                            'id_venta',
-                            $venta->id_venta
-                        )
-                        ->orderBy(
-                            'id_producto'
-                        )
-                        ->get();
+                    foreach ($detalle->consumosLote as $consumo) {
 
-                if (
-                    $detalles->isEmpty()
-                ) {
-                    throw ValidationException::withMessages([
-                        'venta' => [
-                            'La venta no contiene detalles y no puede restaurarse el stock.',
-                        ],
-                    ]);
-                }
-
-                foreach (
-                    $detalles
-                    as $detalle
-                ) {
-                    $producto =
-                        Producto::query()
+                        $lote = LoteProducto::query()
                             ->where(
-                                'id_producto',
-                                $detalle
-                                    ->id_producto
+                                'id_lote_producto',
+                                $consumo->id_lote_producto
                             )
                             ->lockForUpdate()
                             ->first();
 
-                    if (!$producto) {
-                        throw ValidationException::withMessages([
-                            'producto' => [
-                                'No se pudo restaurar el stock porque uno de los productos ya no existe.',
-                            ],
-                        ]);
+                        if (!$lote) {
+                            throw ValidationException::withMessages([
+                                'lote' => [
+                                    'No se pudo restaurar uno de los lotes utilizados por la venta.',
+                                ],
+                            ]);
+                        }
+
+                        $lote->cantidad_disponible =
+                            (int) $lote->cantidad_disponible
+                            + (int) $consumo->cantidad;
+
+                        $lote->save();
                     }
 
-                    $producto
-                        ->stock_producto =
-                            (int) $producto
-                                ->stock_producto
-                            + (int) $detalle
-                                ->cantidad_detalle_venta;
+                } else {
 
-                    $producto->save();
+                    /*
+                     * Compatibilidad con ventas
+                     * sin trazabilidad de lotes.
+                     */
+
+                    LoteProducto::create([
+                        'id_producto' =>
+                            $producto->id_producto,
+
+                        'cantidad_inicial' =>
+                            (int) $detalle->cantidad_detalle_venta,
+
+                        'cantidad_disponible' =>
+                            (int) $detalle->cantidad_detalle_venta,
+
+                        'costo_unitario' =>
+                            (float) $detalle->costo_detalle_venta,
+
+                        'fecha_ingreso' =>
+                            now(self::ZONA_HORARIA)
+                                ->toDateString(),
+
+                        'fecha_caducidad' => null,
+
+                        'estado' => true,
+                    ]);
                 }
 
-                $venta->estado_venta =
-                    self::ESTADO_ANULADA;
+                $producto->stock_producto =
+                    (int) $producto->stock_producto
+                    + (int) $detalle->cantidad_detalle_venta;
 
-                $venta->fecha_anulacion =
-                    now(
-                        self::ZONA_HORARIA
-                    );
+                /*
+                 * Al restaurar los lotes tambien
+                 * se actualiza la proxima caducidad.
+                 */
 
-                $venta
-                    ->id_usuario_anulacion =
-                        $idUsuarioAnulacion;
-
-                $venta->save();
-
-                $venta->load(
-                    $this
-                        ->relacionesCompletas()
+                $this->actualizarCaducidadProducto(
+                    $producto
                 );
 
-                return $venta;
+                $producto->save();
             }
-        );
+
+            /*
+             * Registrar la devolucion desde
+             * la caja actualmente abierta.
+             */
+
+            $this->cajaVentaService->registrarReembolso(
+                $venta,
+                $cajaActual,
+                $usuario
+            );
+
+            $venta->estado_venta =
+                self::ESTADO_ANULADA;
+
+            $venta->fecha_anulacion =
+                now(self::ZONA_HORARIA);
+
+            $venta->id_usuario_anulacion =
+                $idUsuario;
+
+            $venta->save();
+
+            return $venta->load(
+                $this->relacionesCompletas()
+            );
+
+        }, 3);
 
         return [
             'mensaje' =>
-                'Venta anulada correctamente. El stock fue restaurado.',
+                'Venta anulada correctamente. Stock restaurado y devolucion registrada en caja.',
 
-            'venta' =>
-                $venta,
+            'venta' => $venta,
         ];
     }
 
-    /**
-     * Consultar y validar al cliente
-     * según el dato seleccionado.
-     */
     private function consultarClienteSegunTipo(
         string $tipoCliente,
         string $numeroDocumento
     ): ?array {
-        if (
-            $tipoCliente
-            === 'VENTA RAPIDA'
-        ) {
+
+        if ($tipoCliente === 'VENTA RAPIDA') {
             return null;
         }
 
-        if (
-            $tipoCliente
-            === 'BOLETA'
-        ) {
-            if (
-                !preg_match(
-                    '/^\d{8}$/',
-                    $numeroDocumento
-                )
-            ) {
+        if ($tipoCliente === 'BOLETA') {
+
+            if (!preg_match('/^\d{8}$/', $numeroDocumento)) {
                 throw ValidationException::withMessages([
                     'numero_documento' => [
-                        'El DNI debe contener exactamente 8 dígitos.',
+                        'El DNI debe contener exactamente 8 digitos.',
                     ],
                 ]);
             }
 
-            $datosCliente =
-                $this
-                    ->consultaDocumentoService
-                    ->consultarDni(
-                        $numeroDocumento
-                    );
+            $datos = $this->consultaDocumentoService
+                ->consultarDni($numeroDocumento);
 
-            $dniDevuelto =
-                preg_replace(
-                    '/\D+/',
-                    '',
-                    (string) (
-                        $datosCliente[
-                            'dni'
-                        ]
-                        ?? ''
-                    )
-                );
+            $dniDevuelto = preg_replace(
+                '/\D+/',
+                '',
+                (string) ($datos['dni'] ?? '')
+            );
 
-            $nombres =
-                trim(
-                    (string) (
-                        $datosCliente[
-                            'nombres'
-                        ]
-                        ?? ''
-                    )
-                );
+            $nombres = trim(
+                (string) ($datos['nombres'] ?? '')
+            );
 
             if (
-                $dniDevuelto
-                    !== $numeroDocumento
+                $dniDevuelto !== $numeroDocumento
                 || $nombres === ''
             ) {
                 throw ValidationException::withMessages([
                     'numero_documento' => [
-                        'No se encontró información válida para el DNI ingresado.',
+                        'No se encontro informacion valida para el DNI ingresado.',
                     ],
                 ]);
             }
 
-            return $datosCliente;
+            return $datos;
         }
 
-        if (
-            !preg_match(
-                '/^\d{11}$/',
-                $numeroDocumento
-            )
-        ) {
+        if (!preg_match('/^\d{11}$/', $numeroDocumento)) {
             throw ValidationException::withMessages([
                 'numero_documento' => [
-                    'El RUC debe contener exactamente 11 dígitos.',
+                    'El RUC debe contener exactamente 11 digitos.',
                 ],
             ]);
         }
 
-        $datosCliente =
-            $this
-                ->consultaDocumentoService
-                ->consultarRuc(
-                    $numeroDocumento
-                );
+        $datos = $this->consultaDocumentoService
+            ->consultarRuc($numeroDocumento);
 
-        $rucDevuelto =
-            preg_replace(
-                '/\D+/',
-                '',
-                (string) (
-                    $datosCliente[
-                        'ruc'
-                    ]
-                    ?? ''
-                )
-            );
+        $rucDevuelto = preg_replace(
+            '/\D+/',
+            '',
+            (string) ($datos['ruc'] ?? '')
+        );
 
-        $razonSocial =
-            trim(
-                (string) (
-                    $datosCliente[
-                        'razonSocial'
-                    ]
-                    ?? ''
-                )
-            );
+        $razonSocial = trim(
+            (string) ($datos['razonSocial'] ?? '')
+        );
 
         if (
-            $rucDevuelto
-                !== $numeroDocumento
+            $rucDevuelto !== $numeroDocumento
             || $razonSocial === ''
         ) {
             throw ValidationException::withMessages([
                 'numero_documento' => [
-                    'No se encontró información válida para el RUC ingresado.',
+                    'No se encontro informacion valida para el RUC ingresado.',
                 ],
             ]);
         }
 
-        $estadoRuc =
-            strtoupper(
-                trim(
-                    (string) (
-                        $datosCliente[
-                            'estado'
-                        ]
-                        ?? ''
-                    )
-                )
-            );
+        $estadoRuc = strtoupper(
+            trim((string) ($datos['estado'] ?? ''))
+        );
 
-        $condicionRuc =
-            strtoupper(
-                trim(
-                    (string) (
-                        $datosCliente[
-                            'condicion'
-                        ]
-                        ?? ''
-                    )
-                )
-            );
+        $condicionRuc = strtoupper(
+            trim((string) ($datos['condicion'] ?? ''))
+        );
 
-        if (
-            $estadoRuc !== 'ACTIVO'
-        ) {
+        if ($estadoRuc !== 'ACTIVO') {
             throw ValidationException::withMessages([
                 'numero_documento' => [
                     "El RUC consultado tiene estado {$estadoRuc}.",
@@ -867,32 +1068,24 @@ class VentaService
             ]);
         }
 
-        if (
-            $condicionRuc !== 'HABIDO'
-        ) {
+        if ($condicionRuc !== 'HABIDO') {
             throw ValidationException::withMessages([
                 'numero_documento' => [
-                    "El RUC consultado tiene condición {$condicionRuc}.",
+                    "El RUC consultado tiene condicion {$condicionRuc}.",
                 ],
             ]);
         }
 
-        return $datosCliente;
+        return $datos;
     }
 
-    /**
-     * Validar y agrupar productos repetidos.
-     */
     private function normalizarDetalles(
         mixed $detallesRecibidos
     ): array {
+
         if (
-            !is_array(
-                $detallesRecibidos
-            )
-            || count(
-                $detallesRecibidos
-            ) === 0
+            !is_array($detallesRecibidos)
+            || count($detallesRecibidos) === 0
         ) {
             throw ValidationException::withMessages([
                 'detalles' => [
@@ -905,116 +1098,74 @@ class VentaService
 
         foreach (
             $detallesRecibidos
-            as $indice => $detalleRecibido
+            as $indice => $detalle
         ) {
-            if (
-                !is_array(
-                    $detalleRecibido
-                )
-            ) {
+
+            if (!is_array($detalle)) {
                 throw ValidationException::withMessages([
                     "detalles.{$indice}" => [
-                        'El detalle del producto no tiene un formato válido.',
+                        'El detalle del producto no tiene un formato valido.',
                     ],
                 ]);
             }
 
             $idProducto =
-                $detalleRecibido[
-                    'id_producto'
-                ]
-                ?? null;
+                $detalle['id_producto'] ?? null;
 
-            $cantidadRecibida =
-                $detalleRecibido[
-                    'cantidad'
-                ]
-                ?? $detalleRecibido[
-                    'cantidad_detalle_venta'
-                ]
+            $cantidad =
+                $detalle['cantidad']
+                ?? $detalle['cantidad_detalle_venta']
                 ?? null;
 
             if (
-                !is_numeric(
-                    $idProducto
-                )
+                !is_numeric($idProducto)
                 || (int) $idProducto <= 0
-                || (int) $idProducto
-                    != (float) $idProducto
+                || (int) $idProducto != (float) $idProducto
             ) {
                 throw ValidationException::withMessages([
                     "detalles.{$indice}.id_producto" => [
-                        'El producto seleccionado no es válido.',
+                        'El producto seleccionado no es valido.',
                     ],
                 ]);
             }
 
             if (
-                !is_numeric(
-                    $cantidadRecibida
-                )
-                || (float) $cantidadRecibida
-                    <= 0
-                || (int) $cantidadRecibida
-                    != (float) $cantidadRecibida
+                !is_numeric($cantidad)
+                || (float) $cantidad <= 0
+                || (int) $cantidad != (float) $cantidad
             ) {
                 throw ValidationException::withMessages([
                     "detalles.{$indice}.cantidad" => [
-                        'La cantidad debe ser un número entero mayor que cero.',
+                        'La cantidad debe ser un numero entero mayor que cero.',
                     ],
                 ]);
             }
 
-            $idProducto =
-                (int) $idProducto;
+            $idProducto = (int) $idProducto;
 
-            $cantidad =
-                (int) $cantidadRecibida;
-
-            if (
-                !isset(
-                    $cantidadesPorProducto[
-                        $idProducto
-                    ]
-                )
-            ) {
-                $cantidadesPorProducto[
-                    $idProducto
-                ] = 0;
-            }
-
-            $cantidadesPorProducto[
-                $idProducto
-            ] += $cantidad;
+            $cantidadesPorProducto[$idProducto] =
+                ($cantidadesPorProducto[$idProducto] ?? 0)
+                + (int) $cantidad;
         }
 
-        ksort(
-            $cantidadesPorProducto
-        );
+        ksort($cantidadesPorProducto);
 
         return $cantidadesPorProducto;
     }
 
-    /**
-     * Confirmar usuario autenticado y activo.
-     */
-    private function obtenerUsuarioAutenticado():
-        Usuario {
+    private function obtenerUsuarioAutenticado(): Usuario
+    {
         $usuario = Auth::user();
 
-        if (
-            !$usuario instanceof Usuario
-        ) {
+        if (!$usuario instanceof Usuario) {
             throw ValidationException::withMessages([
                 'usuario' => [
-                    'No existe un usuario autenticado para realizar la operación.',
+                    'No existe un usuario autenticado para realizar la operacion.',
                 ],
             ]);
         }
 
-        if (
-            !$usuario->estado_usuario
-        ) {
+        if (!$usuario->estado_usuario) {
             throw ValidationException::withMessages([
                 'usuario' => [
                     'El usuario autenticado se encuentra inactivo.',
@@ -1025,164 +1176,108 @@ class VentaService
         return $usuario;
     }
 
-    /**
-     * Buscar ignorando guiones, espacios
-     * y otros caracteres.
-     */
     private function consultaPorNumeroNormalizado(
         string $numeroNormalizado
     ): Builder {
-        return Venta::query()
-            ->whereRaw(
-                "
-                REPLACE(
-                    REPLACE(
-                        UPPER(numero_comprobante),
-                        '-',
-                        ''
-                    ),
-                    ' ',
-                    ''
-                ) = ?
-                ",
-                [
-                    $numeroNormalizado,
-                ]
-            );
+
+        return Venta::query()->whereRaw(
+            "REPLACE(
+                REPLACE(UPPER(numero_comprobante), '-', ''),
+                ' ',
+                ''
+            ) = ?",
+            [$numeroNormalizado]
+        );
     }
 
-    /**
-     * Evaluar si una venta puede anularse.
-     */
     private function evaluarAnulacion(
-        Venta $venta
+        Venta $venta,
+        Usuario $usuario
     ): array {
-        $estadoVenta =
-            strtoupper(
-                trim(
-                    (string) $venta
-                        ->estado_venta
-                )
-            );
 
-        if (
-            $estadoVenta
-            === self::ESTADO_ANULADA
-        ) {
+        if ($venta->estaAnulada()) {
             return [
-                'puede_anular' =>
-                    false,
+                'puede_anular' => false,
 
                 'motivo_bloqueo' =>
                     'La venta ya se encuentra anulada.',
             ];
         }
 
-        if (
-            $estadoVenta
-            !== self::ESTADO_REGISTRADA
-        ) {
+        if (!$venta->estaRegistrada()) {
             return [
-                'puede_anular' =>
-                    false,
+                'puede_anular' => false,
 
                 'motivo_bloqueo' =>
-                    'La venta no tiene un estado válido para anularse.',
+                    'La venta no tiene un estado valido para anularse.',
             ];
         }
 
-        $fechaVenta =
-            Carbon::parse(
-                $venta->fecha_venta,
-                self::ZONA_HORARIA
-            )
-                ->timezone(
-                    self::ZONA_HORARIA
-                );
+        try {
 
-        $hoy =
-            now(
-                self::ZONA_HORARIA
+            $this->cajaVentaService->validarAnulacion(
+                $venta,
+                $usuario
             );
 
-        if (
-            !$fechaVenta->isSameDay(
-                $hoy
-            )
-        ) {
+        } catch (ValidationException $error) {
+
             return [
-                'puede_anular' =>
-                    false,
+                'puede_anular' => false,
 
                 'motivo_bloqueo' =>
-                    'Solo pueden anularse ventas realizadas durante el día actual.',
+                    collect($error->errors())
+                        ->flatten()
+                        ->first(),
             ];
         }
 
         return [
-            'puede_anular' =>
-                true,
-
-            'motivo_bloqueo' =>
-                null,
+            'puede_anular' => true,
+            'motivo_bloqueo' => null,
         ];
     }
 
-    /**
-     * Normalizar el código escaneado.
-     */
     private function normalizarNumeroComprobante(
         string $numeroComprobante
     ): string {
-        $numeroNormalizado =
-            strtoupper(
-                preg_replace(
-                    '/[^A-Z0-9]/',
-                    '',
-                    trim(
-                        $numeroComprobante
-                    )
-                )
-                ?? ''
-            );
 
-        if (
-            $numeroNormalizado === ''
-        ) {
+        $numero = strtoupper(
+            preg_replace(
+                '/[^A-Z0-9]/',
+                '',
+                trim($numeroComprobante)
+            ) ?? ''
+        );
+
+        if ($numero === '') {
             throw ValidationException::withMessages([
                 'numero_comprobante' => [
-                    'El código de la nota de venta es obligatorio.',
+                    'El codigo de la nota de venta es obligatorio.',
                 ],
             ]);
         }
 
-        if (
-            strlen(
-                $numeroNormalizado
-            ) > 20
-        ) {
+        if (strlen($numero) > 20) {
             throw ValidationException::withMessages([
                 'numero_comprobante' => [
-                    'El código de la nota de venta no es válido.',
+                    'El codigo de la nota de venta no es valido.',
                 ],
             ]);
         }
 
-        return $numeroNormalizado;
+        return $numero;
     }
 
-    /**
-     * Relaciones necesarias para imprimir,
-     * buscar y anular.
-     */
-    private function relacionesCompletas():
-        array {
+    private function relacionesCompletas(): array
+    {
         return [
             'usuario.personal',
             'usuarioAnulacion.personal',
             'cliente',
             'serieComprobante',
             'detalleVentas.producto',
+            'detalleVentas.consumosLote.loteProducto',
         ];
     }
 }

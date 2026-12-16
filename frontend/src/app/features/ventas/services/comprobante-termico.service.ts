@@ -79,8 +79,19 @@ export class ComprobanteTermicoService {
   }
 
   async imprimirComprobante(
-    venta: VentaRegistrada
+    venta: VentaRegistrada,
+    esCopia = false
   ): Promise<void> {
+
+    if (
+      esCopia
+      && venta.estado_venta !== 'REGISTRADA'
+    ) {
+
+      throw new Error(
+        'Esta nota no se encuentra disponible para reimpresion.'
+      );
+    }
     if (!this.estaConectada()) {
       throw new Error(
         'La impresora Bluetooth no está conectada.'
@@ -89,7 +100,8 @@ export class ComprobanteTermicoService {
 
     const canvas =
       await this.crearNotaVenta(
-        venta
+        venta,
+        esCopia
       );
 
     await this.impresora
@@ -100,14 +112,15 @@ export class ComprobanteTermicoService {
   }
 
   private async crearNotaVenta(
-    venta: VentaRegistrada
+    venta: VentaRegistrada,
+    esCopia = false
   ): Promise<HTMLCanvasElement> {
     const detalles =
       venta.detalle_ventas
       ?? [];
 
     const altoEstimado =
-      900
+      1000 + (esCopia ? 100 : 0)
       + detalles.length * 100;
 
     const canvasTemporal =
@@ -297,6 +310,19 @@ export class ComprobanteTermicoService {
       19,
       900
     );
+
+    if (esCopia) {
+
+      y = this.dibujarTextoCentrado(
+        contexto,
+        'COPIA',
+        y + 4,
+        21,
+        900
+      );
+
+
+    }
 
     /*
      * El código se conserva internamente
@@ -529,6 +555,66 @@ export class ComprobanteTermicoService {
     );
 
     y += 42;
+
+    /*
+     * Mostrar el pago recibido y el vuelto.
+     * Las ventas antiguas sin estos datos
+     * conservan su formato original.
+     */
+
+    if (
+      venta.monto_recibido !== null
+      && venta.monto_recibido !== undefined
+      && venta.vuelto !== null
+      && venta.vuelto !== undefined
+    ) {
+
+      const recibido = Number(
+        venta.monto_recibido
+      );
+
+      const vuelto = Number(
+        venta.vuelto
+      );
+
+      contexto.font = '700 15px Arial';
+
+      contexto.textAlign = 'left';
+
+      contexto.fillText(
+        'PAGA CON:',
+        10,
+        y
+      );
+
+      contexto.textAlign = 'right';
+
+      contexto.fillText(
+        this.formatearMoneda(recibido),
+        374,
+        y
+      );
+
+      y += 24;
+
+      contexto.textAlign = 'left';
+
+      contexto.fillText(
+        'VUELTO:',
+        10,
+        y
+      );
+
+      contexto.textAlign = 'right';
+
+      contexto.fillText(
+        this.formatearMoneda(vuelto),
+        374,
+        y
+      );
+
+      y += 27;
+    }
 
     y = this.dibujarLinea(
       contexto,

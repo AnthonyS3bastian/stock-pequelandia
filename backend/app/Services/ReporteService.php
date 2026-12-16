@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Models\DetalleVenta;
-use App\Models\Producto;
+
 use App\Models\Venta;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -23,128 +23,15 @@ class ReporteService
      */
     public function obtenerResumenInventario(): array
     {
-        $productos =
-            Producto::query()
-                ->select([
-                    'id_producto',
-                    'codigo_producto',
-                    'nombre_producto',
-                    'costo_producto',
-                    'precio_producto',
-                    'stock_producto',
-                    'estado',
-                ])
-                ->get();
-
-        $productosConStock =
-            $productos
-                ->filter(
-                    fn (Producto $producto): bool =>
-                        (int) $producto
-                            ->stock_producto > 0
-                )
-                ->values();
-
-        $rankingProductos =
-            $productosConStock
-                ->map(
-                    fn (Producto $producto): array =>
-                        $this->crearValorizacionProducto(
-                            $producto
-                        )
-                )
-                ->sortByDesc(
-                    'valor_venta_total'
-                )
-                ->values()
-                ->map(
-                    function (
-                        array $producto,
-                        int $indice
-                    ): array {
-                        return [
-                            'puesto' =>
-                                $indice + 1,
-
-                            ...$producto,
-                        ];
-                    }
-                )
-                ->all();
-
-        $productosValorizados =
-            collect(
-                $rankingProductos
-            );
-
-        $valorInventarioCosto =
-            round(
-                (float) $productosValorizados
-                    ->sum(
-                        'valor_costo_total'
-                    ),
-                2
-            );
-
-        $valorPotencialVenta =
-            round(
-                (float) $productosValorizados
-                    ->sum(
-                        'valor_venta_total'
-                    ),
-                2
-            );
-
-        $gananciaPotencialInventario =
-            round(
-                $valorPotencialVenta
-                - $valorInventarioCosto,
-                2
-            );
-
-        $totalUnidades =
-            (int) $productosConStock
-                ->sum(
-                    'stock_producto'
-                );
-
-        return [
-            'fecha_calculo' =>
-                CarbonImmutable::now(
-                    'America/Lima'
-                )->toDateTimeString(),
-
-            'valor_inventario_costo' =>
-                $valorInventarioCosto,
-
-            'valor_potencial_venta' =>
-                $valorPotencialVenta,
-
-            'ganancia_potencial_inventario' =>
-                $gananciaPotencialInventario,
-
-            'valor_comercial_inventario' =>
-                $valorPotencialVenta,
-
-            'total_unidades' =>
-                $totalUnidades,
-
-            'productos_con_stock' =>
-                $productosConStock
-                    ->count(),
-
-            'total_productos' =>
-                $productos
-                    ->count(),
-
-            'ranking_productos' =>
-                $rankingProductos,
-        ];
+        return app(
+            ValorizacionService::class
+        )->obtener();
     }
 
     /**
      * Obtener el reporte completo de un dia.
      */
+
     public function obtenerReporteDiario(
         ?string $fecha
     ): array {
@@ -248,6 +135,11 @@ class ReporteService
                         $detalles
                     ),
 
+            'ranking_productos' =>
+                $this->obtenerRankingProductos(
+                    $detalles
+                ),
+
             'ventas_por_usuario' =>
                 $this
                     ->obtenerVentasPorUsuario(
@@ -263,7 +155,8 @@ class ReporteService
             'ultimas_ventas' =>
                 $this
                     ->obtenerUltimasVentas(
-                        $todasLasVentas
+                        $todasLasVentas,
+                        null
                     ),
         ];
     }
@@ -421,6 +314,11 @@ class ReporteService
                     ->obtenerProductoMasVendido(
                         $detalles
                     ),
+
+            'ranking_productos' =>
+                $this->obtenerRankingProductos(
+                    $detalles
+                ),
 
             'ventas_por_usuario' =>
                 $this
@@ -608,6 +506,11 @@ class ReporteService
                         $detalles
                     ),
 
+            'ranking_productos' =>
+                $this->obtenerRankingProductos(
+                    $detalles
+                ),
+
             'ventas_por_usuario' =>
                 $this
                     ->obtenerVentasPorUsuario(
@@ -625,143 +528,7 @@ class ReporteService
         ];
     }
 
-    private function crearValorizacionProducto(
-        Producto $producto
-    ): array {
-        $stock =
-            (int) $producto
-                ->stock_producto;
 
-        $costoUnitario =
-            round(
-                (float) $producto
-                    ->costo_producto,
-                2
-            );
-
-        $precioVenta =
-            round(
-                (float) $producto
-                    ->precio_producto,
-                2
-            );
-
-        $valorCostoTotal =
-            round(
-                $costoUnitario
-                * $stock,
-                2
-            );
-
-        $valorVentaTotal =
-            round(
-                $precioVenta
-                * $stock,
-                2
-            );
-
-        $gananciaPotencial =
-            round(
-                $valorVentaTotal
-                - $valorCostoTotal,
-                2
-            );
-
-        $margenGanancia =
-            $valorCostoTotal > 0
-                ? round(
-                    (
-                        $gananciaPotencial
-                        / $valorCostoTotal
-                    ) * 100,
-                    2
-                )
-                : null;
-
-        $estado =
-            $this->normalizarEstadoProducto(
-                $producto->estado
-            );
-
-        return [
-            'id_producto' =>
-                (int) $producto
-                    ->id_producto,
-
-            'codigo_producto' =>
-                (string) $producto
-                    ->codigo_producto,
-
-            'nombre_producto' =>
-                (string) $producto
-                    ->nombre_producto,
-
-            'estado' =>
-                $estado,
-
-            'stock_producto' =>
-                $stock,
-
-            'costo_unitario' =>
-                $costoUnitario,
-
-            'precio_venta' =>
-                $precioVenta,
-
-            'valor_costo_total' =>
-                $valorCostoTotal,
-
-            'valor_venta_total' =>
-                $valorVentaTotal,
-
-            'ganancia_potencial' =>
-                $gananciaPotencial,
-
-            'margen_ganancia' =>
-                $margenGanancia,
-        ];
-    }
-
-    private function normalizarEstadoProducto(
-        mixed $estado
-    ): string {
-        if (is_bool($estado)) {
-            return $estado
-                ? 'Activo'
-                : 'Inactivo';
-        }
-
-        $estadoNormalizado =
-            strtoupper(
-                trim(
-                    (string) $estado
-                )
-            );
-
-        return match ($estadoNormalizado) {
-            '1',
-            'ACTIVO',
-            'ACTIVE',
-            'HABILITADO',
-            'TRUE',
-            'SI',
-            'SÍ' =>
-                'Activo',
-
-            '0',
-            '',
-            'INACTIVO',
-            'INACTIVE',
-            'DESHABILITADO',
-            'FALSE',
-            'NO',
-            'NULL' =>
-                'Inactivo',
-
-            default =>
-                'Inactivo',
-        };
-    }
 
     private function consultarVentas(
         CarbonImmutable $inicio,
@@ -1135,6 +902,56 @@ class ReporteService
             ->first();
     }
 
+    /**
+     * Ranking completo de productos vendidos.
+     * Recibe exclusivamente detalles de ventas
+     * contabilizables del periodo seleccionado.
+     */
+    private function obtenerRankingProductos(
+        Collection $detalles
+    ): array {
+
+        return $detalles
+            ->groupBy('id_producto')
+            ->map(function (Collection $grupo): array {
+
+                $primerDetalle = $grupo->first();
+
+                $cantidad = (int) $grupo->sum(
+                    'cantidad_detalle_venta'
+                );
+
+                $totalVendido = round(
+                    (float) $grupo->sum(
+                        function (DetalleVenta $detalle): float {
+
+                            return
+                                (float) $detalle->precio_publico_venta
+                                * (int) $detalle->cantidad_detalle_venta;
+                        }
+                    ),
+                    2
+                );
+
+                return [
+                    'id_producto' =>
+                        (int) $primerDetalle->id_producto,
+
+                    'nombre_producto' =>
+                        $primerDetalle->producto?->nombre_producto
+                        ?? 'Producto no disponible',
+
+                    'cantidad' => $cantidad,
+
+                    'total_vendido' => $totalVendido,
+                ];
+
+            })
+            ->sortByDesc('cantidad')
+            ->values()
+            ->all();
+    }
+
     private function obtenerProductoMasVendido(
         Collection $detalles
     ): ?array {
@@ -1233,10 +1050,15 @@ class ReporteService
     }
 
     private function obtenerUltimasVentas(
-        Collection $ventas
+        Collection $ventas,
+        ?int $limite = 10
     ): array {
+
+        if ($limite !== null) {
+            $ventas = $ventas->take($limite);
+        }
+
         return $ventas
-            ->take(10)
             ->map(
                 function (
                     Venta $venta
@@ -1247,9 +1069,7 @@ class ReporteService
                         );
 
                     $productos =
-                        $ventaAnulada
-                            ? 'Venta anulada'
-                            : $venta
+                        $venta
                                 ->detalleVentas
                                 ->map(
                                     function (
@@ -1272,8 +1092,7 @@ class ReporteService
                                 ->implode(', ');
 
                     if (
-                        !$ventaAnulada
-                        && trim($productos) === ''
+                        trim($productos) === ''
                     ) {
                         $productos =
                             'Sin productos disponibles';
@@ -1328,6 +1147,49 @@ class ReporteService
 
                         'productos' =>
                             $productos,
+
+                        'monto_recibido' =>
+                            $venta->monto_recibido,
+
+                        'vuelto' =>
+                            $venta->vuelto,
+
+                        'detalle_productos' =>
+                            $venta->detalleVentas
+                                ->map(
+                                    function (
+                                        DetalleVenta $detalle
+                                    ): array {
+
+                                        $cantidad = (int)
+                                            $detalle->cantidad_detalle_venta;
+
+                                        $precio = round(
+                                            (float) $detalle->precio_publico_venta,
+                                            2
+                                        );
+
+                                        return [
+                                            'id_detalle_venta' =>
+                                                (int) $detalle->id_detalle_venta,
+
+                                            'nombre_producto' =>
+                                                $detalle->producto?->nombre_producto
+                                                ?? 'Producto no disponible',
+
+                                            'cantidad' => $cantidad,
+
+                                            'precio_unitario' => $precio,
+
+                                            'subtotal' => round(
+                                                $cantidad * $precio,
+                                                2
+                                            ),
+                                        ];
+                                    }
+                                )
+                                ->values()
+                                ->all(),
 
                         'usuario' =>
                             $venta

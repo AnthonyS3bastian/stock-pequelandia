@@ -1,56 +1,151 @@
 <div class="reporte-semanal">
 
-    <div class="cabecera-semanal">
+    <div class="cabecera-semanal cabecera-semanal-mejorada">
 
-        <div>
+        <div class="descripcion-semanal">
+            <h2>Reporte semanal</h2>
+            <p>Consulta las ventas de lunes a domingo.</p>
 
-            <h2>
-                Reporte semanal
-            </h2>
-
-            <p>
-                Consulta las ventas registradas
-                de lunes a domingo.
-            </p>
-
-            @if (inicioSemana && finSemana) {
-
-                <span class="rango-semana">
-
-                    <mat-icon>
-                        date_range
-                    </mat-icon>
-
-                    Del
-                    {{
-                        inicioSemana
-                            | date:'dd/MM/yyyy'
-                    }}
-                    al
-                    {{
-                        finSemana
-                            | date:'dd/MM/yyyy'
-                    }}
-
-                </span>
-
-            }
-
+            <span class="rango-semana rango-semana-visible">
+                <mat-icon>date_range</mat-icon>
+                {{ etiquetaSemana }}
+            </span>
         </div>
 
-        <div class="selector-fecha">
+        <div class="controles-semana">
 
-            <label for="fechaReporteSemanal">
-                Selecciona una fecha de la semana
-            </label>
+            <div class="navegacion-semana">
 
-            <input
-                id="fechaReporteSemanal"
-                type="date"
-                [(ngModel)]="fechaSeleccionada"
-                [max]="fechaMaxima"
-                [disabled]="cargando"
-                (change)="cambiarFecha()">
+                <button
+                    type="button"
+                    class="boton-navegacion"
+                    [disabled]="cargando"
+                    (click)="cambiarSemana(-1)">
+                    <mat-icon>chevron_left</mat-icon>
+                    Anterior
+                </button>
+
+                <button
+                    type="button"
+                    class="boton-semana-actual"
+                    [disabled]="cargando || esSemanaActual"
+                    (click)="seleccionarSemanaActual()">
+                    Esta semana
+                </button>
+
+                <button
+                    type="button"
+                    class="boton-navegacion"
+                    [disabled]="cargando || !puedeAvanzarSemana"
+                    (click)="cambiarSemana(1)">
+                    Siguiente
+                    <mat-icon>chevron_right</mat-icon>
+                </button>
+
+            </div>
+
+            <div class="selector-semana-personalizado">
+
+                <button
+                    type="button"
+                    class="boton-calendario"
+                    [disabled]="cargando"
+                    [attr.aria-expanded]="calendarioAbierto"
+                    aria-label="Abrir selector de semanas"
+                    (click)="alternarCalendario()">
+
+                    <mat-icon>calendar_month</mat-icon>
+                    <span>Elegir semana</span>
+                    <mat-icon>
+                        {{ calendarioAbierto ? 'expand_less' : 'expand_more' }}
+                    </mat-icon>
+
+                </button>
+
+                @if (calendarioAbierto) {
+
+                    <div
+                        class="panel-calendario-semanal"
+                        role="dialog"
+                        aria-label="Seleccionar semana"
+                        tabindex="-1"
+                        (keydown.escape)="cerrarCalendario()">
+
+                        <div class="cabecera-calendario">
+
+                            <button
+                                type="button"
+                                aria-label="Mes anterior"
+                                (click)="cambiarMesCalendario(-1)">
+                                <mat-icon>chevron_left</mat-icon>
+                            </button>
+
+                            <strong>{{ tituloMesCalendario }}</strong>
+
+                            <button
+                                type="button"
+                                aria-label="Mes siguiente"
+                                [disabled]="!puedeAvanzarMes"
+                                (click)="cambiarMesCalendario(1)">
+                                <mat-icon>chevron_right</mat-icon>
+                            </button>
+
+                        </div>
+
+                        <div class="nombres-dias">
+                            @for (nombre of nombresDias; track nombre) {
+                                <span>{{ nombre }}</span>
+                            }
+                        </div>
+
+                        <div class="calendario-semanas">
+
+                            @for (semana of semanasCalendario; track $index) {
+
+                                <div class="fila-semana">
+
+                                    @for (dia of semana; track dia.fecha) {
+
+                                        <button
+                                            type="button"
+                                            class="dia-calendario"
+                                            [class.fuera-mes]="dia.fueraMes"
+                                            [class.en-semana]="dia.enSemana"
+                                            [class.inicio-semana]="dia.inicioSemana"
+                                            [class.fin-semana]="dia.finSemana"
+                                            [class.dia-hoy]="dia.hoy"
+                                            [disabled]="dia.futuro || cargando"
+                                            [attr.aria-label]="dia.etiqueta"
+                                            [attr.aria-pressed]="dia.enSemana"
+                                            (click)="seleccionarDiaCalendario(dia.fecha)">
+                                            {{ dia.numero }}
+                                        </button>
+
+                                    }
+
+                                </div>
+
+                            }
+
+                        </div>
+
+                        <p class="ayuda-calendario">
+                            Selecciona cualquier día: se consultará su
+                            semana completa, de lunes a domingo.
+                        </p>
+
+                        <button
+                            type="button"
+                            class="cerrar-calendario"
+                            (click)="cerrarCalendario()">
+                            Cerrar calendario
+                        </button>
+
+                    </div>
+
+                }
+
+            </div>
 
         </div>
 
@@ -58,22 +153,32 @@
 
     @if (cargando) {
 
-        <div class="cargando-reporte">
+        <app-estado-vista
+          tipo="carga"
+          titulo="Cargando reporte semanal..."
+          descripcion="Consultando las ventas del período."
+          [panel]="true">
+        </app-estado-vista>
 
-            <mat-spinner diameter="42">
-            </mat-spinner>
+    } @else if (errorCargaReporte) {
 
-            <span>
-                Cargando reporte semanal...
-            </span>
+        <app-estado-vista
+            tipo="error"
+            titulo="No se pudo cargar el reporte semanal"
+            [descripcion]="errorCargaReporte"
+            accion="Reintentar"
+            [panel]="true"
+            (accionSolicitada)="cargarReporteSemanal()">
+        </app-estado-vista>
 
-        </div>
+    } @else {
 
-    }
+    <div class="contenido-semanal">
 
-    <div
-        class="contenido-semanal"
-        [class.contenido-cargando]="cargando">
+        <app-acciones-reporte
+            [reporte]="reporteExportable"
+            [cargando]="cargando">
+        </app-acciones-reporte>
 
         <div class="grid-resumen">
 
@@ -97,25 +202,7 @@
                 </mat-card-content>
             </mat-card>
 
-            <mat-card class="tarjeta-resumen">
-                <mat-card-content>
-                    <div class="icono-resumen">
-                        <mat-icon>shopping_bag</mat-icon>
-                    </div>
-                    <div>
-                        <span class="etiqueta">
-                            Costo estimado
-                        </span>
-                        <strong>
-                            S/
-                            {{
-                                costoEstimado
-                                    | number:'1.2-2'
-                            }}
-                        </strong>
-                    </div>
-                </mat-card-content>
-            </mat-card>
+            
 
             <mat-card class="tarjeta-resumen">
                 <mat-card-content>
@@ -124,7 +211,7 @@
                     </div>
                     <div>
                         <span class="etiqueta">
-                            Ganancia estimada
+                            Ganancia bruta
                         </span>
                         <strong>
                             S/
@@ -160,7 +247,7 @@
                     </div>
                     <div>
                         <span class="etiqueta">
-                            Productos vendidos
+                            Unidades vendidas
                         </span>
                         <strong>
                             {{ productosVendidos }}
@@ -169,27 +256,31 @@
                 </mat-card-content>
             </mat-card>
 
-            <mat-card class="tarjeta-resumen">
-                <mat-card-content>
-                    <div class="icono-resumen">
-                        <mat-icon>calculate</mat-icon>
-                    </div>
-                    <div>
-                        <span class="etiqueta">
-                            Ticket promedio
-                        </span>
-                        <strong>
-                            S/
-                            {{
-                                ticketPromedio
-                                    | number:'1.2-2'
-                            }}
-                        </strong>
-                    </div>
-                </mat-card-content>
-            </mat-card>
+            
 
         </div>
+        <div class="resumen-costos">
+
+            <div>
+                <mat-icon>shopping_bag</mat-icon>
+
+                <span>
+                    Costo de productos vendidos:
+                </span>
+
+                <strong>
+                    S/ {{ costoEstimado | number:'1.2-2' }}
+                </strong>
+            </div>
+
+            <small>
+                La ganancia bruta es lo vendido menos
+                el costo de los productos.
+                No incluye otros gastos del negocio.
+            </small>
+
+        </div>
+
 
         <div class="grid-destacados">
 
@@ -346,18 +437,13 @@
 
                     } @else {
 
-                        <div class="contenido-sin-datos">
-
-                            <mat-icon>
-                                event_busy
-                            </mat-icon>
-
-                            <span>
-                                No hay ventas registradas
-                                durante esta semana.
-                            </span>
-
-                        </div>
+                        <app-estado-vista
+                          tipo="vacio"
+                          icono="event_busy"
+                          titulo="Sin ventas registradas"
+                          descripcion="No hay ventas registradas durante esta semana."
+                          [compacto]="true">
+                        </app-estado-vista>
 
                     }
 
@@ -365,71 +451,7 @@
 
             </mat-card>
 
-            <mat-card class="tarjeta-destacada">
-
-                <mat-card-header>
-                    <mat-card-title>
-                        Producto más vendido
-                    </mat-card-title>
-                </mat-card-header>
-
-                <mat-card-content>
-
-                    @if (productoMasVendido) {
-
-                        <div class="destacado-contenido">
-
-                            <div class="destacado-icono producto">
-                                <mat-icon>
-                                    workspace_premium
-                                </mat-icon>
-                            </div>
-
-                            <div>
-
-                                <span class="destacado-etiqueta">
-                                    Producto destacado
-                                </span>
-
-                                <strong>
-                                    {{
-                                        productoMasVendido
-                                            .nombre_producto
-                                    }}
-                                </strong>
-
-                                <small>
-                                    {{
-                                        productoMasVendido
-                                            .cantidad
-                                    }}
-                                    unidades vendidas
-                                </small>
-
-                            </div>
-
-                        </div>
-
-                    } @else {
-
-                        <div class="contenido-sin-datos">
-
-                            <mat-icon>
-                                inventory_2
-                            </mat-icon>
-
-                            <span>
-                                No hay productos vendidos
-                                durante esta semana.
-                            </span>
-
-                        </div>
-
-                    }
-
-                </mat-card-content>
-
-            </mat-card>
+            
 
         </div>
 
@@ -438,6 +460,10 @@
             subtitulo="Comparación del total vendido entre lunes y domingo."
             [datos]="datosGrafico">
         </app-grafico-ventas>
+
+        <app-ranking-productos
+            [productos]="rankingProductos">
+        </app-ranking-productos>
 
         <mat-card class="tarjeta-seccion">
 
@@ -467,7 +493,7 @@
                                     *matHeaderCellDef>
                                     Día
                                 </th>
-                                <td
+                                <td data-label="D&#237;a"
                                     mat-cell
                                     *matCellDef="let item">
                                     <strong class="nombre-dia">
@@ -485,7 +511,7 @@
                                     *matHeaderCellDef>
                                     Fecha
                                 </th>
-                                <td
+                                <td data-label="Fecha"
                                     mat-cell
                                     *matCellDef="let item">
                                     {{
@@ -501,7 +527,7 @@
                                     *matHeaderCellDef>
                                     Ventas
                                 </th>
-                                <td
+                                <td data-label="Ventas"
                                     mat-cell
                                     *matCellDef="let item">
                                     {{ item.numero_ventas }}
@@ -514,7 +540,7 @@
                                     *matHeaderCellDef>
                                     Productos
                                 </th>
-                                <td
+                                <td data-label="Productos"
                                     mat-cell
                                     *matCellDef="let item">
                                     {{ item.productos_vendidos }}
@@ -527,7 +553,7 @@
                                     *matHeaderCellDef>
                                     Total vendido
                                 </th>
-                                <td
+                                <td data-label="Total vendido"
                                     mat-cell
                                     *matCellDef="let item">
                                     <strong>
@@ -546,7 +572,7 @@
                                     *matHeaderCellDef>
                                     Meta diaria
                                 </th>
-                                <td
+                                <td data-label="Meta diaria"
                                     mat-cell
                                     *matCellDef="let item">
 
@@ -661,13 +687,13 @@
 
                 } @else {
 
-                    <div class="contenido-sin-datos">
-                        <mat-icon>group_off</mat-icon>
-                        <span>
-                            No hay ventas registradas
-                            por usuarios en esta semana.
-                        </span>
-                    </div>
+                    <app-estado-vista
+                      tipo="vacio"
+                      icono="group_off"
+                      titulo="Sin ventas registradas"
+                      descripcion="No hay ventas registradas por usuarios en esta semana."
+                      [compacto]="true">
+                    </app-estado-vista>
 
                 }
 
@@ -703,7 +729,7 @@
                                     *matHeaderCellDef>
                                     Fecha
                                 </th>
-                                <td
+                                <td data-label="Fecha"
                                     mat-cell
                                     *matCellDef="let venta">
                                     {{
@@ -719,7 +745,7 @@
                                     *matHeaderCellDef>
                                     Hora
                                 </th>
-                                <td
+                                <td data-label="Hora"
                                     mat-cell
                                     *matCellDef="let venta">
                                     {{ venta.hora }}
@@ -732,7 +758,7 @@
                                     *matHeaderCellDef>
                                     Venta
                                 </th>
-                                <td
+                                <td data-label="Venta"
                                     mat-cell
                                     *matCellDef="let venta">
                                     <button
@@ -750,7 +776,7 @@
                                     *matHeaderCellDef>
                                     Descripción
                                 </th>
-                                <td
+                                <td data-label="Descripci&#243;n"
                                     mat-cell
                                     *matCellDef="let venta">
 
@@ -774,7 +800,7 @@
                                     *matHeaderCellDef>
                                     Usuario
                                 </th>
-                                <td
+                                <td data-label="Usuario"
                                     mat-cell
                                     *matCellDef="let venta">
                                     {{ venta.usuario }}
@@ -787,7 +813,7 @@
                                     *matHeaderCellDef>
                                     Estado
                                 </th>
-                                <td
+                                <td data-label="Estado"
                                     mat-cell
                                     *matCellDef="let venta">
                                     <span
@@ -807,7 +833,7 @@
                                     *matHeaderCellDef>
                                     Total
                                 </th>
-                                <td
+                                <td data-label="Total"
                                     mat-cell
                                     *matCellDef="let venta">
 
@@ -853,13 +879,13 @@
 
                 } @else {
 
-                    <div class="contenido-sin-datos">
-                        <mat-icon>receipt_long</mat-icon>
-                        <span>
-                            No existen ventas registradas
-                            durante esta semana.
-                        </span>
-                    </div>
+                    <app-estado-vista
+                      tipo="vacio"
+                      icono="receipt_long"
+                      titulo="Sin ventas registradas"
+                      descripcion="No existen ventas registradas durante esta semana."
+                      [compacto]="true">
+                    </app-estado-vista>
 
                 }
 
@@ -868,6 +894,8 @@
         </mat-card>
 
     </div>
+
+    }
 
 </div>
 

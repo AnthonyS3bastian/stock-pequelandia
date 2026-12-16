@@ -1,3 +1,17 @@
+import { A11yModule } from '@angular/cdk/a11y';
+
+import { mensajeImporte } from '../../../../core/utils/validaciones';
+
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
+import { CopiaNotaComponent } from '../../../../shared/components/copia-nota/copia-nota';
+
+import { ConexionImpresoraComponent } from '../../../../shared/components/conexion-impresora/conexion-impresora';
+
+import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
+
+import { NotificacionService } from '../../../../core/services/notificacion.service';
+
 import {
   ChangeDetectorRef,
   Component,
@@ -42,7 +56,6 @@ import {
 } from '@angular/material/table';
 
 import {
-  MatSnackBar,
   MatSnackBarModule
 } from '@angular/material/snack-bar';
 
@@ -87,7 +100,8 @@ interface ProductoVenta {
 
 type VistaVentas =
   | 'nueva'
-  | 'anular';
+  | 'anular'
+  | 'copia';
 
 type EstadoConsultaDocumento =
   | 'inicial'
@@ -107,6 +121,10 @@ type TipoNotificacion =
   selector: 'app-ventas',
   standalone: true,
   imports: [
+    A11yModule,
+    EstadoVistaComponent,
+    CopiaNotaComponent,
+    ConexionImpresoraComponent,
     CommonModule,
     FormsModule,
     MatCardModule,
@@ -142,7 +160,7 @@ implements OnInit, OnDestroy {
     inject(ComprobanteTermicoService);
 
   private readonly snackBar =
-    inject(MatSnackBar);
+    inject(NotificacionService);
 
   private readonly cdr =
     inject(ChangeDetectorRef);
@@ -178,6 +196,9 @@ implements OnInit, OnDestroy {
 
   total = 0;
 
+  montoRecibido:
+    number | null = null;
+
   registrando = false;
 
   imprimiendo = false;
@@ -187,6 +208,8 @@ implements OnInit, OnDestroy {
   buscandoProducto = false;
 
   buscandoSugerencias = false;
+
+  errorBusquedaProductos = '';
 
   mostrarSugerencias = false;
 
@@ -226,8 +249,6 @@ implements OnInit, OnDestroy {
   imprimirComprobante = true;
 
   confirmacionVentaVisible = false;
-
-  advertenciaImpresoraVisible = false;
 
   impresoraCompatible = true;
 
@@ -324,12 +345,65 @@ implements OnInit, OnDestroy {
     );
   }
 
-  get puedeRegistrar(): boolean {
+  get montoRecibidoNumero(): number {
+    const valor =
+      Number(
+        this.montoRecibido
+        ?? 0
+      );
+
+    return Number.isFinite(valor)
+      ? valor
+      : 0;
+  }
+
+  get vuelto(): number {
+    return Math.max(
+      0,
+      Number(
+        (
+          this.montoRecibidoNumero
+          - this.total
+        ).toFixed(2)
+      )
+    );
+  }
+
+  get faltante(): number {
+    return Math.max(
+      0,
+      Number(
+        (
+          this.total
+          - this.montoRecibidoNumero
+        ).toFixed(2)
+      )
+    );
+  }
+
+  get errorMontoRecibido(): string {
+
+    return this.montoRecibido === null
+      ? ''
+      : mensajeImporte(this.montoRecibido);
+  }
+
+  get pagoSuficiente(): boolean {
+    return (
+      this.total > 0
+      && !this.errorMontoRecibido
+      && this.montoRecibidoNumero
+        >= this.total
+    );
+  }
+
+  get puedeCobrar(): boolean {
     if (
       this.ventas.length === 0
       || this.operacionEnCurso
       || this.buscandoProducto
       || this.consultandoDocumento
+      || this.total <= 0
     ) {
       return false;
     }
@@ -359,6 +433,34 @@ implements OnInit, OnDestroy {
     }
 
     return true;
+  }
+
+  get puedeRegistrar(): boolean {
+
+    return this.puedeCobrar && this.pagoSuficiente;
+  }
+
+  readonly montosRapidos = [5, 10, 20, 50, 100];
+
+  establecerMontoRecibido(monto: number): void {
+
+    if (this.operacionEnCurso) {
+      return;
+    }
+
+    this.montoRecibido = Number(monto.toFixed(2));
+  }
+
+  confirmarConEnter(evento: Event): void {
+
+    evento.preventDefault();
+
+    evento.stopPropagation();
+
+    if (this.puedeRegistrar) {
+
+      void this.confirmarVenta();
+    }
   }
 
   get textoTipoCliente(): string {
@@ -404,7 +506,7 @@ implements OnInit, OnDestroy {
     if (mostrarMensaje) {
       this.mostrarMensaje(
         this.impresoraConectada
-          ? `${this.nombreImpresora} está conectada.`
+          ? `El puerto de ${this.nombreImpresora} está abierto. Si la impresora parpadea, vuelve a conectar.`
           : 'La impresora no está conectada.',
         this.impresoraConectada
           ? 'exito'
@@ -441,7 +543,7 @@ implements OnInit, OnDestroy {
         .esCompatible()
     ) {
       this.mostrarMensaje(
-        'Este navegador no permite Web Bluetooth. Utilice Google Chrome o Microsoft Edge.',
+        'Este navegador no permite Web Serial. Utiliza Chrome o Edge desde localhost o HTTPS.',
         'error'
       );
 
@@ -505,8 +607,19 @@ implements OnInit, OnDestroy {
   cambiarVista(
     vista: VistaVentas
   ): void {
-    if (this.operacionEnCurso) {
+
+    if (
+      this.operacionEnCurso
+      || this.buscandoVenta
+    ) {
       return;
+    }
+
+    if (this.vistaActual !== vista) {
+
+      this.numeroComprobanteBusqueda = '';
+
+      this.normalizarNumeroComprobante();
     }
 
     this.vistaActual = vista;
@@ -516,9 +629,6 @@ implements OnInit, OnDestroy {
     this.cerrarConfirmacionVenta();
     this.cerrarConfirmacionAnulacion();
 
-    this.advertenciaImpresoraVisible =
-      false;
-
     if (vista === 'nueva') {
       this.enfocarCampoCodigo();
     } else {
@@ -527,6 +637,8 @@ implements OnInit, OnDestroy {
   }
 
   buscarSugerenciasProducto(): void {
+
+    this.errorBusquedaProductos = '';
     const termino =
       this.codigoBarras.trim();
 
@@ -578,12 +690,10 @@ implements OnInit, OnDestroy {
         producto.estado
       )
       && Number(
-        producto.stock_producto
+        producto.stock_vendible
         ?? 0
       ) > 0
-      && !this.estaVencido(
-        producto.fecha_caducidad
-      )
+
     );
   }
 
@@ -594,22 +704,19 @@ implements OnInit, OnDestroy {
       return 'Inactivo';
     }
 
-    if (
-      this.estaVencido(
-        producto.fecha_caducidad
-      )
-    ) {
-      return 'Vencido';
-    }
+
 
     const stock =
       Number(
-        producto.stock_producto
+        producto.stock_vendible
         ?? 0
       );
 
     if (stock <= 0) {
-      return 'Sin stock';
+
+      return this.estaVencido(producto.fecha_caducidad)
+        ? 'Vencido / sin stock vendible'
+        : 'Sin stock disponible';
     }
 
     return `${stock} disponibles`;
@@ -856,6 +963,8 @@ implements OnInit, OnDestroy {
     }
 
     this.ventas = [];
+
+    this.montoRecibido = null;
 
     this.limpiarBusquedaProducto();
 
@@ -1113,12 +1222,16 @@ implements OnInit, OnDestroy {
   }
 
   abrirConfirmacionVenta(): void {
-    if (!this.puedeRegistrar) {
+    if (!this.puedeCobrar) {
       this.validarVentaAntesDeConfirmar();
       return;
     }
 
     this.actualizarEstadoImpresora();
+
+    if (!this.impresoraCompatible) {
+      this.imprimirComprobante = false;
+    }
 
     this.confirmacionVentaVisible = true;
   }
@@ -1131,8 +1244,8 @@ implements OnInit, OnDestroy {
     this.confirmacionVentaVisible = false;
   }
 
-  async confirmarVenta():
-    Promise<void> {
+  async confirmarVenta(): Promise<void> {
+
     if (
       !this.confirmacionVentaVisible
       || !this.puedeRegistrar
@@ -1147,67 +1260,17 @@ implements OnInit, OnDestroy {
       this.imprimirComprobante
       && !this.impresoraConectada
     ) {
-      this.confirmacionVentaVisible =
-        false;
 
-      this.advertenciaImpresoraVisible =
-        true;
+      this.mostrarMensaje(
+        'Conecta la impresora o desmarca la opción de imprimir para continuar.',
+        'advertencia'
+      );
 
       return;
     }
 
     await this.registrarVentaConfirmada(
       this.imprimirComprobante
-    );
-  }
-
-  cerrarAdvertenciaImpresora(): void {
-    if (this.operacionEnCurso) {
-      return;
-    }
-
-    this.advertenciaImpresoraVisible =
-      false;
-
-    this.confirmacionVentaVisible =
-      true;
-  }
-
-  async conectarYContinuarVenta():
-    Promise<void> {
-    if (this.operacionEnCurso) {
-      return;
-    }
-
-    await this.conectarImpresora();
-
-    this.actualizarEstadoImpresora();
-
-    if (!this.impresoraConectada) {
-      return;
-    }
-
-    this.advertenciaImpresoraVisible =
-      false;
-
-    await this.registrarVentaConfirmada(
-      true
-    );
-  }
-
-  async continuarSinImprimir():
-    Promise<void> {
-    if (this.operacionEnCurso) {
-      return;
-    }
-
-    this.advertenciaImpresoraVisible =
-      false;
-
-    this.imprimirComprobante = false;
-
-    await this.registrarVentaConfirmada(
-      false
     );
   }
 
@@ -1221,13 +1284,11 @@ implements OnInit, OnDestroy {
       return;
     }
 
-    this.confirmacionVentaVisible =
-      false;
 
-    this.advertenciaImpresoraVisible =
-      false;
 
     try {
+
+
       const datos =
         this.construirSolicitudVenta();
 
@@ -1242,9 +1303,16 @@ implements OnInit, OnDestroy {
 
       this.registrando = false;
 
+      const vueltoVenta = Number(
+        respuesta.venta.vuelto ?? 0
+      );
+
       let mensaje =
         respuesta.mensaje
         || 'Venta registrada correctamente.';
+
+      mensaje +=
+        ` Vuelto: S/ ${vueltoVenta.toFixed(2)}.`;
 
       let tipoMensaje:
         TipoNotificacion = 'exito';
@@ -1261,10 +1329,11 @@ implements OnInit, OnDestroy {
             );
 
           mensaje +=
-            ' Nota de venta impresa correctamente.';
+            ' Nota de venta enviada a la impresora. Verifica la impresion.';
         } catch (error) {
           mensaje =
-            'Venta registrada correctamente, pero no se pudo imprimir la nota de venta. '
+            `Venta registrada correctamente. Vuelto: S/ ${vueltoVenta.toFixed(2)}. `
+            + 'No se pudo imprimir la nota de venta. '
             + this.obtenerMensajeError(
               error,
               'Revise la conexión de la impresora.'
@@ -1355,6 +1424,20 @@ implements OnInit, OnDestroy {
     this.cdr.detectChanges();
 
     try {
+
+      if (this.vistaActual === 'copia') {
+
+        const respuestaCopia =
+          await firstValueFrom(
+            this.ventaService.obtenerCopia(numero)
+          );
+
+        this.ventaBuscada =
+          respuestaCopia.venta;
+
+        return;
+      }
+
       const respuesta =
         await firstValueFrom(
           this.ventaService
@@ -1575,6 +1658,10 @@ implements OnInit, OnDestroy {
           ),
         0
       );
+
+    if (this.total <= 0) {
+      this.montoRecibido = null;
+    }
   }
 
   private consultarDni(
@@ -1872,6 +1959,9 @@ implements OnInit, OnDestroy {
           ? this.numeroDocumento.trim()
           : null,
 
+      monto_recibido:
+        this.montoRecibidoNumero,
+
       detalles:
         this.ventas.map(
           producto => ({
@@ -1908,6 +1998,8 @@ implements OnInit, OnDestroy {
     }
 
     this.cancelarBusquedaSugerencias();
+
+    this.errorBusquedaProductos = '';
 
     this.buscandoSugerencias = true;
     this.mostrarSugerencias = true;
@@ -1963,6 +2055,12 @@ implements OnInit, OnDestroy {
             }
 
             this.resultadosBusqueda = [];
+
+            this.errorBusquedaProductos =
+              obtenerMensajeErrorComun(
+                error,
+                ''
+              );
 
             this.buscandoSugerencias =
               false;
@@ -2022,28 +2120,17 @@ implements OnInit, OnDestroy {
       return false;
     }
 
-    if (
-      this.estaVencido(
-        producto.fecha_caducidad
-      )
-    ) {
-      this.mostrarMensaje(
-        'El producto se encuentra vencido y no puede venderse.',
-        'advertencia'
-      );
 
-      return false;
-    }
 
     const stockDisponible =
       Number(
-        producto.stock_producto
+        producto.stock_vendible
         ?? 0
       );
 
     if (stockDisponible <= 0) {
       this.mostrarMensaje(
-        'El producto no tiene stock disponible.',
+        'El producto no tiene stock vigente disponible para vender.',
         'advertencia'
       );
 
@@ -2164,6 +2251,8 @@ implements OnInit, OnDestroy {
 
     this.total = 0;
 
+    this.montoRecibido = null;
+
     this.tipoComprobante =
       'VENTA RAPIDA';
 
@@ -2195,8 +2284,6 @@ implements OnInit, OnDestroy {
     this.confirmacionVentaVisible =
       false;
 
-    this.advertenciaImpresoraVisible =
-      false;
   }
 
   private establecerEstadoDocumento(
@@ -2263,54 +2350,9 @@ implements OnInit, OnDestroy {
     error: any,
     mensajePredeterminado: string
   ): string {
-    if (
-      error instanceof Error
-    ) {
-      return error.message
-        || mensajePredeterminado;
-    }
 
-    if (
-      error?.error?.mensaje
-    ) {
-      return error.error.mensaje;
-    }
+    return obtenerMensajeErrorComun(error, mensajePredeterminado);
 
-    if (
-      error?.error?.message
-    ) {
-      return error.error.message;
-    }
-
-    if (
-      error?.error?.errors
-    ) {
-      const errores =
-        Object.values(
-          error.error.errors
-        );
-
-      const primerError =
-        errores[0];
-
-      if (
-        Array.isArray(
-          primerError
-        )
-      ) {
-        return String(
-          primerError[0]
-        );
-      }
-
-      if (primerError) {
-        return String(
-          primerError
-        );
-      }
-    }
-
-    return mensajePredeterminado;
   }
 
   private mostrarMensaje(

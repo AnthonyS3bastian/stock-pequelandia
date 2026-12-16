@@ -1,506 +1,382 @@
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
 import {
-  ChangeDetectorRef,
   Component,
-  OnDestroy,
+  DestroyRef,
   OnInit,
-  inject
+  OnDestroy,
+  TemplateRef,
+  computed,
+  inject,
+  signal
 } from '@angular/core';
 
-import {
-  CommonModule
-} from '@angular/common';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 
 import {
-  Router
-} from '@angular/router';
+  takeUntilDestroyed
+} from '@angular/core/rxjs-interop';
 
 import {
-  finalize
+  finalize,
+  timeout
 } from 'rxjs';
-
-import {
-  MatButtonModule
-} from '@angular/material/button';
-
-import {
-  MatCardModule
-} from '@angular/material/card';
 
 import {
   MatIconModule
 } from '@angular/material/icon';
 
 import {
-  MatProgressSpinnerModule
-} from '@angular/material/progress-spinner';
+  MatButtonModule
+} from '@angular/material/button';
 
 import {
-  MatSnackBar,
-  MatSnackBarModule
-} from '@angular/material/snack-bar';
+  MatDialog,
+  MatDialogModule,
+  MatDialogRef
+} from '@angular/material/dialog';
+
+import {
+  MatProgressSpinnerModule
+} from '@angular/material/progress-spinner';
 
 import {
   AuthService
 } from '../../../../core/services/auth.service';
 
 import {
-  GraficoVentasComponent,
-  PuntoGraficoVentas
+  NotificacionService
+} from '../../../../core/services/notificacion.service';
+
+import {
+  obtenerMensajeErrorComun
+} from '../../../../core/utils/errores';
+
+import {
+  GraficoVentasComponent
 } from '../../../reportes/components/grafico-ventas/grafico-ventas';
 
 import {
   Dashboard,
   DashboardService,
-  StockCriticoDashboard
+  TipoAlerta
 } from '../../services/dashboard.service';
 
-interface AccesoRapido {
-  titulo: string;
-  descripcion: string;
-  icono: string;
-  ruta: string;
-  administrador: boolean;
-}
+type FiltroAlerta = TipoAlerta | 'todos';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
+
   imports: [
+    EstadoVistaComponent,
     CommonModule,
-    MatButtonModule,
-    MatCardModule,
+    FormsModule,
     MatIconModule,
+    MatButtonModule,
+    MatDialogModule,
     MatProgressSpinnerModule,
-    MatSnackBarModule,
     GraficoVentasComponent
   ],
+
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss'
 })
 export class DashboardComponent
 implements OnInit, OnDestroy {
 
-  private readonly dashboardService =
-    inject(DashboardService);
+  private readonly servicio = inject(DashboardService);
 
-  private readonly authService =
-    inject(AuthService);
+  private readonly auth = inject(AuthService);
 
-  private readonly router =
-    inject(Router);
+  private readonly router = inject(Router);
 
-  private readonly snackBar =
-    inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
 
-  private readonly changeDetectorRef =
-    inject(ChangeDetectorRef);
+  private readonly notificacion =
+    inject(NotificacionService);
 
-  private temporizadorActualizacion:
-    ReturnType<typeof setInterval>
-    | null = null;
+  private readonly destroyRef = inject(DestroyRef);
 
-  private componenteDestruido =
-    false;
+  private temporizador:
+    ReturnType<typeof setInterval> | null = null;
 
-  dashboard:
-    Dashboard | null = null;
+  private dialogo:
+    MatDialogRef<unknown> | null = null;
 
-  datosGrafico:
-    PuntoGraficoVentas[] = [];
+  readonly dashboard = signal<Dashboard | null>(null);
 
-  cargando = false;
+  readonly actualizando = signal(false);
 
-  actualizando = false;
+  readonly error = signal('');
 
-  mensajeError = '';
+  readonly ultimaActualizacion = signal<Date | null>(null);
 
-  ultimaActualizacion:
-    Date | null = null;
+  readonly filtro = signal<FiltroAlerta>('todos');
 
-  private readonly accesos:
-    AccesoRapido[] = [
-      {
-        titulo:
-          'Nueva venta',
+  readonly busqueda = signal('');
 
-        descripcion:
-          'Registrar una venta',
+  readonly categoriasAlertas: {
+    tipo: TipoAlerta;
+    titulo: string;
+    icono: string;
+  }[] = [
 
-        icono:
-          'point_of_sale',
-
-        ruta:
-          '/ventas',
-
-        administrador:
-          false
-      },
-      {
-        titulo:
-          'Inventario',
-
-        descripcion:
-          'Consultar productos y stock',
-
-        icono:
-          'inventory_2',
-
-        ruta:
-          '/inventario',
-
-        administrador:
-          false
-      },
-      {
-        titulo:
-          'Reportes',
-
-        descripcion:
-          'Revisar resultados del negocio',
-
-        icono:
-          'bar_chart',
-
-        ruta:
-          '/reportes',
-
-        administrador:
-          true
-      },
-      {
-        titulo:
-          'Usuarios',
-
-        descripcion:
-          'Administrar cuentas',
-
-        icono:
-          'manage_accounts',
-
-        ruta:
-          '/usuarios',
-
-        administrador:
-          true
-      }
-    ];
-
-  ngOnInit(): void {
-    this.cargarDashboard(
-      true
-    );
-
-    this.temporizadorActualizacion =
-      setInterval(
-        () => {
-          this.cargarDashboard(
-            false,
-            false
-          );
-        },
-        60000
-      );
-  }
-
-  ngOnDestroy(): void {
-    this.componenteDestruido =
-      true;
-
-    if (
-      this.temporizadorActualizacion
-    ) {
-      clearInterval(
-        this.temporizadorActualizacion
-      );
-
-      this.temporizadorActualizacion =
-        null;
+    {
+      tipo: 'vencido',
+      titulo: 'Vencidos',
+      icono: 'event_busy'
+    },
+    {
+      tipo: 'urgente',
+      titulo: 'Vencen en 0–7 días',
+      icono: 'warning_amber'
+    },
+    {
+      tipo: 'proximo',
+      titulo: 'Vencen en 8–30 días',
+      icono: 'event_upcoming'
+    },
+    {
+      tipo: 'agotado',
+      titulo: 'Agotados',
+      icono: 'inventory_2'
+    },
+    {
+      tipo: 'stock_bajo',
+      titulo: 'Stock bajo',
+      icono: 'trending_down'
     }
-  }
+  ];
 
-  get esAdministrador(): boolean {
-    return this.authService
-      .esAdministrador();
-  }
+  readonly esAdministrador = computed(
+    () => this.dashboard()?.es_administrador === true
+  );
+
+  readonly datosGrafico = computed(
+    () => (this.dashboard()?.ventas_semana ?? [])
+      .map(dia => ({
+        etiqueta: dia.dia,
+        valor: dia.total_vendido,
+        detalle: `${dia.numero_ventas} ventas`
+      }))
+  );
+
+  readonly alertasFiltradas = computed(() => {
+
+    const filtro = this.filtro();
+
+    const texto = this.busqueda()
+      .trim()
+      .toLocaleLowerCase('es-PE');
+
+    return (this.dashboard()?.alertas ?? [])
+      .filter(producto => {
+
+        const coincideTipo =
+          filtro === 'todos'
+          || producto.tipos.includes(filtro);
+
+        const coincideTexto =
+          !texto
+          || producto.nombre_producto
+            .toLocaleLowerCase('es-PE')
+            .includes(texto)
+          || String(producto.codigo_producto ?? '')
+            .toLowerCase()
+            .includes(texto);
+
+        return coincideTipo && coincideTexto;
+      });
+  });
 
   get nombreUsuario(): string {
-    const usuario =
-      this.authService
-        .getUsuario() as any;
 
-    const personal =
-      usuario?.personal;
+    const usuario = this.auth.getUsuario();
 
-    const nombreCompleto = [
-      personal?.nombre_personal,
-      personal?.apellido_personal
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .trim();
+    const nombre = [
+      usuario?.personal?.nombre_personal,
+      usuario?.personal?.apellido_personal
+    ].filter(Boolean).join(' ');
 
-    return nombreCompleto
+    return nombre
       || usuario?.nombre_usuario
       || 'Usuario';
   }
 
-  get accesosVisibles():
-    AccesoRapido[] {
-    return this.accesos.filter(
-      acceso =>
-        !acceso.administrador
-        || this.esAdministrador
+  ngOnInit(): void {
+
+    this.cargar();
+
+    this.temporizador = setInterval(
+      () => this.cargar(),
+      60000
     );
   }
 
-  get porcentajeMetaVisual(): number {
-    const porcentaje =
-      Number(
-        this.dashboard
-          ?.meta_diaria
-          .porcentaje
-        ?? 0
-      );
+  ngOnDestroy(): void {
 
-    return Math.min(
-      Math.max(
-        porcentaje,
-        0
-      ),
-      100
-    );
-  }
-
-  get ultimaActualizacionTexto():
-    string {
-    if (!this.ultimaActualizacion) {
-      return '';
+    if (this.temporizador) {
+      clearInterval(this.temporizador);
     }
 
-    return new Intl.DateTimeFormat(
-      'es-PE',
-      {
-        timeZone:
-          'America/Lima',
-
-        hour:
-          '2-digit',
-
-        minute:
-          '2-digit',
-
-        second:
-          '2-digit'
-      }
-    ).format(
-      this.ultimaActualizacion
-    );
+    this.dialogo?.close();
   }
 
-  get rangoSemanaTexto(): string {
-    if (
-      !this.dashboard
-        ?.inicio_semana
-      || !this.dashboard
-        ?.fin_semana
-    ) {
-      return '';
-    }
+  cargar(manual = false): void {
 
-    return (
-      `${this.formatearFechaCorta(
-        this.dashboard.inicio_semana
-      )} al ${this.formatearFechaCorta(
-        this.dashboard.fin_semana
-      )}`
-    );
-  }
-
-  actualizarDashboard(): void {
-    this.cargarDashboard(
-      false,
-      true
-    );
-  }
-
-  irA(
-    ruta: string
-  ): void {
-    this.router.navigate([
-      ruta
-    ]);
-  }
-
-  obtenerClaseStock(
-    producto: StockCriticoDashboard
-  ): string {
-    return producto.estado_stock
-      === 'AGOTADO'
-        ? 'agotado'
-        : 'bajo';
-  }
-
-  obtenerTextoStock(
-    producto: StockCriticoDashboard
-  ): string {
-    if (
-      producto.estado_stock
-      === 'AGOTADO'
-    ) {
-      return 'Agotado';
-    }
-
-    return (
-      `${producto.stock_producto} unidades`
-    );
-  }
-
-  private cargarDashboard(
-    cargaInicial = false,
-    mostrarMensajeError = false
-  ): void {
-    if (
-      this.cargando
-      || this.actualizando
-    ) {
+    if (this.actualizando()) {
       return;
     }
 
-    if (cargaInicial) {
-      this.cargando = true;
-    } else {
-      this.actualizando = true;
-    }
+    this.actualizando.set(true);
 
-    this.mensajeError = '';
-
-    this.actualizarVista();
-
-    this.dashboardService
-      .obtenerDashboard()
+    this.servicio.obtenerDashboard()
       .pipe(
-        finalize(() => {
-          this.cargando = false;
-
-          this.actualizando = false;
-
-          this.actualizarVista();
-        })
+        timeout(15000),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(
+          () => this.actualizando.set(false)
+        )
       )
       .subscribe({
-        next: response => {
-          this.dashboard =
-            response.dashboard;
 
-          this.datosGrafico =
-            response.dashboard
-              .ventas_semana
-              .map(
-                item => ({
-                  etiqueta:
-                    this.capitalizar(
-                      item.dia.substring(
-                        0,
-                        3
-                      )
-                    ),
+        next: respuesta => {
 
-                  valor:
-                    Number(
-                      item.total_vendido
-                    ),
+          this.dashboard.set(respuesta.dashboard);
 
-                  detalle:
-                    `${item.numero_ventas} ventas`
-                })
-              );
+          this.error.set('');
 
-          this.ultimaActualizacion =
-            new Date();
-
-          this.mensajeError = '';
-
-          this.actualizarVista();
+          this.ultimaActualizacion.set(new Date());
         },
 
         error: error => {
-          const mensaje =
-            error?.error?.mensaje
-            ?? 'No se pudo cargar el dashboard.';
 
-          if (!this.dashboard) {
-            this.mensajeError =
-              mensaje;
+          const mensaje = obtenerMensajeErrorComun(
+            error,
+            'No se pudo actualizar Inicio.'
+          );
+
+          this.error.set(mensaje);
+
+          if (manual) {
+            this.notificacion.error(mensaje);
           }
-
-          if (mostrarMensajeError) {
-            this.snackBar.open(
-              mensaje,
-              'Cerrar',
-              {
-                duration:
-                  5000,
-
-                horizontalPosition:
-                  'right',
-
-                verticalPosition:
-                  'bottom'
-              }
-            );
-          }
-
-          this.actualizarVista();
         }
       });
   }
 
-  private actualizarVista(): void {
-    if (
-      this.componenteDestruido
-    ) {
+  irA(ruta: string): void {
+
+    void this.router.navigate([ruta]);
+  }
+
+  abastecer(): void {
+
+    if (!this.esAdministrador()) {
       return;
     }
 
-    this.changeDetectorRef
-      .detectChanges();
-  }
-
-  private formatearFechaCorta(
-    fecha: string
-  ): string {
-    const fechaLocal =
-      new Date(
-        `${fecha}T00:00:00`
-      );
-
-    return new Intl.DateTimeFormat(
-      'es-PE',
+    void this.router.navigate(
+      ['/inventario'],
       {
-        day:
-          '2-digit',
-
-        month:
-          '2-digit'
+        queryParams: {
+          accion: 'abastecer'
+        }
       }
-    ).format(
-      fechaLocal
     );
   }
 
-  private capitalizar(
-    texto: string
-  ): string {
-    if (!texto) {
-      return '';
+  abrirAlertas(
+    plantilla: TemplateRef<unknown>,
+    filtro: FiltroAlerta = 'todos'
+  ): void {
+
+    if (this.dialogo) {
+      return;
     }
 
-    return (
-      texto.charAt(0)
-        .toUpperCase()
-      + texto.slice(1)
-        .toLowerCase()
+    this.filtro.set(filtro);
+    this.busqueda.set('');
+
+    this.dialogo = this.dialog.open(
+      plantilla,
+      {
+        width: '850px',
+        maxWidth: 'calc(100vw - 24px)',
+        maxHeight: 'calc(100dvh - 30px)',
+        panelClass: 'confirmacion-pequelandia',
+        backdropClass: 'fondo-confirmacion-pequelandia',
+        ariaLabel: 'Alertas de inventario',
+        autoFocus: 'dialog',
+        restoreFocus: true
+      }
+    );
+
+    this.dialogo.afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(
+        () => this.dialogo = null
+      );
+  }
+
+  cerrarAlertas(): void {
+
+    this.dialogo?.close();
+  }
+
+  irInventario(
+    filtro: FiltroAlerta = 'todos'
+  ): void {
+
+    if (!this.esAdministrador()) {
+      return;
+    }
+
+    this.cerrarAlertas();
+
+    void this.router.navigate(
+      ['/inventario'],
+      {
+        queryParams: {
+          vista: 'alertas',
+          filtro
+        }
+      }
     );
   }
 
+  tituloAlerta(tipo: TipoAlerta): string {
+
+    return this.categoriasAlertas
+      .find(item => item.tipo === tipo)
+      ?.titulo ?? tipo;
+  }
+
+  textoCaducidad(dias: number): string {
+
+    if (dias < 0) {
+
+      return `Vencido hace ${Math.abs(dias)} d`;
+    }
+
+    if (dias === 0) {
+      return 'Vence hoy';
+    }
+
+    if (dias === 1) {
+      return 'Vence mañana';
+    }
+
+    return `Vence en ${dias} días`;
+  }
+
+  fechaCorta(fecha: string): string {
+
+    const partes = fecha.substring(0, 10).split('-');
+
+    return `${partes[2]}/${partes[1]}/${partes[0]}`;
+  }
 }

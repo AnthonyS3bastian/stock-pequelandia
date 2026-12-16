@@ -1249,3 +1249,714 @@ body {
   }
 
 }
+
+/* ==========================================================
+   ESTANDAR VISUAL DE PRODUCTOS
+   Controles equivalentes de Inventario y Categorias.
+========================================================== */
+
+body {
+
+  /* Boton compartido de informacion. */
+
+  :is(.pagina-inventario, .pagina-categorias)
+  .btn-informacion {
+
+    box-sizing: border-box;
+
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 5px;
+
+    height: 32px;
+
+    min-height: 32px;
+
+    padding: 0 10px;
+
+    border: 0;
+
+    border-radius: 8px;
+
+    color: var(--color-primario);
+
+    background: var(--color-primario-suave);
+
+    font-family: inherit;
+
+    font-size: 12px;
+
+    font-weight: 800;
+
+    line-height: 1;
+
+    white-space: nowrap;
+
+    cursor: pointer;
+  }
+
+  :is(.pagina-inventario, .pagina-categorias)
+  .btn-informacion mat-icon {
+
+    flex-shrink: 0;
+
+    width: 24px;
+
+    height: 24px;
+
+    font-size: 24px;
+
+    line-height: 1;
+  }
+
+  :is(.pagina-inventario, .pagina-categorias)
+  .btn-informacion:not(:disabled):hover {
+
+    color: var(--color-primario-oscuro);
+
+    background: #ede9fe;
+  }
+
+  :is(.pagina-inventario, .pagina-categorias)
+  .btn-informacion:disabled {
+
+    color: #94a3b8;
+
+    background: #e2e8f0;
+
+    cursor: not-allowed;
+  }
+
+  /* Identidad de los botones principales. */
+
+  :is(.pagina-inventario .btn-nuevo,
+      .pagina-categorias .btn-principal) {
+
+    min-height: 42px;
+
+    gap: 7px;
+
+    padding: 0 19px;
+
+    border-radius: var(--radio-control);
+
+    font-size: 13px;
+
+    font-weight: 800;
+
+    box-shadow:
+      0 8px 20px rgba(124, 58, 237, .2);
+  }
+
+  .pagina-categorias {
+
+    /* Indicadores como los de Productos. */
+
+    .tarjetas-resumen {
+
+      gap: 9px;
+
+      margin-bottom: 13px;
+    }
+
+    .tarjeta {
+
+      box-sizing: border-box;
+
+      min-height: 70px;
+
+      padding: 11px 13px;
+
+      gap: 11px;
+    }
+
+    .tarjeta strong {
+
+      font-size: 20px;
+
+      font-weight: 700;
+
+      line-height: 1;
+    }
+
+    .tarjeta small {
+
+      margin-top: 5px;
+
+      font-size: 11px;
+
+      font-weight: 700;
+    }
+
+    /* Buscador y actualizacion. */
+
+    .panel-filtros {
+
+      padding: 11px;
+
+      gap: 11px;
+    }
+
+    .busqueda {
+
+      min-height: 42px;
+
+      height: 42px;
+
+      box-sizing: border-box;
+    }
+
+    .busqueda button {
+
+      width: 28px;
+
+      height: 28px;
+
+      flex-shrink: 0;
+
+      border-radius: 50%;
+    }
+
+    .btn-secundario {
+
+      height: 42px;
+
+      min-height: 42px;
+
+      padding: 0 10px;
+
+      gap: 7px;
+
+      font-weight: 800;
+
+      border-radius: var(--radio-control);
+    }
+
+    /* Cabecera del listado. */
+
+    .panel-cabecera {
+
+      min-height: 60px;
+
+      padding: 0 18px;
+    }
+
+    .panel-cabecera h2 {
+
+      font-size: 16px;
+
+      font-weight: 700;
+    }
+
+    .panel-cabecera p {
+
+      margin: 3px 0 0;
+
+      font-size: 11px;
+    }
+
+    /* Tabla equivalente a Inventario. */
+
+    table th {
+
+      padding: 12px 14px;
+
+      font-size: 11px;
+
+      font-weight: 700;
+
+      text-transform: uppercase;
+
+      border-bottom:
+        1px solid var(--color-borde);
+    }
+
+    table td {
+
+      padding: 13px 14px;
+
+      font-size: 13px;
+
+      border-bottom:
+        1px solid var(--color-borde-suave);
+    }
+
+    .categoria-icono {
+
+      width: 33px;
+
+      height: 33px;
+
+      border-radius: 9px;
+    }
+
+    .categoria-identidad strong {
+
+      font-size: 13px;
+
+      font-weight: 700;
+    }
+
+    .categoria-identidad small {
+
+      margin-top: 3px;
+
+      font-size: 12px;
+    }
+
+    .estado,
+    .cantidad-productos {
+
+      gap: 5px;
+
+      padding: 5px 9px;
+
+      border-radius: 12px;
+
+      font-size: 12px;
+
+      font-weight: 800;
+    }
+
+    .cantidad-productos.con-productos {
+
+      color: var(--color-producto);
+
+      background: var(--color-producto-suave);
+    }
+
+    .estado.activa {
+
+      color: var(--color-correcto);
+
+      background: var(--color-correcto-suave);
+    }
+
+    .estado.inactiva {
+
+      color: var(--color-inactivo);
+
+      background: var(--color-inactivo-suave);
+    }
+
+    .btn-limpiar {
+
+      min-height: 32px;
+
+      padding: 0 13px;
+
+      border: 1px solid var(--color-borde);
+
+      border-radius: 16px;
+
+      background: var(--superficie);
+
+      color: var(--color-texto-secundario);
+
+      font-size: 11px;
+
+      font-weight: 800;
+    }
+  }
+
+  /* ========================================================
+     PANEL LATERAL DE CATEGORIAS
+     Mismo lenguaje visual del detalle de producto.
+  ======================================================== */
+
+  .drawer-fondo-categorias {
+
+    .drawer-categoria {
+
+      width: 650px;
+
+      max-width: calc(100vw - 40px);
+    }
+
+    .drawer-header {
+
+      gap: 18px;
+
+      padding: 18px 24px;
+    }
+
+    .titulo-header {
+
+      gap: 13px;
+    }
+
+    .icono-header {
+
+      box-shadow:
+        0 7px 17px rgba(124, 58, 237, .2);
+    }
+
+    .icono-header mat-icon {
+
+      width: 23px;
+
+      height: 23px;
+
+      font-size: 23px;
+    }
+
+    .titulo-header h2 {
+
+      font-size: 19px;
+
+      font-weight: 800;
+    }
+
+    .titulo-header p {
+
+      margin-top: 3px;
+
+      font-size: 12px;
+    }
+
+    .seccion-formulario {
+
+      padding: 16px 18px;
+
+      box-shadow:
+        0 3px 12px rgba(15, 23, 42, .035);
+    }
+
+    .identidad-detalle {
+
+      gap: 16px;
+
+      padding: 18px;
+
+      border: 1px solid #ddd6fe;
+
+      background:
+        linear-gradient(
+          135deg,
+          var(--color-primario-suave),
+          var(--color-secundario-suave)
+        );
+    }
+
+    .identidad-detalle h3 {
+
+      font-size: 19px;
+
+      font-weight: 800;
+    }
+
+    .icono-grande {
+
+      width: 56px;
+
+      height: 56px;
+
+      border-radius: 15px;
+
+      color: var(--color-categoria);
+
+      background: var(--superficie);
+
+      box-shadow:
+        0 6px 16px rgba(124, 58, 237, .12);
+    }
+
+    .icono-grande mat-icon {
+
+      width: 28px;
+
+      height: 28px;
+
+      font-size: 28px;
+    }
+
+    .seccion-titulo {
+
+      margin-bottom: 13px;
+    }
+
+    .seccion-titulo > mat-icon {
+
+      width: 21px;
+
+      height: 21px;
+
+      margin-top: 1px;
+
+      font-size: 21px;
+    }
+
+    .seccion-titulo h3 {
+
+      font-size: 14px;
+
+      font-weight: 800;
+    }
+
+    .seccion-titulo p {
+
+      margin-top: 2px;
+
+      font-size: 11px;
+    }
+
+    .dato-detalle {
+
+      gap: 5px;
+
+      padding: 11px 12px;
+
+      border: 1px solid var(--color-borde-suave);
+
+      border-radius: var(--radio-control);
+    }
+
+    .dato-detalle > span {
+
+      font-size: 12px;
+
+      font-weight: 700;
+    }
+
+    .dato-detalle > strong {
+
+      font-size: 12px;
+
+      line-height: 1.45;
+    }
+
+    .cantidad-detalle strong {
+
+      font-size: 23px;
+
+      font-weight: 800;
+
+      color: var(--color-producto);
+    }
+
+    .acciones-detalle {
+
+      gap: 9px;
+
+      padding: 12px 20px;
+    }
+
+    .btn-detalle,
+    .btn-cancelar,
+    .btn-guardar {
+
+      min-height: 42px;
+
+      border-radius: var(--radio-control);
+
+      font-weight: 800;
+    }
+
+    /* Desactivar igual que Productos. */
+
+    .btn-detalle.advertencia {
+
+      color: var(--color-peligro-oscuro);
+
+      background: var(--color-peligro-suave);
+
+      border-color: #fecaca;
+    }
+
+    .btn-detalle.activar {
+
+      color: var(--color-correcto);
+
+      background: var(--color-correcto-suave);
+
+      border-color: #a7f3d0;
+    }
+
+    .btn-detalle.principal {
+
+      color: #ffffff;
+
+      background: var(--degradado-principal);
+
+      box-shadow:
+        0 6px 14px rgba(219, 39, 119, .16);
+    }
+  }
+
+  /* Inactivo no es un error.
+     Mantener el mismo estado neutro de Inventario. */
+
+  .usuarios-pagina .estado.inactivo {
+
+    color: var(--color-inactivo);
+
+    background: var(--color-inactivo-suave);
+  }
+}
+
+/* ==========================================================
+   ADAPTACION RESPONSIVE
+========================================================== */
+
+@media (max-width: 760px) {
+
+  body {
+
+    .drawer-fondo-categorias {
+
+      .drawer-categoria {
+
+        width: 100vw;
+
+        max-width: 100vw;
+      }
+
+      .drawer-header {
+
+        padding: 15px 17px;
+
+        gap: 10px;
+      }
+
+      .titulo-header h2 {
+
+        font-size: 17px;
+      }
+
+      .titulo-header p {
+
+        font-size: 11px;
+      }
+    }
+
+    .pagina-categorias .panel-cabecera {
+
+      padding: 10px 13px;
+    }
+
+    :is(.pagina-inventario, .pagina-categorias)
+    .btn-informacion {
+
+      min-height: 40px;
+
+      height: 40px;
+    }
+  }
+}
+
+@media (max-width: 420px) {
+
+  body .pagina-categorias {
+
+    .tarjetas-resumen {
+
+      grid-template-columns: 1fr;
+    }
+
+    .tarjeta {
+
+      flex-direction: row;
+
+      align-items: center;
+    }
+  }
+}
+
+// RESPONSIVE MOVIL - NORMALIZACION DE MODULOS
+
+@media (max-width: 768px) {
+
+  body {
+
+    :is(
+      .dashboard-container,
+      .pagina-inventario,
+      .ventas-container,
+      .pagina-categorias,
+      .contenedor-reportes,
+      .usuarios-pagina
+    ) {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      padding: 12px 12px 24px;
+    }
+
+    :is(
+      .pagina-inventario,
+      .pagina-categorias
+    ) .btn-informacion {
+      min-height: 44px;
+      height: 44px;
+    }
+
+    .usuarios-pagina .campo input {
+      min-height: 44px;
+      font-size: 16px;
+    }
+
+    .usuarios-pagina .accion {
+      width: 44px;
+      height: 44px;
+    }
+
+    .usuarios-pagina .boton-principal {
+      min-height: 44px;
+    }
+
+    .drawer-fondo-categorias :is(
+      .btn-detalle,
+      .btn-cancelar,
+      .btn-guardar
+    ) {
+      min-height: 44px;
+      white-space: normal;
+    }
+
+  }
+
+}
+
+@media (max-width: 480px) {
+
+  body {
+
+    :is(
+      .dashboard-container,
+      .pagina-inventario,
+      .ventas-container,
+      .pagina-categorias,
+      .contenedor-reportes,
+      .usuarios-pagina
+    ) {
+      padding: 10px 10px 24px;
+    }
+
+    .usuarios-pagina .panel-formulario {
+      padding: 14px;
+    }
+
+    .usuarios-pagina .cabecera-listado {
+      padding: 14px;
+    }
+
+    .usuarios-pagina tbody {
+      padding: 8px;
+    }
+
+    .usuarios-pagina tbody tr {
+      padding: 12px;
+    }
+
+    .usuarios-pagina td {
+      padding: 10px 0;
+      overflow-wrap: anywhere;
+    }
+
+  }
+
+}

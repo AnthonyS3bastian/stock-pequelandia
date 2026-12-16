@@ -295,3 +295,76 @@ form {
   }
 
 }
+
+// RESPONSIVE FINAL - PERFIL
+
+@media (max-width: 768px) {
+
+  :host,
+  .perfil-pagina,
+  .tarjeta {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .perfil-pagina {
+    padding: 12px;
+  }
+
+  .perfil-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .datos-perfil,
+  .cambio-password {
+    padding: 15px;
+  }
+
+  .cabecera-pagina {
+    margin-bottom: 15px;
+  }
+
+  .identidad {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .identidad > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .identidad h3,
+  .dato strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .entrada-password {
+    height: 48px;
+    min-width: 0;
+  }
+
+  .entrada-password input {
+    min-width: 0;
+    font-size: 16px;
+  }
+
+  .entrada-password button {
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+  }
+
+  .campo small {
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .boton-principal {
+    width: 100%;
+    min-height: 46px;
+  }
+
+}

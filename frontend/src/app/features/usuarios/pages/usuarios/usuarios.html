@@ -10,7 +10,7 @@
       <h2>Gestion de usuarios</h2>
 
       <p>
-        Crea cuentas para empleadas y controla su acceso al sistema.
+        Crea cuentas para vendedores y controla su acceso al sistema.
       </p>
     </div>
 
@@ -21,7 +21,7 @@
       (click)="abrirFormulario()">
 
       <mat-icon>person_add</mat-icon>
-      Nuevo empleado
+      Nuevo vendedor
 
     </button>
 
@@ -34,7 +34,7 @@
       <div class="cabecera-formulario">
 
         <div>
-          <h3>Nueva cuenta de empleado</h3>
+          <h3>Nueva cuenta de vendedor</h3>
           <p>
             La contraseña inicial sera automaticamente el DNI.
           </p>
@@ -59,7 +59,11 @@
         (ngSubmit)="crearEmpleado()">
 
         <div class="campo">
-          <label for="dni_personal">DNI</label>
+
+          <label for="dni_personal">
+            DNI
+          </label>
+
           <input
             id="dni_personal"
             type="text"
@@ -68,16 +72,29 @@
             formControlName="dni_personal"
             placeholder="73651248">
 
-          @if (
-            formulario.controls.dni_personal.invalid &&
-            formulario.controls.dni_personal.touched
-          ) {
-            <small>Ingresa un DNI valido de 8 digitos.</small>
+          @if (formulario.controls.dni_personal.invalid && formulario.controls.dni_personal.touched) {
+
+            <small class="error-campo-compartido">
+
+              {{
+                formulario.controls.dni_personal.hasError('servidor')
+                  || formulario.controls.dni_personal.hasError('maxlength')
+                    ? mensajeCampo(formulario.controls.dni_personal)
+                    : 'Ingresa un DNI de exactamente 8 dígitos.'
+              }}
+
+            </small>
+
           }
+
         </div>
 
         <div class="campo">
-          <label for="nombre_personal">Nombres</label>
+
+          <label for="nombre_personal">
+            Nombres
+          </label>
+
           <input
             id="nombre_personal"
             type="text"
@@ -85,16 +102,29 @@
             formControlName="nombre_personal"
             placeholder="Maria Elena">
 
-          @if (
-            formulario.controls.nombre_personal.invalid &&
-            formulario.controls.nombre_personal.touched
-          ) {
-            <small>Los nombres son obligatorios.</small>
+          @if (formulario.controls.nombre_personal.invalid && formulario.controls.nombre_personal.touched) {
+
+            <small class="error-campo-compartido">
+
+              {{
+                formulario.controls.nombre_personal.hasError('servidor')
+                  || formulario.controls.nombre_personal.hasError('maxlength')
+                    ? mensajeCampo(formulario.controls.nombre_personal)
+                    : 'Ingresa los nombres de la persona.'
+              }}
+
+            </small>
+
           }
+
         </div>
 
         <div class="campo">
-          <label for="apellido_personal">Apellidos</label>
+
+          <label for="apellido_personal">
+            Apellidos
+          </label>
+
           <input
             id="apellido_personal"
             type="text"
@@ -102,34 +132,60 @@
             formControlName="apellido_personal"
             placeholder="Perez Quispe">
 
-          @if (
-            formulario.controls.apellido_personal.invalid &&
-            formulario.controls.apellido_personal.touched
-          ) {
-            <small>Los apellidos son obligatorios.</small>
+          @if (formulario.controls.apellido_personal.invalid && formulario.controls.apellido_personal.touched) {
+
+            <small class="error-campo-compartido">
+
+              {{
+                formulario.controls.apellido_personal.hasError('servidor')
+                  || formulario.controls.apellido_personal.hasError('maxlength')
+                    ? mensajeCampo(formulario.controls.apellido_personal)
+                    : 'Ingresa los apellidos de la persona.'
+              }}
+
+            </small>
+
           }
+
         </div>
 
         <div class="campo">
-          <label for="tel_personal">Telefono opcional</label>
+
+          <label for="tel_personal">
+            Telefono opcional
+          </label>
+
           <input
             id="tel_personal"
-            type="text"
-            inputmode="numeric"
-            maxlength="12"
+            type="tel"
+            inputmode="tel"
+            maxlength="9"
             formControlName="tel_personal"
             placeholder="987654321">
 
-          @if (
-            formulario.controls.tel_personal.invalid &&
-            formulario.controls.tel_personal.touched
-          ) {
-            <small>Ingresa entre 6 y 12 numeros.</small>
+          @if (formulario.controls.tel_personal.invalid && formulario.controls.tel_personal.touched) {
+
+            <small class="error-campo-compartido">
+
+              {{
+                formulario.controls.tel_personal.hasError('servidor')
+                  || formulario.controls.tel_personal.hasError('maxlength')
+                    ? mensajeCampo(formulario.controls.tel_personal)
+                    : 'El celular debe tener 9 dígitos y comenzar con 9.'
+              }}
+
+            </small>
+
           }
+
         </div>
 
         <div class="campo campo-usuario">
-          <label for="nombre_usuario">Nombre de usuario</label>
+
+          <label for="nombre_usuario">
+            Nombre de usuario
+          </label>
+
           <input
             id="nombre_usuario"
             type="text"
@@ -137,14 +193,21 @@
             formControlName="nombre_usuario"
             placeholder="mariaperez">
 
-          @if (
-            formulario.controls.nombre_usuario.invalid &&
-            formulario.controls.nombre_usuario.touched
-          ) {
-            <small>
-              Usa al menos 3 caracteres, sin espacios ni tildes.
+          @if (formulario.controls.nombre_usuario.invalid && formulario.controls.nombre_usuario.touched) {
+
+            <small class="error-campo-compartido">
+
+              {{
+                formulario.controls.nombre_usuario.hasError('servidor')
+                  || formulario.controls.nombre_usuario.hasError('maxlength')
+                    ? mensajeCampo(formulario.controls.nombre_usuario)
+                    : 'Usa entre 3 y 50 caracteres, sin espacios ni tildes.'
+              }}
+
             </small>
+
           }
+
         </div>
 
         <div class="acciones-formulario">
@@ -154,7 +217,9 @@
             type="button"
             [disabled]="guardando()"
             (click)="cerrarFormulario()">
+
             Cancelar
+
           </button>
 
           <button
@@ -166,9 +231,13 @@
             <mat-icon>save</mat-icon>
 
             @if (guardando()) {
+
               Guardando...
+
             } @else {
-              Crear empleado
+
+              Crear vendedor
+
             }
 
           </button>
@@ -184,41 +253,66 @@
   <article class="panel-listado">
 
     <div class="cabecera-listado">
+
       <div>
-        <h3>Cuentas registradas</h3>
+
+        <h3>
+          Cuentas registradas
+        </h3>
+
         <p>
           {{ usuarios().length }} usuario(s) en el sistema
         </p>
+
       </div>
+
     </div>
 
     @if (cargando()) {
 
-      <div class="estado-vacio">
-        <mat-icon>hourglass_top</mat-icon>
-        <p>Cargando usuarios...</p>
-      </div>
+      <app-estado-vista
+        tipo="carga"
+        titulo="Cargando usuarios..."
+        descripcion="Consultando las cuentas registradas.">
+      </app-estado-vista>
+
+    } @else if (errorCargaUsuarios()) {
+
+      <app-estado-vista
+        tipo="error"
+        titulo="No se pudieron cargar los usuarios"
+        [descripcion]="errorCargaUsuarios()"
+        accion="Reintentar"
+        (accionSolicitada)="cargarUsuarios()">
+      </app-estado-vista>
 
     } @else if (usuarios().length === 0) {
 
-      <div class="estado-vacio">
-        <mat-icon>group_off</mat-icon>
-        <p>No hay usuarios registrados.</p>
-      </div>
+      <app-estado-vista
+        tipo="vacio"
+        icono="group_off"
+        titulo="No hay usuarios registrados"
+        descripcion="Aquí aparecerán las cuentas del sistema.">
+      </app-estado-vista>
 
     } @else {
 
       <div class="tabla-contenedor">
 
         <table>
+
           <thead>
+
             <tr>
               <th>Persona</th>
               <th>Usuario</th>
               <th>Rol</th>
               <th>Estado</th>
-              <th class="columna-acciones">Acciones</th>
+              <th class="columna-acciones">
+                Acciones
+              </th>
             </tr>
+
           </thead>
 
           <tbody>
@@ -229,64 +323,131 @@
             ) {
 
               <tr>
+
                 <td data-label="Persona">
+
                   <div class="persona">
+
                     <span class="avatar-lista">
-                      {{ nombreCompleto(usuario).charAt(0).toUpperCase() }}
+
+                      {{
+                        nombreCompleto(usuario)
+                          .charAt(0)
+                          .toUpperCase()
+                      }}
+
                     </span>
 
                     <div>
+
                       <strong>
                         {{ nombreCompleto(usuario) }}
                       </strong>
 
                       <span>
-                        DNI {{ usuario.personal?.dni_personal ?? 'No registrado' }}
+
+                        DNI
+                        {{
+                          usuario.personal?.dni_personal
+                          ?? 'No registrado'
+                        }}
+
                       </span>
+
                     </div>
+
                   </div>
+
                 </td>
 
                 <td data-label="Usuario">
+
                   <span class="nombre-cuenta">
                     {{ usuario.nombre_usuario }}
                   </span>
+
                 </td>
 
                 <td data-label="Rol">
+
                   <span
                     class="insignia rol"
-                    [class.administrador]="usuario.rol_usuario === 'ADMINISTRADOR'">
-                    {{ usuario.rol_usuario === 'ADMINISTRADOR' ? 'Administrador' : 'Empleado' }}
+                    [class.administrador]="
+                      usuario.rol_usuario
+                      === 'ADMINISTRADOR'
+                    ">
+
+                    {{
+                      usuario.rol_usuario
+                      === 'ADMINISTRADOR'
+                        ? 'Administrador'
+                        : 'Vendedor'
+                    }}
+
                   </span>
+
                 </td>
 
                 <td data-label="Estado">
+
                   <span
                     class="insignia estado"
-                    [class.inactivo]="!usuario.estado_usuario">
-                    {{ usuario.estado_usuario ? 'Activo' : 'Inactivo' }}
+                    [class.inactivo]="
+                      !usuario.estado_usuario
+                    ">
+
+                    {{
+                      usuario.estado_usuario
+                        ? 'Activo'
+                        : 'Inactivo'
+                    }}
+
                   </span>
+
                 </td>
 
                 <td
                   data-label="Acciones"
                   class="columna-acciones">
 
-                  @if (usuario.rol_usuario === 'EMPLEADO') {
+                  @if (
+                    usuario.rol_usuario
+                    === 'EMPLEADO'
+                  ) {
 
                     <button
                       mat-icon-button
                       type="button"
                       class="accion"
-                      [class.activar]="!usuario.estado_usuario"
-                      [disabled]="procesandoId() === usuario.id_usuario"
-                      [attr.aria-label]="usuario.estado_usuario ? 'Desactivar cuenta' : 'Activar cuenta'"
-                      [title]="usuario.estado_usuario ? 'Desactivar cuenta' : 'Activar cuenta'"
-                      (click)="cambiarEstado(usuario)">
+                      [class.activar]="
+                        !usuario.estado_usuario
+                      "
+                      [disabled]="
+                        procesandoId()
+                        === usuario.id_usuario
+                      "
+                      [attr.aria-label]="
+                        usuario.estado_usuario
+                          ? 'Desactivar cuenta'
+                          : 'Activar cuenta'
+                      "
+                      [title]="
+                        usuario.estado_usuario
+                          ? 'Desactivar cuenta'
+                          : 'Activar cuenta'
+                      "
+                      (click)="
+                        cambiarEstado(usuario)
+                      ">
 
                       <mat-icon>
-                        {{ usuario.estado_usuario ? 'person_off' : 'person_check' }}
+
+                        {{
+                          usuario.estado_usuario
+                            ? 'person_off'
+                            : 'person_check'
+                        }}
+
                       </mat-icon>
 
                     </button>
@@ -295,12 +456,19 @@
                       mat-icon-button
                       type="button"
                       class="accion"
-                      [disabled]="procesandoId() === usuario.id_usuario"
+                      [disabled]="
+                        procesandoId()
+                        === usuario.id_usuario
+                      "
                       aria-label="Restablecer contraseña"
                       title="Restablecer contraseña al DNI"
-                      (click)="restablecerPassword(usuario)">
+                      (click)="
+                        restablecerPassword(usuario)
+                      ">
 
-                      <mat-icon>lock_reset</mat-icon>
+                      <mat-icon>
+                        lock_reset
+                      </mat-icon>
 
                     </button>
 
@@ -313,11 +481,13 @@
                   }
 
                 </td>
+
               </tr>
 
             }
 
           </tbody>
+
         </table>
 
       </div>

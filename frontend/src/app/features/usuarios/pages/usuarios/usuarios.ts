@@ -1,3 +1,17 @@
+import { textoObligatorio } from '../../../../core/utils/validaciones';
+
+import { aplicarErroresFormulario, mensajeCampo } from '../../../../core/utils/validaciones';
+
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
+import {
+  ConfirmacionService
+} from '../../../../core/services/confirmacion.service';
+
+import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
+
+import { NotificacionService } from '../../../../core/services/notificacion.service';
+
 import {
   CommonModule
 } from '@angular/common';
@@ -27,7 +41,6 @@ import {
 } from '@angular/material/icon';
 
 import {
-  MatSnackBar,
   MatSnackBarModule
 } from '@angular/material/snack-bar';
 
@@ -47,6 +60,7 @@ import {
   selector: 'app-usuarios',
   standalone: true,
   imports: [
+    EstadoVistaComponent,
     CommonModule,
     ReactiveFormsModule,
     MatButtonModule,
@@ -64,8 +78,11 @@ export class UsuariosComponent {
   private readonly usuarioService =
     inject(UsuarioService);
 
+  private readonly confirmacion =
+    inject(ConfirmacionService);
+
   private readonly snackBar =
-    inject(MatSnackBar);
+    inject(NotificacionService);
 
   readonly usuarios =
     signal<Usuario[]>([]);
@@ -82,6 +99,8 @@ export class UsuariosComponent {
   readonly procesandoId =
     signal<number | null>(null);
 
+  readonly mensajeCampo = mensajeCampo;
+
   readonly formulario =
     this.fb.nonNullable.group({
       dni_personal: [
@@ -91,33 +110,39 @@ export class UsuariosComponent {
           Validators.pattern(/^\d{8}$/)
         ]
       ],
+
       nombre_personal: [
         '',
         [
-          Validators.required,
+          textoObligatorio,
           Validators.maxLength(50)
         ]
       ],
+
       apellido_personal: [
         '',
         [
-          Validators.required,
+          textoObligatorio,
           Validators.maxLength(50)
         ]
       ],
+
       tel_personal: [
         '',
         [
-          Validators.pattern(/^\d{6,12}$/)
+          Validators.pattern(/^9\d{8}$/)
         ]
       ],
+
       nombre_usuario: [
         '',
         [
           Validators.required,
           Validators.minLength(3),
           Validators.maxLength(50),
-          Validators.pattern(/^[a-zA-Z0-9_-]+$/)
+          Validators.pattern(
+            /^[a-zA-Z0-9_-]+$/
+          )
         ]
       ]
     });
@@ -148,6 +173,10 @@ export class UsuariosComponent {
 
   crearEmpleado(): void {
 
+    if (this.guardando()) {
+      return;
+    }
+
     if (this.formulario.invalid) {
 
       this.formulario.markAllAsTouched();
@@ -163,14 +192,19 @@ export class UsuariosComponent {
 
     const datos: CrearEmpleadoRequest = {
       ...valores,
+
       dni_personal:
         valores.dni_personal.trim(),
+
       nombre_personal:
         valores.nombre_personal.trim(),
+
       apellido_personal:
         valores.apellido_personal.trim(),
+
       tel_personal:
         valores.tel_personal.trim() || null,
+
       nombre_usuario:
         valores.nombre_usuario.trim()
     };
@@ -193,12 +227,20 @@ export class UsuariosComponent {
           this.cargarUsuarios();
 
         },
+
         error: error => {
+
+          aplicarErroresFormulario(
+            this.formulario,
+            error
+          );
 
           this.guardando.set(false);
 
           this.mostrarMensaje(
-            this.obtenerMensajeError(error),
+            this.obtenerMensajeError(
+              error
+            ),
             true
           );
 
@@ -207,9 +249,13 @@ export class UsuariosComponent {
 
   }
 
-  cambiarEstado(
+  async cambiarEstado(
     usuario: Usuario
-  ): void {
+  ): Promise<void> {
+
+    if (this.procesandoId() !== null) {
+      return;
+    }
 
     if (
       usuario.rol_usuario !==
@@ -223,12 +269,40 @@ export class UsuariosComponent {
         ? 'desactivar'
         : 'activar';
 
-    const confirmado =
-      window.confirm(
-        `¿Deseas ${accion} la cuenta de ${this.nombreCompleto(usuario)}?`
-      );
+    const desactivar = usuario.estado_usuario;
 
-    if (!confirmado) {
+    const confirmado =
+      await this.confirmacion.confirmar({
+
+        titulo: desactivar
+          ? 'Desactivar usuario'
+          : 'Activar usuario',
+
+        descripcion:
+          `¿Deseas ${accion} la cuenta de `
+          + `${this.nombreCompleto(usuario)}?`,
+
+        aviso: desactivar
+          ? 'El usuario perderá el acceso al sistema. Su historial se conservará.'
+          : 'El usuario podrá volver a iniciar sesión.',
+
+        textoConfirmar: desactivar
+          ? 'Desactivar'
+          : 'Activar',
+
+        tipo: desactivar
+          ? 'advertencia'
+          : 'normal',
+
+        icono: desactivar
+          ? 'person_off'
+          : 'person'
+      });
+
+    if (
+      !confirmado
+      || this.procesandoId() !== null
+    ) {
       return;
     }
 
@@ -254,12 +328,15 @@ export class UsuariosComponent {
           );
 
         },
+
         error: error => {
 
           this.procesandoId.set(null);
 
           this.mostrarMensaje(
-            this.obtenerMensajeError(error),
+            this.obtenerMensajeError(
+              error
+            ),
             true
           );
 
@@ -268,9 +345,13 @@ export class UsuariosComponent {
 
   }
 
-  restablecerPassword(
+  async restablecerPassword(
     usuario: Usuario
-  ): void {
+  ): Promise<void> {
+
+    if (this.procesandoId() !== null) {
+      return;
+    }
 
     if (
       usuario.rol_usuario !==
@@ -280,11 +361,29 @@ export class UsuariosComponent {
     }
 
     const confirmado =
-      window.confirm(
-        `La contraseña volverá a ser el DNI de ${this.nombreCompleto(usuario)}. ¿Continuar?`
-      );
+      await this.confirmacion.confirmar({
 
-    if (!confirmado) {
+        titulo: 'Restablecer contraseña',
+
+        descripcion:
+          '¿Deseas restablecer la contraseña de '
+          + `${this.nombreCompleto(usuario)}?`,
+
+        aviso:
+          'La contraseña volverá a ser el DNI del usuario. '
+          + 'Se recomienda cambiarla después de iniciar sesión.',
+
+        textoConfirmar: 'Restablecer',
+
+        tipo: 'advertencia',
+
+        icono: 'lock_reset'
+      });
+
+    if (
+      !confirmado
+      || this.procesandoId() !== null
+    ) {
       return;
     }
 
@@ -306,12 +405,15 @@ export class UsuariosComponent {
           );
 
         },
+
         error: error => {
 
           this.procesandoId.set(null);
 
           this.mostrarMensaje(
-            this.obtenerMensajeError(error),
+            this.obtenerMensajeError(
+              error
+            ),
             true
           );
 
@@ -332,7 +434,11 @@ export class UsuariosComponent {
 
   }
 
-  private cargarUsuarios(): void {
+  readonly errorCargaUsuarios = signal('');
+
+  cargarUsuarios(): void {
+
+    this.errorCargaUsuarios.set('');
 
     this.cargando.set(true);
 
@@ -348,15 +454,17 @@ export class UsuariosComponent {
           this.cargando.set(false);
 
         },
+
         error: error => {
 
           this.cargando.set(false);
 
-          this.mostrarMensaje(
-            this.obtenerMensajeError(error),
-            true
+          this.errorCargaUsuarios.set(
+            obtenerMensajeErrorComun(
+              error,
+              'No se pudieron consultar los usuarios.'
+            )
           );
-
         }
       });
 
@@ -368,11 +476,12 @@ export class UsuariosComponent {
 
     this.usuarios.update(
       usuarios =>
-        usuarios.map(usuario =>
-          usuario.id_usuario ===
-          usuarioActualizado.id_usuario
-            ? usuarioActualizado
-            : usuario
+        usuarios.map(
+          usuario =>
+            usuario.id_usuario ===
+            usuarioActualizado.id_usuario
+              ? usuarioActualizado
+              : usuario
         )
     );
 
@@ -390,6 +499,7 @@ export class UsuariosComponent {
         duration: 5000,
         horizontalPosition: 'end',
         verticalPosition: 'top',
+
         panelClass: esError
           ? ['snackbar-error']
           : ['snackbar-exito']
@@ -402,27 +512,7 @@ export class UsuariosComponent {
     error: HttpErrorResponse
   ): string {
 
-    const errores =
-      error.error?.errors as
-        Record<string, string[]> |
-        undefined;
-
-    if (errores) {
-
-      const primerError =
-        Object.values(errores)[0]?.[0];
-
-      if (primerError) {
-        return primerError;
-      }
-
-    }
-
-    return (
-      error.error?.mensaje ??
-      error.error?.message ??
-      'No se pudo completar la operacion.'
-    );
+    return obtenerMensajeErrorComun(error, 'No se pudo completar la operación.');
 
   }
 

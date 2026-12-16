@@ -14,7 +14,7 @@ html {
         primary: mat.$magenta-palette,
         tertiary: mat.$violet-palette,
       ),
-      typography: Roboto,
+      typography: 'Inter Variable',
       density: 0,
     )
   );
@@ -104,7 +104,7 @@ html {
 
   --color-texto: #172033;
   --color-texto-secundario: #64748b;
-  --color-texto-suave: #8a94a6;
+  --color-texto-suave: #64748b;
 
   /* Bordes */
 
@@ -246,12 +246,12 @@ body {
     var(--fondo-aplicacion);
 
   font-family:
-    Roboto,
+    'Inter Variable',
     Arial,
     sans-serif;
 
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 15px;
+  line-height: 1.5;
 
   -webkit-font-smoothing:
     antialiased;
@@ -422,4 +422,363 @@ mat-icon {
 .notificacion-error {
   border-left-color:
     var(--color-peligro) !important;
+}
+
+/* ESTANDAR VISUAL PEQUELANDIA */
+
+:root {
+  --fuente-sistema: 'Inter Variable', Arial, sans-serif;
+
+  --texto-principal: 15px;
+  --texto-secundario: 13px;
+  --texto-pequeno: 11px;
+
+  --color-urgente: #ea580c;
+  --color-urgente-suave: #fff7ed;
+
+  --color-por-vencer: #a16207;
+  --color-por-vencer-suave: #fefce8;
+
+  --color-neutral: #64748b;
+  --color-neutral-suave: #e2e8f0;
+}
+
+input,
+textarea,
+select,
+button {
+  font-family: var(--fuente-sistema);
+}
+
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 3px;
+}
+
+.mat-mdc-snack-bar-container.notificacion-pequelandia {
+
+  --mdc-snackbar-container-color: transparent;
+
+  --mdc-snackbar-supporting-text-color:
+    var(--color-texto);
+
+  .mdc-snackbar__surface {
+    padding: 0;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  .mat-mdc-snack-bar-label {
+    padding: 0;
+  }
+}
+
+
+/* ==========================================
+   CONFIRMACIONES DEL SISTEMA
+========================================== */
+
+.confirmacion-pequelandia {
+
+  --mdc-dialog-container-shape:
+    var(--radio-modal);
+
+  --mdc-dialog-container-color:
+    var(--superficie);
+
+  .mat-mdc-dialog-surface {
+
+    border-radius:
+      var(--radio-modal);
+
+    box-shadow:
+      var(--sombra-elevada);
+  }
+}
+
+.fondo-confirmacion-pequelandia {
+
+  background: rgba(15, 23, 42, .58);
+
+  backdrop-filter: blur(4px);
+}
+
+/* Ventanas con informacion operativa. */
+
+section.dialogo-pequelandia {
+
+  font-family: var(--fuente-sistema);
+
+  border-radius: var(--radio-modal);
+
+  max-height: calc(100dvh - 30px);
+
+  overflow-y: auto;
+
+  box-shadow: var(--sombra-elevada);
+}
+
+.dialogo-pequelandia :is(
+  .encabezado-modal,
+  .modal-header
+) h2 {
+
+  font-size: 21px;
+
+  font-weight: 750;
+
+  line-height: 1.3;
+
+  letter-spacing: normal;
+}
+
+.dialogo-pequelandia :is(
+  .encabezado-modal,
+  .modal-header
+) p {
+
+  font-size: 13px;
+
+  line-height: 1.6;
+
+  color: var(--color-texto-secundario);
+}
+
+.dialogo-pequelandia :is(
+  .icono-modal,
+  .modal-icono
+) {
+
+  width: 48px;
+
+  height: 48px;
+
+  border-radius: 13px;
+}
+
+.dialogo-pequelandia :is(
+  .acciones-modal,
+  .modal-acciones
+) button {
+
+  min-height: 43px;
+
+  border-radius: 10px;
+
+  font-size: 13px;
+
+  font-weight: 650;
+}
+
+.dialogo-pequelandia :is(
+  .boton-confirmar,
+  .boton-cerrar-confirmar
+):not(:disabled) {
+
+  background: var(--color-primario)
+    !important;
+
+  color: #ffffff !important;
+}
+
+.dialogo-pequelandia
+.boton-confirmar-anulacion:not(:disabled) {
+
+  background: var(--color-peligro-oscuro)
+    !important;
+
+  color: #ffffff !important;
+}
+
+section.dialogo-pequelandia :is(
+  .acciones-modal,
+  .modal-acciones
+) button:disabled {
+
+  background: #e2e8f0 !important;
+
+  color: #94a3b8 !important;
+
+  border-color: #e2e8f0 !important;
+
+  box-shadow: none !important;
+
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+
+  section.dialogo-pequelandia {
+
+    padding: 18px;
+  }
+
+  .dialogo-pequelandia :is(
+    .encabezado-modal,
+    .modal-header
+  ) h2 {
+
+    font-size: 19px;
+  }
+}
+
+
+/* Permitir reimprimir desde el detalle de reportes. */
+
+.cdk-overlay-container:has(.copia-nota-panel) {
+
+  z-index: 3000;
+}
+
+
+/* Navegacion compartida de paneles laterales. */
+
+.boton-volver-drawer {
+  flex-shrink: 0;
+  color: var(--color-primario, #7c3aed) !important;
+}
+
+.boton-volver-drawer:hover:not(:disabled) {
+  background: var(--color-primario-suave, #f3efff);
+}
+
+.boton-volver-drawer:disabled {
+  color: #94a3b8 !important;
+}
+
+/* Confirmaciones por encima de los drawers. */
+
+.cdk-overlay-container:has(.confirmacion-pequelandia) {
+  z-index: 3000;
+}
+
+
+/* Confirmaciones y notificaciones sobre Categorias. */
+
+body:has(.drawer-fondo-categorias) .cdk-overlay-container {
+  z-index: 3000;
+}
+
+
+/* Mensajes de validacion junto a cada campo. */
+
+.error-campo-compartido {
+  display: block;
+  margin: 5px 0 10px;
+  color: var(--color-peligro, #dc2626);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+
+/* Notificaciones sobre la ventana de cobro. */
+
+body:has(.dialogo-cobro) .cdk-overlay-container {
+  z-index: 3000;
+}
+
+// RESPONSIVE MOVIL - BASE GENERAL
+
+@media (max-width: 768px) {
+
+  :root {
+    --altura-control-movil: 44px;
+    --espacio-movil: 12px;
+  }
+
+  body {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body :is(input, textarea, select) {
+    max-width: 100%;
+  }
+
+  body :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+    textarea,
+    select
+  ) {
+    font-size: 16px;
+  }
+
+  .mat-mdc-form-field {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  section.dialogo-pequelandia {
+    min-width: 0;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  section.dialogo-pequelandia :is(
+    .acciones-modal,
+    .modal-acciones
+  ) button {
+    min-height: var(--altura-control-movil);
+    white-space: normal;
+  }
+
+  .boton-volver-drawer {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .error-campo-compartido {
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .mat-mdc-snack-bar-container
+  .notificacion-sistema {
+    margin: 8px !important;
+  }
+
+  .mat-mdc-snack-bar-container
+  .mat-mdc-snack-bar-label {
+    overflow-wrap: anywhere;
+    font-size: 13px;
+  }
+
+  .confirmacion-pequelandia
+  .mat-mdc-dialog-surface {
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+
+}
+
+@media (max-width: 480px) {
+
+  section.dialogo-pequelandia {
+    padding: 16px;
+  }
+
+  section.dialogo-pequelandia :is(
+    .encabezado-modal,
+    .modal-header
+  ) h2 {
+    font-size: 19px;
+    overflow-wrap: anywhere;
+  }
+
+  section.dialogo-pequelandia :is(
+    .encabezado-modal,
+    .modal-header
+  ) p {
+    font-size: 13px;
+  }
+
 }

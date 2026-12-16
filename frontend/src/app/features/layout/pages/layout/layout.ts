@@ -1,4 +1,5 @@
 import {
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   inject
@@ -55,6 +56,9 @@ export class LayoutComponent {
 
   private readonly breakpointObserver =
     inject(BreakpointObserver);
+
+  private readonly cdr =
+    inject(ChangeDetectorRef);
 
   private readonly router =
     inject(Router);
@@ -224,6 +228,8 @@ export class LayoutComponent {
 
       this.menuAbierto = false;
 
+      this.cdr.markForCheck();
+
     }
 
   }
@@ -247,6 +253,8 @@ export class LayoutComponent {
 
         this.menuAbierto =
           !this.esMovil;
+
+        this.cdr.markForCheck();
 
       });
 

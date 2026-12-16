@@ -1,3 +1,11 @@
+import { aplicarErroresFormulario, mensajeCampo } from '../../../../core/utils/validaciones';
+
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
+import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
+
+import { NotificacionService } from '../../../../core/services/notificacion.service';
+
 import {
   CommonModule
 } from '@angular/common';
@@ -27,7 +35,6 @@ import {
 } from '@angular/material/icon';
 
 import {
-  MatSnackBar,
   MatSnackBarModule
 } from '@angular/material/snack-bar';
 
@@ -44,6 +51,7 @@ import {
   selector: 'app-perfil',
   standalone: true,
   imports: [
+    EstadoVistaComponent,
     CommonModule,
     ReactiveFormsModule,
     MatButtonModule,
@@ -62,7 +70,7 @@ export class PerfilComponent {
     inject(AuthService);
 
   private readonly snackBar =
-    inject(MatSnackBar);
+    inject(NotificacionService);
 
   readonly perfil =
     signal<Usuario | null>(
@@ -83,6 +91,8 @@ export class PerfilComponent {
 
   readonly mostrarConfirmacion =
     signal(false);
+
+  readonly mensajeCampo = mensajeCampo;
 
   readonly formulario =
     this.fb.nonNullable.group({
@@ -112,7 +122,6 @@ export class PerfilComponent {
     this.cargarPerfil();
   }
 
-
   alternarPasswordActual(): void {
 
     this.mostrarActual.update(
@@ -138,6 +147,26 @@ export class PerfilComponent {
   }
 
   cambiarPassword(): void {
+
+    if (this.guardando()) {
+      return;
+    }
+
+    const confirmacion =
+      this.formulario.controls.password_confirmation;
+
+    if (confirmacion.hasError('noCoincide')) {
+
+      confirmacion.updateValueAndValidity();
+    }
+
+    const nueva =
+      this.formulario.controls.password;
+
+    if (nueva.hasError('mismaPassword')) {
+
+      nueva.updateValueAndValidity();
+    }
 
     if (this.formulario.invalid) {
 
@@ -169,8 +198,21 @@ export class PerfilComponent {
 
     }
 
+    if (valores.password === valores.password_actual) {
+
+      this.formulario.controls.password.setErrors({
+
+        mismaPassword: true
+      });
+
+      this.formulario.controls.password.markAsTouched();
+
+      return;
+    }
+
     const datos:
-      CambiarPasswordRequest = valores;
+      CambiarPasswordRequest =
+        valores;
 
     this.guardando.set(true);
 
@@ -190,10 +232,17 @@ export class PerfilComponent {
         },
         error: error => {
 
+          aplicarErroresFormulario(
+            this.formulario,
+            error
+          );
+
           this.guardando.set(false);
 
           this.mostrarMensaje(
-            this.obtenerMensajeError(error),
+            this.obtenerMensajeError(
+              error
+            ),
             true
           );
 
@@ -208,19 +257,33 @@ export class PerfilComponent {
       this.perfil();
 
     if (!usuario?.personal) {
-      return usuario?.nombre_usuario ?? 'Usuario';
+
+      return (
+        usuario?.nombre_usuario
+        ?? 'Usuario'
+      );
+
     }
 
-    return `${usuario.personal.nombre_personal} ${usuario.personal.apellido_personal}`;
+    return (
+      `${usuario.personal.nombre_personal} `
+      + `${usuario.personal.apellido_personal}`
+    );
 
   }
 
   rolFormateado(): string {
 
-    return this.perfil()?.rol_usuario ===
-      'ADMINISTRADOR'
-        ? 'Administrador'
-        : 'Empleado';
+    if (
+      this.perfil()?.rol_usuario
+      === 'ADMINISTRADOR'
+    ) {
+
+      return 'Administrador';
+
+    }
+
+    return 'Vendedor';
 
   }
 
@@ -233,8 +296,12 @@ export class PerfilComponent {
         .filter(Boolean);
 
     if (partes.length >= 2) {
-      return `${partes[0][0]}${partes[1][0]}`
-        .toUpperCase();
+
+      return (
+        `${partes[0][0]}`
+        + `${partes[1][0]}`
+      ).toUpperCase();
+
     }
 
     return this.nombreCompleto()
@@ -243,7 +310,11 @@ export class PerfilComponent {
 
   }
 
-  private cargarPerfil(): void {
+  readonly errorCargaPerfil = signal('');
+
+  cargarPerfil(): void {
+
+    this.errorCargaPerfil.set('');
 
     this.cargando.set(true);
 
@@ -263,11 +334,12 @@ export class PerfilComponent {
 
           this.cargando.set(false);
 
-          this.mostrarMensaje(
-            this.obtenerMensajeError(error),
-            true
+          this.errorCargaPerfil.set(
+            obtenerMensajeErrorComun(
+              error,
+              ''
+            )
           );
-
         }
       });
 
@@ -283,11 +355,14 @@ export class PerfilComponent {
       'Cerrar',
       {
         duration: 5000,
-        horizontalPosition: 'end',
-        verticalPosition: 'top',
-        panelClass: esError
-          ? ['snackbar-error']
-          : ['snackbar-exito']
+        horizontalPosition:
+          'end',
+        verticalPosition:
+          'top',
+        panelClass:
+          esError
+            ? ['snackbar-error']
+            : ['snackbar-exito']
       }
     );
 
@@ -297,27 +372,7 @@ export class PerfilComponent {
     error: HttpErrorResponse
   ): string {
 
-    const errores =
-      error.error?.errors as
-        Record<string, string[]> |
-        undefined;
-
-    if (errores) {
-
-      const primerError =
-        Object.values(errores)[0]?.[0];
-
-      if (primerError) {
-        return primerError;
-      }
-
-    }
-
-    return (
-      error.error?.mensaje ??
-      error.error?.message ??
-      'No se pudo completar la operacion.'
-    );
+    return obtenerMensajeErrorComun(error, 'No se pudo actualizar o consultar el perfil.');
 
   }
 

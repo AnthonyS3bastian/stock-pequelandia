@@ -11,6 +11,7 @@ export interface DetalleVentaRequest {
 export interface RegistrarVentaRequest {
   tipo_comprobante: TipoComprobante;
   numero_documento: string | null;
+  monto_recibido: number;
   detalles: DetalleVentaRequest[];
 }
 
@@ -80,6 +81,8 @@ export interface VentaRegistrada {
   fecha_anulacion?: string | null;
   numero_comprobante: string;
   total_venta: number | string;
+  monto_recibido?: number | string | null;
+  vuelto?: number | string | null;
   estado_venta?: string;
 
   id_usuario?: number;

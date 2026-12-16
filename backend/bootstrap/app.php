@@ -32,6 +32,57 @@ return Application::configure(
                     $request->is('api/*'),
             );
 
+            $exceptions->render(
+                function (
+                    \Illuminate\Validation\ValidationException $error,
+                    Request $request
+                ) {
+                    if (
+                        !$request->is('api/*')
+                        || $error->response !== null
+                    ) {
+                        return null;
+                    }
+
+                    return response()->json([
+                        'mensaje' => 'Revisa los datos indicados.',
+                        'message' => 'Revisa los datos indicados.',
+                        'errors' => $error->errors(),
+                    ], $error->status);
+                }
+            );
+
+            $exceptions->respond(
+                function (
+                    \Symfony\Component\HttpFoundation\Response $response,
+                    \Throwable $error,
+                    Request $request
+                ) {
+                    if (
+                        !$request->is('api/*')
+                        || $response->getStatusCode() !== 500
+                    ) {
+                        return $response;
+                    }
+
+                    $referencia = (string)
+                        \Illuminate\Support\Str::uuid();
+
+                    \Illuminate\Support\Facades\Log::error(
+                        'Incidencia interna de Stock Pequelandia.',
+                        [
+                            'referencia' => $referencia,
+                            'exception' => $error,
+                        ]
+                    );
+
+                    return response()->json([
+                        'mensaje' => 'El servidor no pudo completar la operación.',
+                        'referencia' => $referencia,
+                    ], 500);
+                }
+            );
+
         }
     )
     ->create();

@@ -967,3 +967,156 @@
   }
 
 }
+
+// =====================================================
+// RESPONSIVE MOVIL - ETIQUETAS
+// =====================================================
+
+@media (max-width: 768px) {
+
+  :host {
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .etiqueta-producto {
+    height: 100%;
+    min-height: 0;
+    overflow: clip;
+  }
+
+  .encabezado {
+    flex: 0 0 auto;
+    min-height: 64px;
+    padding: 12px;
+  }
+
+  .encabezado button {
+    flex-shrink: 0;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .encabezado h2 {
+    font-size: 17px;
+  }
+
+  .contenido {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    padding: 12px 12px 16px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+  }
+
+  .tarjeta {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  .titulo-seccion {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .titulo-seccion > div {
+    min-width: 0;
+  }
+
+  .zona-preview {
+    min-height: 180px;
+    min-width: 0;
+    padding: 10px;
+  }
+
+  .etiqueta-preview {
+    max-width: 100%;
+    min-width: 0;
+    padding: 9px 10px;
+  }
+
+  .preview-codigo {
+    max-width: 100%;
+    min-height: 40px;
+  }
+
+  .configuracion-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  mat-form-field {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .campo-copias {
+    grid-template-columns:
+      48px
+      minmax(0, 1fr)
+      48px;
+  }
+
+  .campo-copias input {
+    min-width: 0;
+    height: 46px;
+    font-size: 16px;
+  }
+
+  .campo-copias button {
+    min-height: 46px;
+  }
+
+  .informacion-papel,
+  .conexion-identidad {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .acciones {
+    position: static;
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+
+    grid-template-columns:
+      minmax(0, .85fr)
+      minmax(0, 1.5fr);
+
+    gap: 8px;
+    padding: 10px 12px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .acciones button {
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    padding: 8px 6px;
+    white-space: normal;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+
+}
+
+@media (max-width: 360px) {
+
+  .contenido {
+    padding: 10px;
+  }
+
+  .tarjeta {
+    padding: 10px;
+  }
+
+  .zona-preview {
+    padding: 6px;
+  }
+
+  .acciones button {
+    font-size: 12px;
+  }
+
+}

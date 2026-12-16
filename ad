@@ -1,0 +1,10 @@
+warning: in the working copy of 'frontend/src/app/features/ventas/interfaces/comprobante-venta.interface.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/app/features/ventas/pages/ventas/ventas.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/app/features/ventas/services/comprobante-termico.service.ts', LF will be replaced by CRLF the next time Git touches it
+ backend/app/Http/Requests/StoreVentaRequest.php    | 23 [32m++++++++[m
+ backend/app/Models/Venta.php                       |  4 [32m++[m
+ backend/app/Services/VentaService.php              | 40 [32m+++++++++++++[m[31m-[m
+ .../interfaces/comprobante-venta.interface.ts      |  3 [32m++[m
+ .../src/app/features/ventas/pages/ventas/ventas.ts | 10 [32m+++[m[31m-[m
+ .../ventas/services/comprobante-termico.service.ts | 62 [32m+++++++++++++++++++++[m[31m-[m
+ 6 files changed, 138 insertions(+), 4 deletions(-)

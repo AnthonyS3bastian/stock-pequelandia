@@ -1,4 +1,13 @@
 import {
+    SelectorPeriodoComponent
+} from '../selector-periodo/selector-periodo';
+import { obtenerMensajeErrorComun } from '../../../../core/utils/errores';
+
+import { EstadoVistaComponent } from '../../../../shared/components/estado-vista/estado-vista';
+
+import { NotificacionService } from '../../../../core/services/notificacion.service';
+
+import {
     CommonModule
 } from '@angular/common';
 
@@ -34,7 +43,6 @@ import {
 } from '@angular/material/progress-spinner';
 
 import {
-    MatSnackBar,
     MatSnackBarModule
 } from '@angular/material/snack-bar';
 
@@ -47,12 +55,24 @@ import {
 } from '../detalle-venta-reporte/detalle-venta-reporte';
 
 import {
+    RankingProductosComponent
+} from '../ranking-productos/ranking-productos';
+
+import {
+    AccionesReporteComponent
+} from '../acciones-reporte/acciones-reporte';
+
+import {
+    ReporteExportable
+} from '../../services/reporte-exportacion.service';
+
+import {
     GraficoVentasComponent,
     PuntoGraficoVentas
 } from '../grafico-ventas/grafico-ventas';
 
 import {
-    ProductoMasVendidoReporte,
+    ProductoRankingReporte,
     ReporteService,
     UltimaVentaReporte,
     VentaPorUsuarioReporte
@@ -62,16 +82,20 @@ import {
     selector: 'app-reporte-diario',
     standalone: true,
     imports: [
+    EstadoVistaComponent,
         CommonModule,
         FormsModule,
         MatButtonModule,
+        SelectorPeriodoComponent,
         MatCardModule,
         MatIconModule,
         MatProgressSpinnerModule,
         MatSnackBarModule,
         MatTableModule,
         GraficoVentasComponent,
-        DetalleVentaReporteComponent
+        DetalleVentaReporteComponent,
+        RankingProductosComponent,
+        AccionesReporteComponent
     ],
     templateUrl: './reporte-diario.html',
     styleUrl: './reporte-diario.scss'
@@ -83,7 +107,7 @@ implements OnInit {
         inject(ReporteService);
 
     private readonly snackBar =
-        inject(MatSnackBar);
+        inject(NotificacionService);
 
     private readonly changeDetectorRef =
         inject(ChangeDetectorRef);
@@ -110,9 +134,8 @@ implements OnInit {
 
     metaCumplida = false;
 
-    productoMasVendido:
-        ProductoMasVendidoReporte | null =
-            null;
+    rankingProductos:
+        ProductoRankingReporte[] = [];
 
     ventasPorUsuario:
         VentaPorUsuarioReporte[] = [];
@@ -128,6 +151,10 @@ implements OnInit {
             null;
 
     cargando = false;
+
+    errorCargaReporte = '';
+
+    reporteExportable: ReporteExportable | null = null;
 
     columnasVentas: string[] = [
         'hora',
@@ -184,6 +211,10 @@ implements OnInit {
             return;
         }
 
+        this.errorCargaReporte = '';
+
+        this.reporteExportable = null;
+
         this.cargando = true;
 
         this.changeDetectorRef
@@ -233,8 +264,8 @@ implements OnInit {
                     this.metaCumplida =
                         reporte.meta_cumplida;
 
-                    this.productoMasVendido =
-                        reporte.producto_mas_vendido;
+                    this.rankingProductos =
+                        reporte.ranking_productos ?? [];
 
                     this.ventasPorUsuario =
                         reporte.ventas_por_usuario;
@@ -259,6 +290,8 @@ implements OnInit {
                     this.ventaSeleccionada =
                         null;
 
+                    this.reporteExportable = reporte;
+
                     this.changeDetectorRef
                         .detectChanges();
                 },
@@ -266,13 +299,11 @@ implements OnInit {
                 error: error => {
                     this.limpiarReporte();
 
-                    const mensaje =
-                        error?.error?.mensaje
-                        ?? 'No se pudo cargar el reporte diario.';
-
-                    this.mostrarMensaje(
-                        mensaje
-                    );
+                    this.errorCargaReporte =
+                        obtenerMensajeErrorComun(
+                            error,
+                            ''
+                        );
 
                     this.changeDetectorRef
                         .detectChanges();
@@ -293,6 +324,8 @@ implements OnInit {
     }
 
     private limpiarReporte(): void {
+
+        this.reporteExportable = null;
         this.totalVendido = 0;
         this.costoEstimado = 0;
         this.gananciaEstimada = 0;
@@ -301,7 +334,7 @@ implements OnInit {
         this.ticketPromedio = 0;
         this.porcentajeMeta = 0;
         this.metaCumplida = false;
-        this.productoMasVendido = null;
+        this.rankingProductos = [];
         this.ventasPorUsuario = [];
         this.ultimasVentas = [];
         this.datosGrafico = [];
